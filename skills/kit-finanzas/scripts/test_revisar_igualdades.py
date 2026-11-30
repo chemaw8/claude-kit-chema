@@ -71,6 +71,10 @@ class NoMarca(unittest.TestCase):
     def test_etiquetas_no_son_igualdades(self):
         self.assertEqual(mal("Paso 2 = 4 archivos y Opción 1 = 3 horas"), [])
 
+    def test_dinero_cuadra_al_centavo(self):
+        self.assertEqual(len(mal("1,234.56 + 100.00 = 1,340.00")), 1)
+        self.assertEqual(mal("1,234.56 + 100.00 = 1,334.56"), [])
+
     def test_desigualdades(self):
         self.assertEqual(mal("0.0018 <= 5.99 y 2 != 3 y x == 4"), [])
 
