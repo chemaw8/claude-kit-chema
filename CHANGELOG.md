@@ -3,7 +3,8 @@
 ## Sin publicar
 - **kit-finanzas, pasos intermedios:** cada igualdad escrita de un desarrollo se comprueba con un programa, no solo
   el resultado final (errata real 233/64 con el resultado correcto, 2026-11-26). En pi lo hace `verificar_cifras`
-  y el arnés lo corre antes de entregar (pi-harness spec 033).
+  y el arnés lo corre antes de entregar (pi-harness spec 033); en Claude Code, `skills/kit-finanzas/scripts/revisar_igualdades.py`
+  (sin dependencias, con pruebas).
 - **Instalador, lista de skills:** `instalar.sh` sube `skillListingBudgetFraction` a 0.02 en `settings.json` (solo si no
   hay valor o es menor; `KIT_LISTA=n` lo omite). Claude Code reserva el 1 % de la ventana para la lista de skills y, si
   no cabe, quita la description a las de menor prioridad: el 2026-11-24 había 26-35 skills sin description y
