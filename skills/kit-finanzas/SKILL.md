@@ -18,6 +18,14 @@ recomputaste es una adivinanza con formato de dato.
   salió de una operación que hiciste en esta sesión, no de un número que traía el
   prompt ni de uno que "recuerdas" de otro trabajo. Los modelos de lenguaje
   inventan cifras que suenan bien; la única defensa es volver a computar cada una.
+- Se verifican los pasos, no solo el resultado. Si el entregable muestra un
+  desarrollo (A = B = C), cada igualdad escrita se comprueba con un programa, no
+  solo la cifra final: un script que confirma el resultado no ve un paso
+  intermedio mal transcrito, y el lector sí. Pasó: un desarrollo decía
+  (5/8)(4) + (3/8)(2.25) = 233/64 (lo correcto es 107/32) con el resultado final
+  bien, porque solo se había verificado el final. Antes de entregar, pasa el
+  texto completo por un revisor de igualdades (en pi, `verificar_cifras` lo hace
+  y el arnés lo corre solo).
 - Una cifra que no cuadra gobierna el renglón; no se queda en una nota. Si un
   documento declara un total que dice salir de un cálculo (cantidad × precio,
   suma de partidas) y el cálculo no da, o el insumo prueba que parte de los datos
