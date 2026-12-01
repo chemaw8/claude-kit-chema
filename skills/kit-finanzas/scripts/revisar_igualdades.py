@@ -3,7 +3,8 @@
 Lee texto plano, markdown o LaTeX. Solo evalúa tramos puramente numéricos (fracciones, + - * /, potencias,
 paréntesis, multiplicación implícita); todo tramo con letras, %, ≈ o desigualdades se salta. Devuelve los pares
 consecutivos que no dan lo mismo, con tolerancia de redondeo según los decimales escritos.
-Uso: python3 revisar_igualdades.py < {"texto": "..."}  o  python3 revisar_igualdades.py archivo.tex  (copia de pi-harness extensiones/auditar/aritmetica.py, spec 033)
+Uso: python3 revisar_igualdades.py [--dinero] < {"texto": "...", "dinero": false}  o  python3 revisar_igualdades.py [--dinero] archivo.tex  (copia de pi-harness extensiones/auditar/aritmetica.py, spec 033)
+--dinero: los números con hasta 2 decimales son exactos (precio × cantidad al centavo).
 """
 import json
 import re
@@ -106,12 +107,12 @@ _PROSA = re.compile(r"(?:[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}|[yoeauYOEAU])[
 _OP = re.compile(r"^(?:[-−+*×÷/^=]|\\(?:cdot|times|div))$|[-−+*×÷/^(]$")
 
 
-def valor(t: str, lado: str) -> tuple[str, tuple[Fraction, Fraction, Fraction]] | None:
+def valor(t: str, lado: str, exactos: int = 0) -> tuple[str, tuple[Fraction, Fraction, Fraction]] | None:
     """Valor del tramo completo o, si trae prosa, de su cola numérica (lado izquierdo) o su cabeza (lado derecho).
     La parte tomada no puede quedar pegada a un operador: «x - 3 = 5» no se lee como «-3 = 5»."""
     e = a_expr(t)
     if e is not None:
-        v = intervalo(e)
+        v = intervalo(e, exactos)
         return None if v is None else (t.strip(), v)
     w = t.split()
     rangos = [range(1, len(w))] if lado == "izq" else [range(len(w) - 1, 0, -1)]
@@ -123,7 +124,7 @@ def valor(t: str, lado: str) -> tuple[str, tuple[Fraction, Fraction, Fraction]] 
         if lado == "izq" and not re.search(r"\d\s*(?:[-−+*×÷/^(]|\\(?:frac|cdot|times))|\\frac", s):
             continue   # sacado de la prosa, el lado izquierdo debe ser una cuenta: «Paso 2 = 4 archivos» es etiqueta (sello)
         e = a_expr(s)
-        v = None if e is None else intervalo(e)
+        v = None if e is None else intervalo(e, exactos)
         if v is not None:
             return s, v
     return None
@@ -135,9 +136,9 @@ def evalua(expr: str) -> Fraction | None:
     return None if r is None else r[0]
 
 
-def intervalo(expr: str) -> tuple[Fraction, Fraction, Fraction] | None:
-    """(centro, mínimo, máximo) con aritmética de intervalos: un número escrito con k decimales vale ±½·10^-k
-    (pudo venir redondeado); los enteros son exactos. Solo números, + - * / y potencias con exponente entero chico.
+def intervalo(expr: str, exactos: int = 0) -> tuple[Fraction, Fraction, Fraction] | None:
+    """(centro, mínimo, máximo) con aritmética de intervalos: un número escrito con k > `exactos` decimales vale
+    ±½·10^-k (pudo venir redondeado); con k <= `exactos` es exacto (0 = solo enteros; 2 = modo dinero). Solo números, + - * / y potencias con exponente entero chico.
     Recorre el AST (nada de eval): 2^64^64 o 10^{9*9*...} no pueden colgar el proceso (sello)."""
     import ast
     try:
@@ -157,7 +158,9 @@ def intervalo(expr: str) -> tuple[Fraction, Fraction, Fraction] | None:
             txt = ast.get_source_segment(expr, n) or str(n.value)
             v = Fraction(txt)
             k = len(txt.split(".")[1]) if "." in txt else 0
-            h = Fraction(1, 2 * 10 ** k) if k else Fraction(0)
+            # Modo pasos (defecto): todo decimal pudo venir redondeado (95.45, 0.2398) y vale ±½·10^-k. Modo dinero: hasta
+            # 2 decimales es precio/monto exacto, así cantidad × precio no hereda margen (12.34 × 1000 = 12,345 se marca).
+            h = Fraction(1, 2 * 10 ** k) if k > exactos else Fraction(0)
             return v, v - h, v + h
         if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
             c, lo, hi = ev(n.operand)
@@ -201,10 +204,20 @@ def intervalo(expr: str) -> tuple[Fraction, Fraction, Fraction] | None:
     return c, lo, hi
 
 
+def _resultado(tramo: str, v: tuple[Fraction, Fraction, Fraction]) -> tuple[Fraction, Fraction, Fraction]:
+    """Un tramo que es UN número escrito es un resultado redondeado o truncado: ±1 en su último decimal (con 2 o más)
+    (2/3 = 0.666 pasa, 1,234.56 + 100.00 = 1,340.00 no). Sin decimales: exacto, salvo montos de 100 o más (±0.5)."""
+    e = a_expr(tramo)
+    if e is None or not re.fullmatch(r"-?\d+(?:\.\d+)?", e.strip()):
+        return v
+    k = len(e.split(".")[1]) if "." in e else 0
+    # con 1 decimal, ±1 sería demasiado (0.5 = 0.6 pasaría): ahí basta el ±½ del número mismo
+    w = Fraction(1, 10 ** k) if k >= 2 else (Fraction(0) if k == 1 else (Fraction(1, 2) if abs(v[0]) >= 100 else Fraction(0)))
+    return v[0], v[1] - w, v[2] + w
+
+
 def cuadra(i1: tuple[Fraction, Fraction, Fraction], i2: tuple[Fraction, Fraction, Fraction]) -> bool:
-    """Cuadra si los dos intervalos se tocan: la diferencia cabe en el redondeo de los números escritos.
-    Dinero con 2 decimales cuadra al centavo (1,234.56 + 100.00 = 1,340.00 se marca); pasos con valores ya
-    redondeados (95.45, 0.2398) pasan si el error arrastrado lo explica. Sin decimales, exacto."""
+    """Cuadra si los dos intervalos se tocan: la diferencia cabe en el redondeo de lo escrito."""
     return i1[1] <= i2[2] and i2[1] <= i1[2]
 
 
@@ -215,14 +228,16 @@ def _flotante(v: Fraction) -> float | str:
         return f"~1e{len(str(abs(v.numerator))) - len(str(v.denominator))}"
 
 
-def _completo(t: str):
+def _completo(t: str, exactos: int = 0):
     """Tramo intermedio de una cadena: debe ser numérico completo (sin recortar prosa)."""
     e = a_expr(t)
-    v = None if e is None else intervalo(e)
+    v = None if e is None else intervalo(e, exactos)
     return None if v is None else (t.strip(), v)
 
 
-def revisar(texto: str) -> dict:
+def revisar(texto: str, dinero: bool = False) -> dict:
+    """dinero=True: números con hasta 2 decimales son exactos (precios, montos); para entregables de finanzas."""
+    exactos = 2 if dinero else 0
     if len(texto) > MAX_TEXTO:
         return {"error": f"texto de {len(texto)} caracteres: más de {MAX_TEXTO}"}
     revisadas, mal = 0, []
@@ -232,11 +247,12 @@ def revisar(texto: str) -> dict:
         if tramos and re.fullmatch(r"\s*(?:[-−+*×÷/]|\\times|\\cdot)\s*\d[\d.,]*\s*", tramos[0]):
             tramos = tramos[1:]
         for i, (a, b) in enumerate(zip(tramos, tramos[1:])):
-            va = valor(a, "izq") if i == 0 else _completo(a)
-            vb = valor(b, "der") if i == len(tramos) - 2 else _completo(b)
+            va = valor(a, "izq", exactos) if i == 0 else _completo(a, exactos)
+            vb = valor(b, "der", exactos) if i == len(tramos) - 2 else _completo(b, exactos)
             if va is None or vb is None:
                 continue
             (t1, v1), (t2, v2) = va, vb
+            v1, v2 = _resultado(t1, v1), _resultado(t2, v2)
             revisadas += 1
             if not cuadra(v1, v2):
                 mal.append({"igualdad": f"{t1} = {t2}"[:200], "izquierda": _flotante(v1[0]), "derecha": _flotante(v2[0]),
@@ -246,14 +262,15 @@ def revisar(texto: str) -> dict:
 
 def main() -> int:
     try:
-        if len(sys.argv) > 1:
-            with open(sys.argv[1], encoding="utf-8") as fh:
-                r = revisar(fh.read())
+        args = [a for a in sys.argv[1:] if a != "--dinero"]
+        if args:
+            with open(args[0], encoding="utf-8") as fh:
+                r = revisar(fh.read(), dinero="--dinero" in sys.argv)
         else:
             e = json.load(sys.stdin)
             if not isinstance(e, dict):
                 raise ValueError("la entrada debe ser un objeto JSON con «texto»")
-            r = revisar(str(e.get("texto") or ""))
+            r = revisar(str(e.get("texto") or ""), dinero=bool(e.get("dinero")) or "--dinero" in sys.argv)
     except (OSError, ValueError) as e:
         r = {"error": str(e)[:300]}
     json.dump(r, sys.stdout, ensure_ascii=False)

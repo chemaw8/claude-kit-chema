@@ -75,6 +75,18 @@ class NoMarca(unittest.TestCase):
         self.assertEqual(len(mal("1,234.56 + 100.00 = 1,340.00")), 1)
         self.assertEqual(mal("1,234.56 + 100.00 = 1,334.56"), [])
 
+    def test_truncado_pasa(self):
+        for ok in ("2/3 = 0.666", "1/7 = 0.142", "2/3 = 0.667"):
+            self.assertEqual(mal(ok), [], ok)
+
+    def test_cantidad_por_precio_al_centavo_en_modo_dinero(self):
+        self.assertEqual(A.revisar("12.34 * 1000 = 12345", dinero=True)["total_mal"], 1)
+        self.assertEqual(A.revisar("12.34 * 1000 = 12,340.00", dinero=True)["mal"], [])
+        self.assertEqual(A.revisar("12.34 * 1000 = 12345")["mal"], [])   # en modo pasos 12.34 pudo ser redondeo (límite)
+
+    def test_pasos_redondeados_en_modo_pasos(self):
+        self.assertEqual(mal("0.50(20)+0.90(30.69-20) = 10+9.62"), [])
+
     def test_desigualdades(self):
         self.assertEqual(mal("0.0018 <= 5.99 y 2 != 3 y x == 4"), [])
 
