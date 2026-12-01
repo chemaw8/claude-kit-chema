@@ -217,4 +217,4 @@ Description de kit-calculo: «también si la cuenta es corta o parece obvia (una
 un estimador)». Fila 31 (one-pager) ahora trae la idea: antes el modelo, con razón, la pedía primero sin cargar skill
 (b31 0/3 en el disparo real). Gate: núcleo 21/21, fronteras 0, PASA. Disparo REAL del subconjunto con las skills de la
 rama (solo reporte): **17/18** — b31 3/3, b48 3/3, b50 3/3, b51 (frontera con finanzas) 3/3, b57 3/3, b58 2/3. kit-calculo
-pasa de 5/9 a 11/12 sin robarle el caso de margen a kit-finanzas.
+pasa de 5/9 a 9/9 en los mismos tres casos (11/12 contando el 58) sin robarle el caso de margen a kit-finanzas.

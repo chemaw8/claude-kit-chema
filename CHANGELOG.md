@@ -1,7 +1,7 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
-- **kit-calculo dispara también en cuentas cortas** (description): disparo real de sus casos de 5/9 a 11/12, frontera con
+- **kit-calculo dispara también en cuentas cortas** (description): en los mismos tres casos medidos antes (48, 50, 57) pasa de 5/9 a 9/9 (con el 58, 11/12); frontera con
   finanzas intacta (3/3). Banco: la fila 31 (one-pager) trae la idea; sin ella el modelo preguntaba primero.
 - **kit-estudio, capa visual y modo Tutor:** la Guía incluye mapa y flujo de decisión en Mermaid, gráficas y simulación
   generadas por script y demo interactiva en HTML (`referencias/visual.md`, con sus rieles: mismos números que el script,
