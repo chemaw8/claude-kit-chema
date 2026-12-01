@@ -4,7 +4,7 @@ Lee texto plano, markdown o LaTeX. Solo evalúa tramos puramente numéricos (fra
 paréntesis, multiplicación implícita); todo tramo con letras, %, ≈ o desigualdades se salta. Devuelve los pares
 consecutivos que no dan lo mismo, con tolerancia de redondeo según los decimales escritos.
 Uso: python3 revisar_igualdades.py [--dinero] < {"texto": "...", "dinero": false}  o  python3 revisar_igualdades.py [--dinero] archivo.tex
-Copia de la canónica: pi-harness extensiones/auditar/aritmetica.py (spec 033, commit 95bb3ba). Se corrige allá y se copia.
+Copia de la canónica: pi-harness extensiones/auditar/aritmetica.py (spec 033, commit e076d73). Se corrige allá y se copia.
 --dinero: los números con hasta 2 decimales son exactos (precio × cantidad al centavo).
 """
 from __future__ import annotations
@@ -261,7 +261,7 @@ def _completo(t: str, exactos: int = 0):
 
 def _es_literal(tramo: str) -> bool:
     e = a_expr(tramo)
-    return e is not None and re.fullmatch(r"-?\d+(?:\.\d+)?", e.strip()) is not None
+    return e is not None and re.fullmatch(r"-?\d+(?:\.\d{1,2})?", e.strip()) is not None   # monto: hasta 2 decimales (sello)
 
 
 def revisar(texto: str, dinero: bool = False) -> dict:

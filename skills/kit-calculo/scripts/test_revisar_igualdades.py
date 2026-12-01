@@ -180,6 +180,7 @@ class Limites(unittest.TestCase):
     def test_dos_montos_escritos_son_exactos_en_dinero(self):   # council: 10.00 = 10.01
         self.assertEqual(A.revisar("10.00 = 10.01", dinero=True)["total_mal"], 1)
         self.assertEqual(A.revisar("100/7 = 14.29", dinero=True)["total_mal"], 0)
+        self.assertEqual(A.revisar("33.333 = 33.33", dinero=True)["total_mal"], 0)   # redondeo a centavos (sello)
 
     def test_texto_enorme(self):
         self.assertIn("error", A.revisar("1=1\n" * (A.MAX_TEXTO // 4 + 10)))
