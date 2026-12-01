@@ -65,8 +65,10 @@ if shutil.which("soffice"):
             x = Path(t) / "l.xml"
             x.write_text(libro(spec))
             # perfil propio: con el perfil compartido, otra instancia de soffice abierta hace fallar la conversión (2026-11-26)
-            subprocess.run(["soffice", f"-env:UserInstallation=file://{t}/perfil", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", t, str(x)],
-                           capture_output=True, timeout=240)
+            r = subprocess.run(["soffice", f"-env:UserInstallation=file://{t}/perfil", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", t, str(x)],
+                               capture_output=True, text=True, timeout=240)
+            if not (Path(t) / "l.xlsx").exists():   # que la falla intermitente deje su diagnóstico (2026-11-26)
+                falla(f"soffice no produjo el xlsx (rc {r.returncode}); stdout: {r.stdout[-500:]!r}; stderr: {r.stderr[-500:]!r}")
             wb = openpyxl.load_workbook(Path(t) / "l.xlsx", data_only=True)
             if wb["PyL"]["B2"].value != 40:
                 falla(f"libro_xml: utilidad {wb['PyL']['B2'].value}, esperaba 40")

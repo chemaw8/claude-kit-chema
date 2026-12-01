@@ -63,7 +63,7 @@ Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`
 - kit-estudio, fase 1 (modo Guía) hecha; **fase 2 (modo Tutor socrático) pendiente**: diseño en
   `specs/001-kit-estudio/spec.md`. Condición para salir de experimental: A/B con el dueño
   (DECISIONES 2026-11-26).
-- Piloto de la guía: `~/Estudios/estadistica-aplicada-actuaria/guia-buhlmann/` (21 pasos verificados con sympy).
+- Piloto de la guía: la carpeta de estudios del dueño (fuera del repo) (21 pasos verificados con sympy).
 - Prueba frágil `test_economia.py` (LibreOffice): tumbó verificar.sh 3 veces dentro del sello el 2026-11-26. v1.38.0 le
   da perfil propio a cada conversión; la causa no se reprodujo aislada. Si vuelve a fallar, guardar su salida completa.
 - **Pendiente: medir el disparo REAL** de las 13 skills (no el juez del gate) tras kit-calculo y kit-estudio, en otra sesión.
