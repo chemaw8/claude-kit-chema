@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: uv (para las pruebas de kit-estudio, que necesitan sympy)
+        run: python3 -m pip install --quiet --user uv && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: verificar.sh (núcleo < 150 líneas, descriptions, sin gritos)
         run: bash verificar.sh
 
