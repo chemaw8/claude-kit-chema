@@ -6,7 +6,9 @@ description: 'Estándar Kit Chema para estudiar y aprender a fondo un tema matem
 
 # Estudiar a fondo: estándar Kit Chema
 
-> Experimental desde 2026-11-26 (fase 1: modo Guía). El modo Tutor (sesión socrática) llega en la fase 2.
+> Experimental desde 2026-11-26. Dos modos: **Guía** (documento) y **Tutor** (sesión socrática en la conversación:
+> `referencias/tutor.md`). Si el encargo es «enséñame», «quiero aprender conmigo», usa el Tutor; si es «hazme una guía o
+> apuntes», la Guía. Ante la duda, pregunta.
 
 Esta skill produce material para **aprender**, no para leer. La revisión clásica de técnicas de estudio da utilidad
 **alta** a autoevaluarse y a repartir la práctica en el tiempo, **moderada** a la autoexplicación y a la práctica
@@ -48,6 +50,13 @@ Estructura de texto matemático, en este orden:
 - **Script que mecaniza** cada procedimiento (Python o R): calcula el ejemplo, permite cambiar los datos y sirve para
   autocomprobar los ejercicios. Se entrega junto a la guía.
 
+## Capa visual (obligatoria en la Guía)
+
+Mapa de dependencias y flujo de decisión en Mermaid (Obsidian los dibuja solos), gráficas de comportamiento y, en
+teoremas sobre esperanzas, varianzas o estimadores, una simulación que los ilustre (generadas por `codigo/figuras.py`), y una demo interactiva en HTML cuando mover un
+parámetro enseñe algo. Detalle, trampas y cómo validarlas: `referencias/visual.md`. Cada pieza visual usa los números del
+script de resultados y se revisa renderizada.
+
 ## Rieles de corrección (nada se entrega sin pasarlos)
 
 1. **Pasos simbólicos:** cada demostración y derivación se escribe también como cadena de pasos en un JSON y se
@@ -71,8 +80,8 @@ Estructura de texto matemático, en este orden:
 2. Mapa de dependencias y plan de secciones; si el tema es largo, confirma el alcance antes de escribir.
 3. Escribe cada sección con el estándar; a la vez, su JSON de pasos y su script.
 4. Corre los rieles 1–5 y corrige hasta cero.
-5. Entrega: `.md` para Obsidian, `.pdf` estilo artículo, `codigo/` con pasos y scripts, tarjetas. Dice qué quedó sin
-   verificar y qué conviene estudiar primero.
+5. Entrega: `.md` para Obsidian (con diagramas y figuras), `.pdf` estilo artículo, `figuras/`, demo `.html` si aplica,
+   `codigo/` con pasos y scripts, tarjetas y calendario de repaso. Dice qué quedó sin verificar y qué estudiar primero.
 
 ## Errores que cuestan
 
@@ -91,3 +100,4 @@ Estructura de texto matemático, en este orden:
 - [ ] `revisar_igualdades.py` con `total_mal` = 0.
 - [ ] Preguntas «predice» plegadas, ejemplo a medias, práctica intercalada, «explícalo tú» y tarjetas.
 - [ ] Script del procedimiento corrido; PDF y Obsidian revisados visualmente.
+- [ ] Mermaid renderizado sin errores; figuras y demo con los mismos números que el script (demo abierta en navegador).
