@@ -1,7 +1,7 @@
 ---
 name: kit-calculo
 license: MIT
-description: 'Estándar Kit Chema para matemáticas y cálculos con desarrollo paso a paso: ejercicios resueltos, apuntes y guías de estudio, exámenes, derivaciones, probabilidad, estadística, cálculo actuarial y fórmulas. Úsala al pedir "resuélveme este ejercicio", "hazme apuntes de", "explica el desarrollo", "¿está bien esta cuenta?". Obliga a recalcular con un programa cada resultado y cada igualdad escrita. Cuándo no: dinero del negocio (cotizar, margen) → kit-finanzas; tablas de datos → kit-analisis-datos.'
+description: 'Estándar Kit Chema para resolver o revisar cálculos matemáticos con desarrollo paso a paso: un ejercicio, un examen resuelto, una derivación, probabilidad, estadística, cálculo actuarial y fórmulas. Úsala al pedir "resuélveme este ejercicio", "explica el desarrollo", "¿está bien esta cuenta?". Obliga a recalcular con un programa cada resultado y cada igualdad escrita. Cuándo no: aprender un tema a fondo, guía o apuntes de estudio → kit-estudio; dinero del negocio → kit-finanzas; tablas de datos → kit-analisis-datos.'
 ---
 
 # Matemáticas y cálculos: estándar Kit Chema
@@ -9,8 +9,9 @@ description: 'Estándar Kit Chema para matemáticas y cálculos con desarrollo p
 > Experimental desde 2026-11-26: criterio de retiro en `DECISIONES.md` (council del PR #124).
 
 Playbook para todo entregable donde se escribe un desarrollo numérico o simbólico:
-ejercicios resueltos, apuntes, guías de examen, derivaciones, demostraciones con
-números, fórmulas actuariales o estadísticas. La regla que sostiene lo demás: el
+ejercicios resueltos, exámenes resueltos, derivaciones, demostraciones con
+números, fórmulas actuariales o estadísticas (aprender un tema a fondo, con guía y práctica, es kit-estudio, que usa
+los mismos rieles). La regla que sostiene lo demás: el
 lector lee **cada paso**, así que cada paso se comprueba, no solo el resultado.
 
 ## Bien hecho significa

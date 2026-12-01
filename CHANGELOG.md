@@ -1,6 +1,14 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **Skill nueva `kit-estudio` (experimental, fase 1: modo Guía):** guías para aprender a fondo un tema matemático o
+  estadístico, estilo texto matemático (mapa de dependencias, definición → teorema → demostración sin saltos con cada
+  paso justificado) y con actividad obligatoria (predice antes de leer, ejemplo a medias, práctica intercalada,
+  «explícalo tú», tarjetas). Base: Dunlosky et al. 2013, Yeo y Fazio 2019 y Bastani et al. PNAS 2025 (un chatbot sin
+  restricciones baja el rendimiento posterior). Trae `scripts/verificar_pasos.py`: verifica cada paso simbólico con
+  sympy (igual o proporcional), que el revisor numérico de kit-calculo no cubría. Piloto: guía de credibilidad de
+  Bühlmann, 21 pasos verificados. `verificar.sh` corre sus pruebas con `uv --with sympy`. `kit-calculo` acota su
+  description a resolver o revisar cuentas; aprender un tema va a kit-estudio. Fase 2 (modo Tutor socrático) pendiente.
 - **Skill nueva `kit-calculo` (experimental; matemáticas y cálculos con desarrollo):** ejercicios resueltos, apuntes, exámenes,
   derivaciones. Cada resultado y cada igualdad escrita se comprueba con un programa, no solo el final (errata real
   233/64 con el resultado correcto, 2026-11-26). Trae `scripts/revisar_igualdades.py` (sin dependencias, con pruebas;
