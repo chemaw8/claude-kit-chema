@@ -169,6 +169,14 @@ class Limites(unittest.TestCase):
         self.assertEqual(len(mal("-3 = 2")), 1)
         self.assertEqual(mal(r"$\times1.05=833.93040$; $-500=333.93040$"), [])
 
+    def test_operacion_encadenada_en_el_renglon_de_abajo(self):   # sello
+        self.assertEqual(mal("542.35 × 1.05 = 569.47\n−500 = 69.47"), [])
+        self.assertEqual(len(mal("Primero esto.\n\n-3 = 2")), 1)
+
+    def test_en_dinero_la_coma_de_tres_son_miles(self):   # sello: 1,200 + 800 = 2,100 debe marcarse con montos
+        self.assertEqual(A.revisar("1,200 + 800 = 2,100", dinero=True)["total_mal"], 1)
+        self.assertEqual(A.revisar("1,200 + 800 = 2,000", dinero=True)["total_mal"], 0)
+
     def test_dos_montos_escritos_son_exactos_en_dinero(self):   # council: 10.00 = 10.01
         self.assertEqual(A.revisar("10.00 = 10.01", dinero=True)["total_mal"], 1)
         self.assertEqual(A.revisar("100/7 = 14.29", dinero=True)["total_mal"], 0)

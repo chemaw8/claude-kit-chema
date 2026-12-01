@@ -4,7 +4,7 @@ Lee texto plano, markdown o LaTeX. Solo evalúa tramos puramente numéricos (fra
 paréntesis, multiplicación implícita); todo tramo con letras, %, ≈ o desigualdades se salta. Devuelve los pares
 consecutivos que no dan lo mismo, con tolerancia de redondeo según los decimales escritos.
 Uso: python3 revisar_igualdades.py [--dinero] < {"texto": "...", "dinero": false}  o  python3 revisar_igualdades.py [--dinero] archivo.tex
-Copia de la canónica: pi-harness extensiones/auditar/aritmetica.py (spec 033, commit 980a998). Se corrige allá y se copia.
+Copia de la canónica: pi-harness extensiones/auditar/aritmetica.py (spec 033, commit 95bb3ba). Se corrige allá y se copia.
 --dinero: los números con hasta 2 decimales son exactos (precio × cantidad al centavo).
 """
 from __future__ import annotations
@@ -37,11 +37,17 @@ def frases(texto: str) -> list[tuple[str, bool]]:
     t = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+", "", t)   # viñetas y listas numeradas de markdown: no son signo
     t = t.replace("&", " ")
     t = t.replace("$", " ")   # math inline y texto quedan en la misma frase: los tramos con letras se saltan solos
-    out = []
+    out, previa = [], False   # previa: el renglón anterior (no vacío) traía una igualdad → «−500 = 69.47» abajo la continúa
     for renglon in t.split("\n"):
+        if not renglon.strip():
+            continue
         partes = [p for p in re.split(r";|\\q?quad|\\Rightarrow|⇒|→|,\s|\s[–—]\s|\.\s|\s(?:y|e|o|and|or)\s", renglon) if "=" in p]
-        out += [(p, i > 0) for i, p in enumerate(partes)]   # «1/3 = 0.333 y 2/3 = 0.667» (sello)
+        out += [(p, i > 0 or previa) for i, p in enumerate(partes)]   # «1/3 = 0.333 y 2/3 = 0.667» (sello)
+        previa = bool(partes)
     return out
+
+
+_MILES = [False]   # modo dinero: «1,200» son miles (convención de montos en México); lo fija revisar()
 
 
 def _comas(s: str) -> str | None:
@@ -58,7 +64,8 @@ def _comas(s: str) -> str | None:
             if len(g.split(".")[0]) == 3 and ent != "0" and "." in g:
                 return ent + g                         # 11,128.9: miles sin duda
             if len(g) == 3 and ent != "0":
-                return None                            # 1,125: ¿miles o decimal? ambigua → se salta y se reporta (council)
+                # 1,125: ¿miles o decimal? Ambigua → se salta y se reporta (council). En modo dinero no hay duda: miles (sello).
+                return ent + g if _MILES[0] else None
             return None if "." in g else f"{ent}.{g}"
         return None
     out, pos = [], 0
@@ -262,6 +269,7 @@ def revisar(texto: str, dinero: bool = False) -> dict:
     Devuelve también `saltadas`: igualdades con números que NO se pudieron evaluar (letras, coma ambigua, subíndices).
     «total_mal = 0» con muchas saltadas no es «verificado» (council 2026-11-26)."""
     exactos = 2 if dinero else 0
+    _MILES[0] = dinero
     if len(texto) > MAX_TEXTO:
         return {"error": f"texto de {len(texto)} caracteres: más de {MAX_TEXTO}"}
     revisadas, total_mal, total_salt, mal, salt = 0, 0, 0, [], []

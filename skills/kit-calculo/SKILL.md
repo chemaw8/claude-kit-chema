@@ -43,7 +43,7 @@ lector lee **cada paso**, así que cada paso se comprueba, no solo el resultado.
    `total_mal` con cada igualdad que no cuadra. Tolera el redondeo de lo escrito
    (aritmética de intervalos); `--dinero` hace exactos los montos de hasta 2
    decimales. Mira también `revisadas` y `saltadas`: lo que tiene letras,
-   subíndices o una coma ambigua («1,125»: ¿miles o decimal?) no se evalúa, y
+   subíndices o una coma ambigua («1,125»: ¿miles o decimal?; con `--dinero` son miles) no se evalúa, y
    `total_mal` = 0 no lo cubre. Escribe los miles sin ambigüedad (1,125.00 o
    1125) para que entren a la revisión. En pi, `verificar_cifras` lo hace y el arnés lo corre solo.
 4. **Revisar el render**: compila el LaTeX o abre el PDF y mira las páginas; una
