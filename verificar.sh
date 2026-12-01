@@ -154,11 +154,11 @@ for t in skills/*/scripts/test_*.py; do
   [ -e "$t" ] || continue
   command -v python3 >/dev/null 2>&1 || { echo "INFO  sin python3: no se corre $t"; continue; }
   if grep -q "uv run --with sympy" "$t" && command -v uv >/dev/null 2>&1; then
+    # Primero se comprueba aparte que uv consiga sympy; así un fallo REAL de la prueba nunca pasa por «sin red» (sello).
+    if ! uv run -q --with sympy python -c "import sympy" >/dev/null 2>&1; then
+      echo "INFO  $t: uv no pudo instalar sympy (¿sin red?); no se corrió (no cuenta como pasada)"; continue
+    fi
     sal=$(uv run -q --with sympy python "$t" 2>&1); rc=$?   # kit-estudio: sus pruebas necesitan sympy
-    case "$sal" in
-      *"skipped="*) echo "INFO  $t: sympy no se pudo cargar; sus pruebas se saltaron (no cuentan como pasadas)"; continue;;
-      *"No solution found"*|*"Failed to download"*|*"error: "*) [ $rc -ne 0 ] && { echo "INFO  $t: uv no pudo instalar sympy (¿sin red?); no se corrió"; continue; };;
-    esac
   elif grep -q "uv run --with sympy" "$t"; then
     echo "INFO  sin uv: $t necesita sympy y no se corrió (no cuenta como prueba pasada)"; continue
   else
