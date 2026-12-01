@@ -197,3 +197,8 @@ informe con láminas (26) y propuesta (14, 27) siguen en su skill de dominio: la
 `python3 docs/pruebas/disparo.py --paralelo 6 --modelo sonnet` → código 0. Núcleo 21/21; filas nuevas 48-53 (3 propias,
 3 de frontera con kit-finanzas, kit-analisis-datos y kit-codigo) 6/6; confusiones de frontera no benignas: 0.
 GATE DE DISPARO: PASA. Suma de descriptions: 7,467 caracteres (aviso de 6,000 ya rebasado antes de esta alta; no bloquea).
+
+## 2026-11-26 — alta de `kit-estudio` (rama skill/kit-estudio)
+`python3 docs/pruebas/disparo.py --paralelo 6 --modelo sonnet` → código 0. Núcleo 21/21; filas 48-59 12/12 (fila 49
+reasignada de kit-calculo a kit-estudio; description de kit-calculo acotada a resolver/revisar). Confusiones de frontera no
+benignas: 0. GATE DE DISPARO: PASA. Suma de descriptions: 7,974 caracteres (aviso de 6,000 ya rebasado; no bloquea).

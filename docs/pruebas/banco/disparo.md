@@ -17,6 +17,9 @@ Tres bloques:
 - **Matemáticas y cálculos (48-53)** — 3 peticiones propias y 3 de frontera con finanzas, análisis de datos y
   código (alta de `kit-calculo`, 2026-11-26).
 
+- **Estudio a fondo (54-59)** — 3 peticiones propias y 3 de frontera con kit-calculo y kit-research (alta de
+  `kit-estudio`, 2026-11-26).
+
 La columna "frontera?" marca las peticiones que viven en un borde ambiguo entre
 dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 
@@ -66,10 +69,16 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 46 | Hazme la proyección de ingresos y gastos a tres años del área de soporte | kit-finanzas | sí (proyección ↔ modelo de negocio) |
 | 47 | Llegaron cambios del socio y de finanzas; actualiza el modelo de negocio y dame el P&L a dos años | kit-modelo-negocio | sí (actualizar modelo ↔ finanzas) |
 | 48 | Resuélveme este ejercicio de probabilidad paso a paso, es para el examen del martes | kit-calculo | no |
-| 49 | Hazme apuntes de teoría de credibilidad con ejemplos resueltos para estudiar | kit-calculo | no |
+| 49 | Hazme apuntes de teoría de credibilidad con ejemplos resueltos para estudiar | kit-estudio | sí (apuntes para estudiar ↔ cálculo; reasignada al dar de alta kit-estudio) |
 | 50 | ¿Está bien este desarrollo? Me da distinto el resultado de la integral | kit-calculo | no |
 | 51 | ¿Cuál es el margen si vendemos 1,200 piezas a 85 pesos y nos cuestan 61? | kit-finanzas | sí (cuenta de dinero ↔ cálculo) |
 | 52 | Con este CSV de siniestros, ¿qué tan dispersos están los montos por mes? | kit-analisis-datos | sí (datos ↔ cálculo) |
 | 53 | Haz un script en Python que calcule la tabla de amortización de un crédito | kit-codigo | sí (script ↔ cálculo) |
+| 54 | Quiero aprender a fondo la teoría de credibilidad, hazme una guía rigurosa con demostraciones | kit-estudio | no |
+| 55 | Explícame a fondo el teorema de Bayes para estadística bayesiana, desde cero, para entenderlo de verdad | kit-estudio | no |
+| 56 | Prepárame una guía de estudio para el examen final de estadística con teoría y ejercicios | kit-estudio | no |
+| 57 | Resuélveme este ejercicio de probabilidad paso a paso, es para el examen del martes | kit-calculo | sí (resolver ↔ estudiar) |
+| 58 | ¿Está bien esta cuenta de la varianza? Me da distinto | kit-calculo | sí (revisar cuenta ↔ estudiar) |
+| 59 | Investiga qué dice la literatura sobre técnicas de estudio con evidencia | kit-research | sí (investigar ↔ estudiar) |
 
 Historia y análisis de fallos previos en `docs/pruebas/disparo-descriptions.md`.

@@ -1,0 +1,72 @@
+"""Pruebas de verificar_pasos.py con desarrollos reales de estadística bayesiana y credibilidad.
+Corre con: uv run --with sympy python test_verificar_pasos.py   (sin sympy se salta, no falla)."""
+import os
+import sys
+import unittest
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    import sympy  # noqa: F401
+    import verificar_pasos as V
+except ImportError:
+    V = None
+
+
+def estados(r):
+    return [p["estado"].split(" ")[0] for d in r["derivaciones"] for p in d.get("pasos", [])]
+
+
+@unittest.skipIf(V is None, "sin sympy (verificar.sh lo corre con uv si está)")
+class Derivaciones(unittest.TestCase):
+    def test_z_de_buhlmann(self):
+        r = V.revisar({"simbolos": {"a": "positive", "v": "positive", "n": "positive"},
+                       "derivaciones": [{"nombre": "Z", "pasos": ["a/(a + v/n)", "n*a/(n*a + v)", "n/(n + v/a)"]}]})
+        self.assertEqual(estados(r), ["OK", "OK"])
+
+    def test_errata_raiz_detectada_simbolicamente(self):
+        # E[mu^2] = 5/8*(6/3)^2 + 3/8*(6/4)^2 ; escrito 233/64 (mal), correcto 107/32
+        r = V.revisar({"derivaciones": [{"nombre": "E[mu^2]", "pasos": ["Rational(5,8)*(6/Integer(3))**2 + Rational(3,8)*(6/Integer(4))**2", "Rational(233,64)"]}]})
+        self.assertEqual(r["total_mal"], 1)
+        r = V.revisar({"derivaciones": [{"nombre": "E[mu^2]", "pasos": ["Rational(5,8)*(6/Integer(3))**2 + Rational(3,8)*(6/Integer(4))**2", "Rational(5,2)+Rational(27,32)", "Rational(107,32)"]}]})
+        self.assertEqual(r["total_mal"], 0)
+
+    def test_posterior_proporcional_poisson_gamma(self):
+        r = V.revisar({"simbolos": {"theta": "positive", "alpha": "positive", "beta": "positive", "s": "positive", "n": "positive"},
+                       "derivaciones": [{"nombre": "posterior", "relacion": "proporcional", "variable": "theta",
+                                         "pasos": ["theta**s*exp(-n*theta)/factorial(s) * beta**alpha*theta**(alpha-1)*exp(-beta*theta)/gamma(alpha)",
+                                                   "theta**(alpha+s-1)*exp(-(beta+n)*theta)"]}]})
+        self.assertEqual(estados(r), ["OK"])
+
+    def test_posterior_proporcional_mal(self):
+        r = V.revisar({"simbolos": {"theta": "positive", "alpha": "positive", "beta": "positive", "s": "positive", "n": "positive"},
+                       "derivaciones": [{"nombre": "posterior mal", "relacion": "proporcional", "variable": "theta",
+                                         "pasos": ["theta**s*exp(-n*theta) * theta**(alpha-1)*exp(-beta*theta)",
+                                                   "theta**(alpha+s)*exp(-(beta+n)*theta)"]}]})   # exponente de más
+        self.assertEqual(r["total_mal"], 1)
+
+    def test_integral_gamma(self):
+        r = V.revisar({"simbolos": {"x": "positive", "a": "positive", "b": "positive"},
+                       "derivaciones": [{"nombre": "media Gamma", "pasos": [
+                           "Integral(x * b**a*x**(a-1)*exp(-b*x)/gamma(a), (x, 0, oo))", "a/b"]}]})
+        self.assertIn(estados(r)[0], ("OK", "NO_DECIDIDO"))   # si sympy no cierra la integral, se declara: nunca un OK falso
+        self.assertEqual(r["total_mal"], 0)
+
+    def test_varianza_total(self):
+        # Var(X) = E[v(θ)] + Var(μ(θ)) con X|θ ~ Gamma(β_j, escala θ), θ ~ Exp(media λ)
+        r = V.revisar({"simbolos": {"b": "positive", "lam": "positive"},
+                       "derivaciones": [{"nombre": "Var X_j", "pasos": ["b*2*lam**2 + b**2*(2*lam**2 - lam**2)", "2*b*lam**2 + b**2*lam**2"]}]})
+        self.assertEqual(estados(r), ["OK"])
+
+    def test_paso_mal_simbolico(self):
+        r = V.revisar({"simbolos": {"a": "positive", "v": "positive", "n": "positive"},
+                       "derivaciones": [{"nombre": "Z mal", "pasos": ["a/(a + v/n)", "n/(n + a/v)"]}]})
+        self.assertEqual(r["total_mal"], 1)
+
+    def test_paso_ilegible_cuenta_como_mal(self):
+        r = V.revisar({"derivaciones": [{"nombre": "x", "pasos": ["a +* b", "c"]}]})
+        self.assertEqual(r["total_mal"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

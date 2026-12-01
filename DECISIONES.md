@@ -379,3 +379,17 @@ exactos en `--dinero`, lectura acotada, copia canónica declarada. Descartado: s
 **Criterio de retiro (experimental):** revisión el 2027-02-28. Se retira la skill (queda solo el script y la regla de
 kit-finanzas) si en uso real no atrapa ninguna errata en 10 o más entregables matemáticos, o si más del 20 % de sus marcas
 resultan falsas.
+
+## 2026-11-26 — Alta de `kit-estudio` (experimental, por fases)
+**Qué:** skill para aprender a fondo temas matemáticos/estadísticos. Fase 1, modo Guía (texto matemático + actividad
+obligatoria + verificación simbólica con sympy). Fase 2, modo Tutor socrático (sondeo → plan → predecir/enseñar/comprobar
+→ práctica adaptativa; registro de proposiciones en Obsidian), con medición propia antes de darlo por bueno.
+**Por qué:** el dueño pidió llevar el kit al estudio con rigor de matemático. La evidencia dice que leer no basta
+(Dunlosky 2013) y que la IA sin restricciones daña el aprendizaje posterior (Bastani, PNAS 2025): la guía obliga a
+recordar. El revisor numérico dejaba sin verificar los pasos simbólicos (6,040 «saltadas» en el acervo de estudio).
+**Evidencia de entrada:** piloto real (guía de Bühlmann: 21 pasos simbólicos verificados, la errata 233/64 reinyectada se
+detecta); gate de disparo 21/21 y 12/12.
+**Criterio de retiro:** revisión el 2027-02-28 junto con kit-calculo. Se retira si el dueño no la usa en al menos 3 temas
+o si en uso se encuentra un paso marcado OK que esté mal (falso OK del verificador).
+**Alternativa descartada:** ampliar kit-calculo: mezclaría resolver una cuenta con diseñar aprendizaje, y el gate mostró
+que la frontera se separa limpia.

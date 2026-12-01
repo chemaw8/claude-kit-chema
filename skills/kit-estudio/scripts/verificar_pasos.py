@@ -1,0 +1,164 @@
+"""Verifica una derivación paso a paso con álgebra simbólica (sympy): cada paso debe ser IGUAL al anterior.
+
+Por qué existe: el revisor de igualdades (kit-calculo) solo evalúa tramos numéricos; en estadística y actuaría casi todo
+paso es simbólico (núcleos, integrales, esperanzas) y quedaba sin verificar. Aquí cada paso de un desarrollo se escribe
+como una expresión de sympy y el script comprueba, con simplificación y, si hace falta, con valores al azar, que cada
+paso es igual al anterior bajo los supuestos declarados.
+
+Formato (JSON, por stdin o archivo):
+{
+  "simbolos": {"theta": "positive", "alpha": "positive", "n": "positive integer", "x": "real"},
+  "derivaciones": [
+    {"nombre": "Z de Bühlmann",
+     "pasos": ["a/(a + v/n)", "n*a/(n*a + v)", "n/(n + v/a)"],
+     "justificacion": ["", "multiplicar arriba y abajo por n", "dividir arriba y abajo entre a"]},
+    {"nombre": "núcleo Gamma", "relacion": "proporcional", "variable": "theta",
+     "pasos": ["theta**s*exp(-n*theta) * theta**(alpha-1)*exp(-beta*theta)/gamma(alpha)",
+               "theta**(alpha+s-1)*exp(-(beta+n)*theta)"]}
+  ]
+}
+- relacion "igual" (defecto): paso_k - paso_{k-1} == 0.
+- relacion "proporcional": paso_k / paso_{k-1} no depende de `variable` (para posteriores «∝»).
+- Integrales y sumas se escriben con Integral(...)/Sum(...) y se evalúan con doit().
+Salida: JSON con cada paso OK / MAL / NO_DECIDIDO (sympy no pudo probarlo: se declara, no se da por bueno).
+Uso: uv run --with sympy python verificar_pasos.py pasos.json
+"""
+from __future__ import annotations
+
+import json
+import random
+import sys
+
+try:
+    import sympy as sp
+except ImportError:  # pragma: no cover
+    sys.stdout.write(json.dumps({"error": "falta sympy: corre con `uv run --with sympy python verificar_pasos.py ...`"}))
+    sys.exit(2)
+
+MAX_PASOS = 400
+PRUEBAS_NUMERICAS = 12
+
+
+def _simbolos(decl: dict) -> dict:
+    out = {}
+    for nombre, sup in (decl or {}).items():
+        kw = {}
+        for s in str(sup).split():
+            if s in ("positive", "negative", "real", "integer", "nonnegative", "nonzero"):
+                kw[s] = True
+            elif s in ("positivo",):
+                kw["positive"] = True
+            elif s in ("entero",):
+                kw["integer"] = True
+        out[nombre] = sp.Symbol(nombre, **kw)
+    return out
+
+
+def _parse(expr: str, loc: dict):
+    ns = {**{k: getattr(sp, k) for k in dir(sp) if not k.startswith("_")}, **loc}
+    return sp.sympify(expr, locals=ns, evaluate=True)
+
+
+def _muestra(sym: sp.Symbol) -> sp.Rational:
+    if sym.is_integer:
+        v = random.randint(1, 9)
+        return sp.Integer(-v if sym.is_negative else v)
+    v = sp.Rational(random.randint(11, 97), random.randint(7, 31))
+    if sym.is_negative:
+        return -v
+    if sym.is_positive or sym.is_nonnegative:
+        return v
+    return v if random.random() < 0.5 else -v
+
+
+def _cero(d, simbolos: list) -> str:
+    """'si' / 'no' / 'indeciso' para d == 0."""
+    try:
+        d2 = sp.simplify(sp.expand(d.doit() if hasattr(d, "doit") else d))
+    except Exception:  # noqa: BLE001
+        d2 = d
+    if d2 == 0:
+        return "si"
+    if d2.is_zero is False and not d2.free_symbols:
+        return "no"
+    libres = list(d2.free_symbols)
+    if not libres:
+        try:
+            return "si" if abs(complex(sp.N(d2, 30))) < 1e-20 else "no"
+        except Exception:  # noqa: BLE001
+            return "indeciso"
+    vistos = 0
+    for _ in range(PRUEBAS_NUMERICAS * 3):
+        sub = {s: _muestra(s) for s in libres}
+        try:
+            val = complex(sp.N(d2.subs(sub), 30))
+        except Exception:  # noqa: BLE001
+            continue
+        if val != val or abs(val) == float("inf"):
+            continue
+        vistos += 1
+        if abs(val) > 1e-12 * max(1.0, abs(complex(sp.N(sp.Abs(d2.subs(sub)) + 1, 10)))):
+            return "no"
+        if vistos >= PRUEBAS_NUMERICAS:
+            break
+    return "indeciso" if vistos < PRUEBAS_NUMERICAS else "numerico"
+
+
+def revisar(entrada: dict) -> dict:
+    loc = _simbolos(entrada.get("simbolos", {}))
+    res, total, mal, indecisos = [], 0, 0, 0
+    for der in entrada.get("derivaciones", []):
+        pasos = der.get("pasos", [])
+        if len(pasos) > MAX_PASOS:
+            return {"error": f"«{der.get('nombre')}»: más de {MAX_PASOS} pasos"}
+        rel = der.get("relacion", "igual")
+        var = loc.get(der.get("variable", ""), None)
+        just = der.get("justificacion", [])
+        filas = []
+        try:
+            exprs = [_parse(p, loc) for p in pasos]
+        except Exception as e:  # noqa: BLE001
+            res.append({"nombre": der.get("nombre"), "error": f"no se pudo leer un paso: {str(e)[:200]}"})
+            mal += 1
+            continue
+        for k in range(1, len(exprs)):
+            total += 1
+            a, b = exprs[k - 1], exprs[k]
+            if rel == "proporcional":
+                if var is None:
+                    veredicto = "indeciso"
+                else:
+                    q = sp.simplify(sp.powsimp(sp.expand_power_exp(b / a), force=True))
+                    veredicto = "si" if var not in q.free_symbols else _cero(sp.diff(sp.log(q), var), [var])
+            else:
+                veredicto = _cero(sp.expand(b) - sp.expand(a), list(loc.values()))
+            estado = {"si": "OK", "numerico": "OK (por evaluación en 12 puntos al azar)", "no": "MAL", "indeciso": "NO_DECIDIDO"}[veredicto]
+            if veredicto == "no":
+                mal += 1
+            elif veredicto == "indeciso":
+                indecisos += 1
+            filas.append({"paso": k, "de": pasos[k - 1][:160], "a": pasos[k][:160], "estado": estado,
+                          "justificacion": just[k] if k < len(just) else ""})
+        res.append({"nombre": der.get("nombre"), "relacion": rel, "pasos": filas})
+    return {"derivaciones": res, "total_pasos": total, "total_mal": mal, "total_no_decididos": indecisos}
+
+
+def main() -> int:
+    random.seed(20261126)
+    try:
+        if len(sys.argv) > 1:
+            with open(sys.argv[1], encoding="utf-8") as fh:
+                entrada = json.load(fh)
+        else:
+            entrada = json.load(sys.stdin)
+        if not isinstance(entrada, dict):
+            raise ValueError("la entrada debe ser un objeto JSON con «derivaciones»")
+        r = revisar(entrada)
+    except (OSError, ValueError) as e:
+        r = {"error": str(e)[:300]}
+    json.dump(r, sys.stdout, ensure_ascii=False, indent=1)
+    return 2 if "error" in r else (1 if r.get("total_mal") else 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
