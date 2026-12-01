@@ -92,6 +92,15 @@ class Derivaciones(unittest.TestCase):
             r = V.revisar({"simbolos": sim, "derivaciones": [d]})
             self.assertNotEqual(r["derivaciones"][0]["pasos"][0]["estado"], "OK", pasos)
 
+    def test_nombres_que_chocan_con_sympy_son_variables(self):   # sello: beta, gamma, N, S
+        r = V.revisar({"simbolos": {"theta": "positive", "alpha": "positive", "beta": "positive", "s": "nonnegative", "n": "positive"},
+                       "derivaciones": [{"nombre": "núcleo", "relacion": "proporcional", "variable": "theta",
+                                         "pasos": ["theta**s*exp(-n*theta) * theta**(alpha-1)*exp(-beta*theta)/gamma(alpha)",
+                                                   "theta**(alpha+s-1)*exp(-(beta+n)*theta)"]}]})
+        self.assertEqual(estados(r), ["OK"])
+        r = V.revisar({"derivaciones": [{"nombre": "sin declarar", "pasos": ["N*S + gamma", "S*N + gamma"]}]})
+        self.assertEqual(estados(r), ["OK"])   # N, S, gamma sin «(» son variables, no funciones
+
     def test_paso_ilegible_cuenta_como_mal(self):
         r = V.revisar({"derivaciones": [{"nombre": "x", "pasos": ["a +* b", "c"]}]})
         self.assertEqual(r["total_mal"], 1)

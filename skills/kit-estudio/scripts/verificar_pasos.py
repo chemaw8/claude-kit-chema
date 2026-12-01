@@ -60,8 +60,21 @@ def _simbolos(decl: dict) -> dict:
     return out
 
 
+_CONSTANTES = {"pi", "oo", "E", "I", "zoo", "nan"}
+
+
 def _parse(expr: str, loc: dict):
-    ns = {**{k: getattr(sp, k) for k in dir(sp) if not k.startswith("_")}, **loc}
+    """Un nombre NO seguido de «(» es una variable aunque coincida con algo de sympy (beta, gamma, N, S, Q…): si no se
+    declaró en «simbolos», se crea como símbolo sin supuestos. Seguido de «(» es función (gamma(a), exp(x)). Excepción:
+    pi, oo, E, I son constantes (sello 2026-11-26: `beta` se leía como la función Beta y el paso contaba como MAL)."""
+    import re as _re
+    ns = {k: getattr(sp, k) for k in dir(sp) if not k.startswith("_")}
+    for nombre in set(_re.findall(r"[A-Za-z_][A-Za-z0-9_]*(?!\s*\()\b", expr)):
+        if nombre in loc or nombre in _CONSTANTES:
+            continue
+        if _re.search(r"\b" + nombre + r"\b\s*\(", expr) is None:   # nunca se usa como función en este paso
+            ns[nombre] = sp.Symbol(nombre)
+    ns.update(loc)
     return sp.sympify(expr, locals=ns, evaluate=True)
 
 
