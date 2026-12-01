@@ -72,8 +72,14 @@ class NoMarca(unittest.TestCase):
         self.assertEqual(mal("Paso 2 = 4 archivos y Opción 1 = 3 horas"), [])
 
     def test_dinero_cuadra_al_centavo(self):
-        self.assertEqual(len(mal("1,234.56 + 100.00 = 1,340.00")), 1)
-        self.assertEqual(mal("1,234.56 + 100.00 = 1,334.56"), [])
+        d = lambda s: A.revisar(s, dinero=True)["total_mal"]
+        self.assertEqual(d("1,234.56 + 100.00 = 1,340.00"), 1)
+        self.assertEqual(d("1,234.56 + 100.00 = 1,334.57"), 1)     # un centavo
+        self.assertEqual(d("12.34 * 1000 = 12,340.01"), 1)
+        self.assertEqual(d("1,234.56 + 100.00 = 1,334.56"), 0)
+        self.assertEqual(d("100/7 = 14.3"), 0)                     # redondeo legítimo a 1 decimal
+        self.assertEqual(d("100/7 = 14.29"), 0)
+        self.assertEqual(len(mal("1,234.56 + 100.00 = 1,340.00")), 1)   # también en modo pasos
 
     def test_truncado_pasa(self):
         for ok in ("2/3 = 0.666", "1/7 = 0.142", "2/3 = 0.667"):
@@ -86,6 +92,14 @@ class NoMarca(unittest.TestCase):
 
     def test_pasos_redondeados_en_modo_pasos(self):
         self.assertEqual(mal("0.50(20)+0.90(30.69-20) = 10+9.62"), [])
+        self.assertEqual(A.revisar("0.50(20)+0.90(30.69-20) = 10+9.62", dinero=True)["total_mal"], 1)   # por eso hay dos modos
+
+    def test_cadena_false_no_activa_dinero(self):
+        import json, subprocess, os
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        sal = subprocess.run([sys.executable, os.path.join(aqui, A.__name__ + ".py")], input=json.dumps({"texto": "12.34 * 1000 = 12345", "dinero": "false"}),
+                             capture_output=True, text=True)
+        self.assertEqual(json.loads(sal.stdout)["total_mal"], 0)
 
     def test_desigualdades(self):
         self.assertEqual(mal("0.0018 <= 5.99 y 2 != 3 y x == 4"), [])

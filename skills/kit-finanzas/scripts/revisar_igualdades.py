@@ -204,15 +204,21 @@ def intervalo(expr: str, exactos: int = 0) -> tuple[Fraction, Fraction, Fraction
     return c, lo, hi
 
 
-def _resultado(tramo: str, v: tuple[Fraction, Fraction, Fraction]) -> tuple[Fraction, Fraction, Fraction]:
-    """Un tramo que es UN número escrito es un resultado redondeado o truncado: ±1 en su último decimal (con 2 o más)
-    (2/3 = 0.666 pasa, 1,234.56 + 100.00 = 1,340.00 no). Sin decimales: exacto, salvo montos de 100 o más (±0.5)."""
+def _resultado(tramo: str, v: tuple[Fraction, Fraction, Fraction], dinero: bool = False) -> tuple[Fraction, Fraction, Fraction]:
+    """Un tramo que es UN número escrito es un resultado redondeado: se le da el margen de su último decimal.
+    Modo pasos: ±1 con 2+ decimales (cubre truncar: 2/3 = 0.666); con 1 decimal basta su propio ±½.
+    Modo dinero: ±½ en su último decimal y nada más (1,334.56 escrito 1,334.57 se marca; 100/7 = 14.3 pasa).
+    Sin decimales: exacto, salvo montos de 100 o más (±0.5)."""
     e = a_expr(tramo)
     if e is None or not re.fullmatch(r"-?\d+(?:\.\d+)?", e.strip()):
         return v
     k = len(e.split(".")[1]) if "." in e else 0
-    # con 1 decimal, ±1 sería demasiado (0.5 = 0.6 pasaría): ahí basta el ±½ del número mismo
-    w = Fraction(1, 10 ** k) if k >= 2 else (Fraction(0) if k == 1 else (Fraction(1, 2) if abs(v[0]) >= 100 else Fraction(0)))
+    if k == 0:
+        w = Fraction(1, 2) if abs(v[0]) >= 100 else Fraction(0)
+    elif dinero:
+        w = Fraction(1, 2 * 10 ** k) if k <= 2 else Fraction(0)   # con 3+ decimales ya trae su ±½ como literal
+    else:
+        w = Fraction(1, 10 ** k) if k >= 2 else Fraction(0)
     return v[0], v[1] - w, v[2] + w
 
 
@@ -252,7 +258,7 @@ def revisar(texto: str, dinero: bool = False) -> dict:
             if va is None or vb is None:
                 continue
             (t1, v1), (t2, v2) = va, vb
-            v1, v2 = _resultado(t1, v1), _resultado(t2, v2)
+            v1, v2 = _resultado(t1, v1, dinero), _resultado(t2, v2, dinero)
             revisadas += 1
             if not cuadra(v1, v2):
                 mal.append({"igualdad": f"{t1} = {t2}"[:200], "izquierda": _flotante(v1[0]), "derecha": _flotante(v2[0]),
@@ -270,7 +276,7 @@ def main() -> int:
             e = json.load(sys.stdin)
             if not isinstance(e, dict):
                 raise ValueError("la entrada debe ser un objeto JSON con «texto»")
-            r = revisar(str(e.get("texto") or ""), dinero=bool(e.get("dinero")) or "--dinero" in sys.argv)
+            r = revisar(str(e.get("texto") or ""), dinero=e.get("dinero") is True or "--dinero" in sys.argv)
     except (OSError, ValueError) as e:
         r = {"error": str(e)[:300]}
     json.dump(r, sys.stdout, ensure_ascii=False)

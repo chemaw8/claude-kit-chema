@@ -24,11 +24,12 @@ recomputaste es una adivinanza con formato de dato.
   intermedio mal transcrito, y el lector sí. Pasó: un desarrollo decía
   (5/8)(4) + (3/8)(2.25) = 233/64 (lo correcto es 107/32) con el resultado final
   bien, porque solo se había verificado el final. Antes de entregar, corre
-  `python3 scripts/revisar_igualdades.py --dinero <archivo .md/.tex/.txt>`
-  (sin dependencias; da `total_mal` y cada igualdad que no cuadra). Con
-  `--dinero` los montos de hasta 2 decimales son exactos: precio × cantidad
-  cuadra al centavo. Sin él, todo decimal puede venir redondeado (desarrollos
-  con pasos intermedios). En pi, `verificar_cifras` lo hace y el arnés lo corre solo.
+  `python3 scripts/revisar_igualdades.py <archivo .md/.tex/.txt>` (sin
+  dependencias; da `total_mal` y cada igualdad que no cuadra). Agrega `--dinero`
+  cuando las igualdades son montos (cotización, presupuesto): los números de
+  hasta 2 decimales cuentan como exactos y precio × cantidad cuadra al centavo.
+  Sin él, para desarrollos con pasos intermedios ya redondeados. En pi,
+  `verificar_cifras` lo hace (parámetro `dinero`) y el arnés lo corre solo.
 - Una cifra que no cuadra gobierna el renglón; no se queda en una nota. Si un
   documento declara un total que dice salir de un cálculo (cantidad × precio,
   suma de partidas) y el cálculo no da, o el insumo prueba que parte de los datos
