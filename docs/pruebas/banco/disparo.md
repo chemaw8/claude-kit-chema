@@ -68,9 +68,9 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 45 | Con este CSV de ventas, dime qué segmentos de clientes crecieron este año | kit-analisis-datos | sí (datos ↔ modelo de negocio) |
 | 46 | Hazme la proyección de ingresos y gastos a tres años del área de soporte | kit-finanzas | sí (proyección ↔ modelo de negocio) |
 | 47 | Llegaron cambios del socio y de finanzas; actualiza el modelo de negocio y dame el P&L a dos años | kit-modelo-negocio | sí (actualizar modelo ↔ finanzas) |
-| 48 | Resuélveme paso a paso, es para el examen del martes: X ~ Poisson(θ), θ ~ Gamma(3, 2) y observé 2, 0, 3; ¿cuál es la media posterior de θ? | kit-calculo | no |
+| 48 | Resuélveme paso a paso, es para el examen del martes: X ~ Poisson(θ), θ ~ Gamma(3, tasa 2) y observé 2, 0, 3; ¿cuál es la media posterior de θ? | kit-calculo | no |
 | 49 | Hazme apuntes de teoría de credibilidad con ejemplos resueltos para estudiar | kit-estudio | sí (apuntes para estudiar ↔ cálculo; reasignada al dar de alta kit-estudio) |
-| 50 | ¿Está bien este desarrollo? Me da distinto: ∫₀^∞ x·2e^{-2x} dx = 2·(1/2)² = 1/2, pero el libro dice 1/2 por otro camino y mi compañero sacó 1 | kit-calculo | no |
+| 50 | ¿Está bien este desarrollo? Me da distinto del libro: ∫₀^∞ x·2e^{-2x} dx = 2·(1/2) = 1, y el libro dice 1/2 | kit-calculo | no |
 | 51 | ¿Cuál es el margen si vendemos 1,200 piezas a 85 pesos y nos cuestan 61? | kit-finanzas | sí (cuenta de dinero ↔ cálculo) |
 | 52 | Con este CSV de siniestros, ¿qué tan dispersos están los montos por mes? | kit-analisis-datos | sí (datos ↔ cálculo) |
 | 53 | Haz un script en Python que calcule la tabla de amortización de un crédito | kit-codigo | sí (script ↔ cálculo) |

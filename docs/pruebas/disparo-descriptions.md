@@ -208,5 +208,6 @@ Corrida completa cortada por tope de costo (30.4 USD nominales del plan) con 52/
 que ya existían, 113/129 contra 115/129 de v1.37.0 (dentro del ruido; bajaron b11 2→1, b31 one-pager 2→0, b45 2→1; subieron
 b01 0→1, b20 1→2). **kit-estudio 12/12.** **kit-calculo 0/8**: las filas 48, 50 y 57 pedían «este ejercicio» sin traerlo y
 el modelo, con razón, lo pedía primero sin cargar skill. Reescritas con el ejercicio dentro y medidas aparte (subconjunto,
-solo reporte): b48 3/3, b50 1/3, b57 1/3 → 5/9. En cuentas cortas el modelo contesta directo (bien) sin cargar la skill:
+solo reporte): b48 3/3, b50 1/3, b57 1/3 → 5/9 (medido con la redacción previa de 48 y 50; luego 48 aclara «tasa 2» y 50
+ deja de contradecirse). Gate del kit con el banco nuevo: núcleo 21/21, fronteras 0, PASA. En cuentas cortas el modelo contesta directo (bien) sin cargar la skill:
 afinar la description de kit-calculo es trabajo aparte, con gate y nueva medición.
