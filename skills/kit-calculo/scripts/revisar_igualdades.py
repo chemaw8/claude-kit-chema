@@ -4,7 +4,7 @@ Lee texto plano, markdown o LaTeX. Solo evalúa tramos puramente numéricos (fra
 paréntesis, multiplicación implícita); todo tramo con letras, %, ≈ o desigualdades se salta. Devuelve los pares
 consecutivos que no dan lo mismo, con tolerancia de redondeo según los decimales escritos.
 Uso: python3 revisar_igualdades.py [--dinero] < {"texto": "...", "dinero": false}  o  python3 revisar_igualdades.py [--dinero] archivo.tex
-Copia de la canónica: pi-harness extensiones/auditar/aritmetica.py (spec 033, commit e076d73). Se corrige allá y se copia.
+Copia de la canónica: pi-harness extensiones/auditar/aritmetica.py (spec 033, commit 998f9cf). Se corrige allá y se copia.
 --dinero: los números con hasta 2 decimales son exactos (precio × cantidad al centavo).
 """
 from __future__ import annotations
@@ -37,9 +37,10 @@ def frases(texto: str) -> list[tuple[str, bool]]:
     t = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+", "", t)   # viñetas y listas numeradas de markdown: no son signo
     t = t.replace("&", " ")
     t = t.replace("$", " ")   # math inline y texto quedan en la misma frase: los tramos con letras se saltan solos
-    out, previa = [], False   # previa: el renglón anterior (no vacío) traía una igualdad → «−500 = 69.47» abajo la continúa
+    out, previa = [], False   # previa: el renglón inmediato anterior traía una igualdad → «−500 = 69.47» abajo la continúa
     for renglon in t.split("\n"):
         if not renglon.strip():
+            previa = False   # un párrafo en blanco corta la cadena de pasos (sello)
             continue
         partes = [p for p in re.split(r";|\\q?quad|\\Rightarrow|⇒|→|,\s|\s[–—]\s|\.\s|\s(?:y|e|o|and|or)\s", renglon) if "=" in p]
         out += [(p, i > 0 or previa) for i, p in enumerate(partes)]   # «1/3 = 0.333 y 2/3 = 0.667» (sello)

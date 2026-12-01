@@ -172,6 +172,7 @@ class Limites(unittest.TestCase):
     def test_operacion_encadenada_en_el_renglon_de_abajo(self):   # sello
         self.assertEqual(mal("542.35 × 1.05 = 569.47\n−500 = 69.47"), [])
         self.assertEqual(len(mal("Primero esto.\n\n-3 = 2")), 1)
+        self.assertEqual(len(mal("1 + 1 = 2\n\n-3 = 2")), 1)   # párrafo en blanco corta la continuación (sello)
 
     def test_en_dinero_la_coma_de_tres_son_miles(self):   # sello: 1,200 + 800 = 2,100 debe marcarse con montos
         self.assertEqual(A.revisar("1,200 + 800 = 2,100", dinero=True)["total_mal"], 1)
