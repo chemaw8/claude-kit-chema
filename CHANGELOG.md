@@ -1,7 +1,7 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
-- **Skill nueva `kit-calculo` (matemáticas y cálculos con desarrollo):** ejercicios resueltos, apuntes, exámenes,
+- **Skill nueva `kit-calculo` (experimental; matemáticas y cálculos con desarrollo):** ejercicios resueltos, apuntes, exámenes,
   derivaciones. Cada resultado y cada igualdad escrita se comprueba con un programa, no solo el final (errata real
   233/64 con el resultado correcto, 2026-11-26). Trae `scripts/revisar_igualdades.py` (sin dependencias, con pruebas;
   copia de pi-harness spec 033, donde `verificar_cifras` lo hace y el arnés lo corre antes de entregar).

@@ -129,8 +129,14 @@ class Limites(unittest.TestCase):
             r = A.revisar(ok)
             self.assertEqual((r["revisadas"], r["mal"]), (1, []), ok)
         self.assertEqual(len(mal(r"$\frac12=0{,}6$")), 1)
-        r = A.revisar("1,200 + 800 = 2,000 y 2{,}758{,}780 + 20 = 2{,}758{,}800")
+        r = A.revisar("1,200.00 + 800 = 2,000.00 y 2{,}758{,}780 + 20 = 2{,}758{,}800")
         self.assertEqual((r["revisadas"], r["mal"]), (2, []))
+
+    def test_coma_ambigua_se_salta_y_se_reporta(self):   # council: 9/8 = 1,125 es correcto con coma decimal
+        r = A.revisar("9/8 = 1,125")
+        self.assertEqual((r["mal"], r["total_saltadas"]), ([], 1))
+        r = A.revisar("1,200 + 800 = 2,000")
+        self.assertEqual((r["mal"], r["total_saltadas"]), ([], 1))
 
     def test_vectores(self):
         self.assertEqual(mal(r"$b_{13} = (1,2)\cdot(2,1) = 2 + 2 = 4$"), [])
@@ -147,12 +153,25 @@ class Limites(unittest.TestCase):
         self.assertLess(time.time() - t0, 3)
 
     def test_comas_de_miles_no_aflojan_la_tolerancia(self):
-        self.assertEqual(len(mal("1,200,000 + 800,000 = 2,005,000")), 1)
+        self.assertEqual(len(mal("1,200,000.00 + 800,000.00 = 2,005,000.00")), 1)
         self.assertEqual(len(mal("1200000 + 800000 = 2005000")), 1)
 
     def test_valor_grande_que_no_cabe_en_float_no_tumba(self):
         A.revisar(r"$(10^{12})^{30}=1$")
         A.revisar(r"$(10^{12})^{25}=1$")
+
+    def test_lo_saltado_se_reporta(self):   # council: total_mal = 0 no es «verificado»
+        r = A.revisar(r"$\sqrt{4}=2$ y luego $3/8 + 1/8 = 0.5$")
+        self.assertEqual((r["revisadas"], r["total_mal"], r["total_saltadas"]), (1, 0, 1))
+        self.assertIn("2", r["saltadas"][0]["igualdad"])
+
+    def test_signo_solo_en_su_renglon_es_igualdad(self):   # council: «-3 = 2» no es operación encadenada
+        self.assertEqual(len(mal("-3 = 2")), 1)
+        self.assertEqual(mal(r"$\times1.05=833.93040$; $-500=333.93040$"), [])
+
+    def test_dos_montos_escritos_son_exactos_en_dinero(self):   # council: 10.00 = 10.01
+        self.assertEqual(A.revisar("10.00 = 10.01", dinero=True)["total_mal"], 1)
+        self.assertEqual(A.revisar("100/7 = 14.29", dinero=True)["total_mal"], 0)
 
     def test_texto_enorme(self):
         self.assertIn("error", A.revisar("1=1\n" * (A.MAX_TEXTO // 4 + 10)))

@@ -3,7 +3,8 @@
 Lee texto plano, markdown o LaTeX. Solo evalúa tramos puramente numéricos (fracciones, + - * /, potencias,
 paréntesis, multiplicación implícita); todo tramo con letras, %, ≈ o desigualdades se salta. Devuelve los pares
 consecutivos que no dan lo mismo, con tolerancia de redondeo según los decimales escritos.
-Uso: python3 revisar_igualdades.py [--dinero] < {"texto": "...", "dinero": false}  o  python3 revisar_igualdades.py [--dinero] archivo.tex  (copia de pi-harness extensiones/auditar/aritmetica.py, spec 033)
+Uso: python3 revisar_igualdades.py [--dinero] < {"texto": "...", "dinero": false}  o  python3 revisar_igualdades.py [--dinero] archivo.tex
+Copia de la canónica: pi-harness extensiones/auditar/aritmetica.py (spec 033, commit 980a998). Se corrige allá y se copia.
 --dinero: los números con hasta 2 decimales son exactos (precio × cantidad al centavo).
 """
 from __future__ import annotations
@@ -26,21 +27,27 @@ def _sin_codigo(t: str) -> str:
     return re.sub(r"(?m)(?<!\\)%.*$", "", t) if "\\begin{document}" in t or "\\documentclass" in t else t
 
 
-def frases(texto: str) -> list[str]:
-    """Trozos donde puede haber una cadena de igualdades: separa por renglón, ';', '\\\\', \\quad y ', '."""
+def frases(texto: str) -> list[tuple[str, bool]]:
+    """Trozos donde puede haber una cadena de igualdades: separa por renglón, ';', '\\\\', \\quad, ', ' e «y/e/o».
+    Devuelve (trozo, continuación): continuación = no es el primer trozo con «=» de su renglón (council: «-3 = 2» solo
+    en su renglón es una igualdad, no una operación encadenada sobre el resultado anterior)."""
     t = _sin_codigo(texto)
     t = t.replace("\\\\", "\n").replace("$$", "\n").replace("\\[", "\n").replace("\\]", "\n")
     t = re.sub(r"\\begin\{(align\*?|aligned|equation\*?)\}|\\end\{(align\*?|aligned|equation\*?)\}", "\n", t)
     t = re.sub(r"(?m)^\s*(?:[-*+]|\d+[.)])\s+", "", t)   # viñetas y listas numeradas de markdown: no son signo
     t = t.replace("&", " ")
     t = t.replace("$", " ")   # math inline y texto quedan en la misma frase: los tramos con letras se saltan solos
-    partes = re.split(r"\n|;|\\q?quad|\\Rightarrow|⇒|→|,\s|\s[–—]\s|\.\s|\s(?:y|e|o|and|or)\s", t)   # «1/3 = 0.333 y 2/3 = 0.667» (sello)
-    return [p for p in partes if "=" in p]
+    out = []
+    for renglon in t.split("\n"):
+        partes = [p for p in re.split(r";|\\q?quad|\\Rightarrow|⇒|→|,\s|\s[–—]\s|\.\s|\s(?:y|e|o|and|or)\s", renglon) if "=" in p]
+        out += [(p, i > 0) for i, p in enumerate(partes)]   # «1/3 = 0.333 y 2/3 = 0.667» (sello)
+    return out
 
 
 def _comas(s: str) -> str | None:
     """Coma decimal (español: 0{,}5, 3,14, 0,125) o de miles (11,128.9; 2{,}758{,}780). Revisión del sello.
-    Miles: grupos de exactamente 3 dígitos tras un entero que no es 0, o varios grupos seguidos. Decimal: lo demás."""
+    Miles: varios grupos de 3 (2,758,780) o un grupo de 3 seguido de punto decimal (11,128.9). Un solo grupo de 3
+    sin punto (1,125) es ambiguo: no se evalúa (sale en `saltadas`). Decimal: lo demás (3,14 · 0,125 · 0{,}5)."""
     s = s.replace("{,}", ",")
     def num(m):
         ent, grupos = m.group(1), m.group(2).split(",")[1:]
@@ -48,8 +55,10 @@ def _comas(s: str) -> str | None:
             return ent + "".join(grupos)
         if len(grupos) == 1:
             g = grupos[0]
-            if len(g.split(".")[0]) == 3 and ent != "0" and "." in g or (len(g) == 3 and ent != "0"):
-                return ent + g
+            if len(g.split(".")[0]) == 3 and ent != "0" and "." in g:
+                return ent + g                         # 11,128.9: miles sin duda
+            if len(g) == 3 and ent != "0":
+                return None                            # 1,125: ¿miles o decimal? ambigua → se salta y se reporta (council)
             return None if "." in g else f"{ent}.{g}"
         return None
     out, pos = [], 0
@@ -243,29 +252,45 @@ def _completo(t: str, exactos: int = 0):
     return None if v is None else (t.strip(), v)
 
 
+def _es_literal(tramo: str) -> bool:
+    e = a_expr(tramo)
+    return e is not None and re.fullmatch(r"-?\d+(?:\.\d+)?", e.strip()) is not None
+
+
 def revisar(texto: str, dinero: bool = False) -> dict:
-    """dinero=True: números con hasta 2 decimales son exactos (precios, montos); para entregables de finanzas."""
+    """dinero=True: números con hasta 2 decimales son exactos (precios, montos); para entregables de finanzas.
+    Devuelve también `saltadas`: igualdades con números que NO se pudieron evaluar (letras, coma ambigua, subíndices).
+    «total_mal = 0» con muchas saltadas no es «verificado» (council 2026-11-26)."""
     exactos = 2 if dinero else 0
     if len(texto) > MAX_TEXTO:
         return {"error": f"texto de {len(texto)} caracteres: más de {MAX_TEXTO}"}
-    revisadas, mal = 0, []
-    for f in frases(texto):
+    revisadas, total_mal, total_salt, mal, salt = 0, 0, 0, [], []
+    for f, continuacion in frases(texto):
         tramos = re.split(r"(?<![<>!=:])=(?!=)", f)
-        # «×1.05 = 542.35; −500 = 333.93»: operación encadenada sobre el resultado anterior, no una igualdad
-        if tramos and re.fullmatch(r"\s*(?:[-−+*×÷/]|\\times|\\cdot)\s*\d[\d.,]*\s*", tramos[0]):
+        # Operación encadenada sobre el resultado anterior: «×1.05 = 542.35» siempre; «−500 = 333.93» solo si sigue a otra
+        # cuenta en el mismo renglón. No es una igualdad.
+        if tramos and (re.fullmatch(r"\s*(?:[*×÷/]|\\times|\\cdot|\\div)\s*\d[\d.,]*\s*", tramos[0])
+                       or (continuacion and re.fullmatch(r"\s*[-−+]\s*\d[\d.,]*\s*", tramos[0]))):
             tramos = tramos[1:]
         for i, (a, b) in enumerate(zip(tramos, tramos[1:])):
             va = valor(a, "izq", exactos) if i == 0 else _completo(a, exactos)
             vb = valor(b, "der", exactos) if i == len(tramos) - 2 else _completo(b, exactos)
             if va is None or vb is None:
+                if re.search(r"\d", a) and re.search(r"\d", b) and re.search(r"\d\s*$|\d[)}]*\s*$", a.strip()) is not None:
+                    total_salt += 1
+                    if len(salt) < MAX_MAL:
+                        salt.append({"igualdad": f"{a.strip()[-80:]} = {b.strip()[:80]}", "contexto": f.strip()[:240]})
                 continue
             (t1, v1), (t2, v2) = va, vb
-            v1, v2 = _resultado(t1, v1, dinero), _resultado(t2, v2, dinero)
+            if not (dinero and _es_literal(t1) and _es_literal(t2)):   # dos montos escritos: exactos (10.00 = 10.01 se marca)
+                v1, v2 = _resultado(t1, v1, dinero), _resultado(t2, v2, dinero)
             revisadas += 1
             if not cuadra(v1, v2):
-                mal.append({"igualdad": f"{t1} = {t2}"[:200], "izquierda": _flotante(v1[0]), "derecha": _flotante(v2[0]),
-                            "contexto": f.strip()[:240]})
-    return {"revisadas": revisadas, "mal": mal[:MAX_MAL], "total_mal": len(mal)}
+                total_mal += 1
+                if len(mal) < MAX_MAL:
+                    mal.append({"igualdad": f"{t1} = {t2}"[:200], "izquierda": _flotante(v1[0]), "derecha": _flotante(v2[0]),
+                                "contexto": f.strip()[:240]})
+    return {"revisadas": revisadas, "mal": mal, "total_mal": total_mal, "saltadas": salt, "total_saltadas": total_salt}
 
 
 def main() -> int:
@@ -273,9 +298,12 @@ def main() -> int:
         args = [a for a in sys.argv[1:] if a != "--dinero"]
         if args:
             with open(args[0], encoding="utf-8") as fh:
-                r = revisar(fh.read(), dinero="--dinero" in sys.argv)
+                r = revisar(fh.read(MAX_TEXTO + 1), dinero="--dinero" in sys.argv)   # tope antes de cargar todo (council)
         else:
-            e = json.load(sys.stdin)
+            crudo = sys.stdin.read(4 * MAX_TEXTO + 1)
+            if len(crudo) > 4 * MAX_TEXTO:
+                raise ValueError(f"entrada de más de {4 * MAX_TEXTO} caracteres")
+            e = json.loads(crudo)
             if not isinstance(e, dict):
                 raise ValueError("la entrada debe ser un objeto JSON con «texto»")
             r = revisar(str(e.get("texto") or ""), dinero=e.get("dinero") is True or "--dinero" in sys.argv)

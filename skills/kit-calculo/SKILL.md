@@ -6,6 +6,8 @@ description: 'Estándar Kit Chema para matemáticas y cálculos con desarrollo p
 
 # Matemáticas y cálculos: estándar Kit Chema
 
+> Experimental desde 2026-11-26: criterio de retiro en `DECISIONES.md` (council del PR #124).
+
 Playbook para todo entregable donde se escribe un desarrollo numérico o simbólico:
 ejercicios resueltos, apuntes, guías de examen, derivaciones, demostraciones con
 números, fórmulas actuariales o estadísticas. La regla que sostiene lo demás: el
@@ -40,7 +42,10 @@ lector lee **cada paso**, así que cada paso se comprueba, no solo el resultado.
    de los tramos numéricos, también en LaTeX (`\frac`, `\cdot`, potencias), y da
    `total_mal` con cada igualdad que no cuadra. Tolera el redondeo de lo escrito
    (aritmética de intervalos); `--dinero` hace exactos los montos de hasta 2
-   decimales. En pi, `verificar_cifras` lo hace y el arnés lo corre solo.
+   decimales. Mira también `revisadas` y `saltadas`: lo que tiene letras,
+   subíndices o una coma ambigua («1,125»: ¿miles o decimal?) no se evalúa, y
+   `total_mal` = 0 no lo cubre. Escribe los miles sin ambigüedad (1,125.00 o
+   1125) para que entren a la revisión. En pi, `verificar_cifras` lo hace y el arnés lo corre solo.
 4. **Revisar el render**: compila el LaTeX o abre el PDF y mira las páginas; una
    fórmula que no se renderiza o se corta es un error del entregable.
 5. **Corregir y repetir** 2–4 hasta cero marcas. Si una marca es correcta (cambio
@@ -60,6 +65,7 @@ lector lee **cada paso**, así que cada paso se comprueba, no solo el resultado.
 ## Antes de entregar
 
 - [ ] Script de resultados corrido, todas las comprobaciones en verde.
-- [ ] `revisar_igualdades.py` sobre el archivo final: `total_mal` = 0.
+- [ ] `revisar_igualdades.py` sobre el archivo final: `total_mal` = 0, y las
+      `saltadas` que son cuentas numéricas, revisadas a mano o reescritas.
 - [ ] Render revisado página por página.
 - [ ] Lo no verificado, declarado.
