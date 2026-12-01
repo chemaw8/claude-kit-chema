@@ -35,8 +35,8 @@ lector lee **cada paso**, así que cada paso se comprueba, no solo el resultado.
    entra al entregable (`assert` contra el valor escrito), guardado junto al
    trabajo para poder volver a correrlo.
 3. **Verificar cada igualdad** del texto final:
-   `python3 scripts/revisar_igualdades.py <archivo .md/.tex/.txt>`
-   (sin dependencias). Recalcula con fracciones exactas cada cadena `A = B = C`
+   `python3 <carpeta de esta skill>/scripts/revisar_igualdades.py <archivo .md/.tex/.txt>`
+   (sin dependencias; con `instalar.sh` la carpeta es `~/.claude/skills/kit-calculo/`). Recalcula con fracciones exactas cada cadena `A = B = C`
    de los tramos numéricos, también en LaTeX (`\frac`, `\cdot`, potencias), y da
    `total_mal` con cada igualdad que no cuadra. Tolera el redondeo de lo escrito
    (aritmética de intervalos); `--dinero` hace exactos los montos de hasta 2

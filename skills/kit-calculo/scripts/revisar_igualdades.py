@@ -6,6 +6,8 @@ consecutivos que no dan lo mismo, con tolerancia de redondeo según los decimale
 Uso: python3 revisar_igualdades.py [--dinero] < {"texto": "...", "dinero": false}  o  python3 revisar_igualdades.py [--dinero] archivo.tex  (copia de pi-harness extensiones/auditar/aritmetica.py, spec 033)
 --dinero: los números con hasta 2 decimales son exactos (precio × cantidad al centavo).
 """
+from __future__ import annotations
+
 import json
 import re
 import sys

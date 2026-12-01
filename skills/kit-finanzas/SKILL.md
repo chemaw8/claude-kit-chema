@@ -24,8 +24,9 @@ recomputaste es una adivinanza con formato de dato.
   intermedio mal transcrito, y el lector sí. Pasó: un desarrollo decía
   (5/8)(4) + (3/8)(2.25) = 233/64 (lo correcto es 107/32) con el resultado final
   bien, porque solo se había verificado el final. Antes de entregar, corre el
-  revisor de kit-calculo con `--dinero`
-  (`python3 ~/.claude/skills/kit-calculo/scripts/revisar_igualdades.py --dinero <archivo>`):
+  revisor de kit-calculo con `--dinero`: `scripts/revisar_igualdades.py` dentro de
+  la carpeta de esa skill (con `instalar.sh`, `~/.claude/skills/kit-calculo/`; como
+  plugin, en la carpeta del plugin), `python3 <ruta>/revisar_igualdades.py --dinero <archivo>`:
   los montos de hasta 2 decimales cuentan como exactos y precio × cantidad
   cuadra al centavo. En pi, `verificar_cifras` lo hace (parámetro `dinero`) y el
   arnés lo corre solo.
