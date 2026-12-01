@@ -6,7 +6,8 @@
   Mermaid renderizado, demo abierta en navegador). Probado en la guía de Bühlmann: la verificación de la demo encontró que
   los controles redondeaban los valores (P = 1.9360 contra 1.9374). Modo Tutor socrático (`referencias/tutor.md`):
   sondeo, plan, predecir → enseñar un paso → comprobar, registro de proposiciones en Obsidian y práctica adaptativa con
-  pistas mínimas; sin medir todavía.
+  pistas mínimas. El Tutor es un **borrador sin medir** dentro de una skill experimental: se usa solo si se pide y no
+  pasa a estándar sin el A/B de DECISIONES 2026-11-26.
 
 ## v1.38.0 — 2026-11-26
 - **Prueba de kit-modelo-negocio con LibreOffice:** cada conversión usa su propio perfil (`-env:UserInstallation`).

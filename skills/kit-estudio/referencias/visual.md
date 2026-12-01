@@ -24,7 +24,9 @@ renderizada: una figura bonita con un número distinto al del texto enseña el e
    debe coincidir con la guía, y al mover un control debe cambiar en la dirección que predice la teoría.
 3. **Mermaid se valida renderizándolo** antes de entregar (un error de sintaxis no se ve hasta abrir Obsidian):
    `npx -y @mermaid-js/mermaid-cli@11 -p p.json -i d.mmd -o d.png` con `p.json` =
-   `{"executablePath":"/usr/bin/chromium","args":["--no-sandbox","--headless=new"]}`; y se mira el PNG.
+   `{"executablePath":"<salida de: command -v chromium || command -v google-chrome-stable>","args":["--no-sandbox","--headless=new"]}`;
+   y se mira el PNG. Requiere Node (npx) y un Chromium; si la máquina no los tiene, se dice en la entrega que los
+   diagramas no se validaron (no se dan por buenos).
 4. **Figuras revisadas a la vista**: etiquetas que no se encimen, leyenda legible, ejes con nombre y unidad.
 5. Etiquetas Mermaid con paréntesis, `=` o comas van entre comillas: `L2["Var x̄ = a + v/n"]`.
 

@@ -1,7 +1,10 @@
 # Modo Tutor (kit-estudio, fase 2)
 
+> **Borrador sin medir.** Se usa solo si el estudiante lo pide; pasa a estándar con la medición del final de este
+> documento.
+
 Sesión socrática en la conversación, para cuando el estudiante quiere **aprender con el agente** y no leer una guía.
-Adaptado del sistema del video «Este es mi sistema para aprender con IA» (sondeo → plan → enseñar paso a paso →
+Adaptado del sistema del video «Este es mi sistema para aprender con IA» (https://www.youtube.com/watch?v=nfTDljFG2g0) (sondeo → plan → enseñar paso a paso →
 práctica adaptativa, con el pensamiento del estudiante como dato principal) y con los candados que la evidencia pide:
 un chatbot que da las respuestas mejora la práctica y empeora el desempeño posterior; uno con candados no
 (Bastani et al., PNAS 2025).

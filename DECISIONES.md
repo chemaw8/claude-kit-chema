@@ -397,3 +397,10 @@ que la frontera se separa limpia.
 Falsos OK corregidos con regresiones. **No es precedente** (como kit-modelo-negocio). Condición para pasar de experimental
 a estándar: A/B prerregistrado con el dueño en 3 temas nuevos, cinco problemas nuevos sin IA a 7 días, guía contra su
 estudio habitual a igual tiempo, rúbrica fijada antes.
+
+## 2026-12-01 — kit-estudio: capa visual y modo Tutor como borrador
+El dueño pidió lo visual («soy alguien bastante visual») y continuar con la fase 2. La capa visual entra con evidencia de
+uso (piloto de Bühlmann: Mermaid renderizado, figuras con los números del script, demo verificada en navegador, que
+encontró un error de redondeo real). El modo Tutor entra como **borrador sin medir** dentro de la skill experimental: se
+usa solo si se pide y comparte el criterio de adopción del A/B de 2026-11-26. No es precedente para meter protocolos sin
+medir en skills estándar.
