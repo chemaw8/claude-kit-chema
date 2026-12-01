@@ -371,7 +371,7 @@ Alternativa descartada: dejarla como plantillas sin skill (el A/B v9 muestra que
 aquí copia con el commit de origen en su cabecera). `kit-finanzas` usa el revisor con `--dinero`.
 **Por qué:** errata real 233/64 con el resultado final correcto, y recurrencia medida: 7 erratas reales en 5 documentos de
 3 materias en un acervo de 372 notas (`docs/pruebas/piloto-kit-calculo.md`). Lo verificaban solo los resultados.
-**Alcance:** José decidió (2026-11-26) que el kit cubre también matemáticas y estudio, no solo el trabajo del grupo
+**Alcance:** el dueño decidió (2026-11-26) que el kit cubre también matemáticas y estudio, no solo el trabajo del grupo
 («algo que sea para todo de matemáticas y cálculos»).
 **Council (PR #124):** Anthropic y OpenAI «con cambios», Kimi «rechazada» por falta de recurrencia. Atendido: recurrencia
 documentada, `saltadas` reportadas y en el checklist, coma ambigua no es error, «-3 = 2» se revisa, montos escritos
