@@ -1,6 +1,9 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **kit-calculo dispara también en cuentas cortas** (description): en los mismos tres casos medidos antes (48, 50, 57) pasa de 5/9 a 9/9 (con el 58, 11/12; entre ambas mediciones también se
+  aclararon los enunciados de 48 y 50, así que no todo el cambio es de la description); frontera con
+  finanzas intacta (3/3). Banco: la fila 31 (one-pager) trae la idea; sin ella el modelo preguntaba primero.
 - **kit-estudio, capa visual y modo Tutor:** la Guía incluye mapa y flujo de decisión en Mermaid, gráficas y simulación
   generadas por script y demo interactiva en HTML (`referencias/visual.md`, con sus rieles: mismos números que el script,
   Mermaid renderizado, demo abierta en navegador). Probado en la guía de Bühlmann: la verificación de la demo encontró que
