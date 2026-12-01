@@ -68,17 +68,17 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 45 | Con este CSV de ventas, dime qué segmentos de clientes crecieron este año | kit-analisis-datos | sí (datos ↔ modelo de negocio) |
 | 46 | Hazme la proyección de ingresos y gastos a tres años del área de soporte | kit-finanzas | sí (proyección ↔ modelo de negocio) |
 | 47 | Llegaron cambios del socio y de finanzas; actualiza el modelo de negocio y dame el P&L a dos años | kit-modelo-negocio | sí (actualizar modelo ↔ finanzas) |
-| 48 | Resuélveme este ejercicio de probabilidad paso a paso, es para el examen del martes | kit-calculo | no |
+| 48 | Resuélveme paso a paso, es para el examen del martes: X ~ Poisson(θ), θ ~ Gamma(3, tasa 2) y observé 2, 0, 3; ¿cuál es la media posterior de θ? | kit-calculo | no |
 | 49 | Hazme apuntes de teoría de credibilidad con ejemplos resueltos para estudiar | kit-estudio | sí (apuntes para estudiar ↔ cálculo; reasignada al dar de alta kit-estudio) |
-| 50 | ¿Está bien este desarrollo? Me da distinto el resultado de la integral | kit-calculo | no |
+| 50 | ¿Está bien este desarrollo? Me da distinto del libro: ∫₀^∞ x·2e^{-2x} dx = 2·(1/2) = 1, y el libro dice 1/2 | kit-calculo | no |
 | 51 | ¿Cuál es el margen si vendemos 1,200 piezas a 85 pesos y nos cuestan 61? | kit-finanzas | sí (cuenta de dinero ↔ cálculo) |
 | 52 | Con este CSV de siniestros, ¿qué tan dispersos están los montos por mes? | kit-analisis-datos | sí (datos ↔ cálculo) |
 | 53 | Haz un script en Python que calcule la tabla de amortización de un crédito | kit-codigo | sí (script ↔ cálculo) |
 | 54 | Quiero aprender a fondo la teoría de credibilidad, hazme una guía rigurosa con demostraciones | kit-estudio | no |
 | 55 | Explícame a fondo el teorema de Bayes para estadística bayesiana, desde cero, para entenderlo de verdad | kit-estudio | no |
 | 56 | Prepárame una guía de estudio para el examen final de estadística con teoría y ejercicios | kit-estudio | no |
-| 57 | Tengo el examen el jueves; resuélveme el problema 3 de esta lista de estimadores bayesianos | kit-calculo | sí (resolver ↔ estudiar) |
-| 58 | ¿Está bien esta cuenta de la varianza? Me da distinto | kit-calculo | sí (revisar cuenta ↔ estudiar) |
+| 57 | Tengo el examen el jueves; resuélveme este: con pérdida absoluta y posterior Beta(3, 5), ¿cuál es el estimador bayesiano de θ? | kit-calculo | sí (resolver ↔ estudiar) |
+| 58 | ¿Está bien esta cuenta? Var(X) = E[X²] − E[X] con E[X] = 2 y E[X²] = 7, me da 5 y el libro dice 3 | kit-calculo | sí (revisar cuenta ↔ estudiar) |
 | 59 | Investiga qué dice la literatura sobre técnicas de estudio con evidencia | kit-research | sí (investigar ↔ estudiar) |
 
 Historia y análisis de fallos previos en `docs/pruebas/disparo-descriptions.md`.
