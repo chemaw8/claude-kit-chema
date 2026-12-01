@@ -105,9 +105,17 @@ def _cero(d, simbolos: list) -> str:
     if d2.is_zero is False and not d2.free_symbols:
         return "no"
     libres = list(d2.free_symbols)
-    if not libres:
+    if not libres:   # constante: equals(0) es una prueba (True/False) o None; un valor «casi 0» no es OK (sello)
         try:
-            return "si" if abs(complex(sp.N(d2, 30))) < 1e-20 else "no"
+            eq = d2.equals(0)
+        except Exception:  # noqa: BLE001
+            eq = None
+        if eq is True:
+            return "si"
+        if eq is False:
+            return "no"
+        try:
+            return "no" if abs(complex(sp.N(d2, 50))) > 1e-40 else "indeciso"
         except Exception:  # noqa: BLE001
             return "indeciso"
     vistos, usados = 0, set()

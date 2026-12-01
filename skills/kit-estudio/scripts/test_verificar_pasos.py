@@ -49,7 +49,7 @@ class Derivaciones(unittest.TestCase):
         r = V.revisar({"simbolos": {"x": "positive", "a": "positive", "b": "positive"},
                        "derivaciones": [{"nombre": "media Gamma", "pasos": [
                            "Integral(x * b**a*x**(a-1)*exp(-b*x)/gamma(a), (x, 0, oo))", "a/b"]}]})
-        self.assertIn(estados(r)[0], ("OK", "NO_DECIDIDO"))   # OK solo si sympy cierra la integral   # si sympy no cierra la integral, se declara: nunca un OK falso
+        self.assertEqual(estados(r), ["OK"])   # sympy cierra la integral; una versión que no pudiera daría NO_DECIDIDO, nunca OK falso
         self.assertEqual(r["total_mal"], 0)
 
     def test_varianza_total(self):
@@ -100,6 +100,12 @@ class Derivaciones(unittest.TestCase):
         self.assertEqual(estados(r), ["OK"])
         r = V.revisar({"derivaciones": [{"nombre": "sin declarar", "pasos": ["N*S + gamma", "S*N + gamma"]}]})
         self.assertEqual(estados(r), ["OK"])   # N, S, gamma sin «(» son variables, no funciones
+
+    def test_constantes_casi_iguales_no_son_ok(self):   # sello: |d| < 1e-20 contaba como igualdad
+        r = V.revisar({"derivaciones": [{"nombre": "casi", "pasos": ["Rational(1,3)", "Rational(1,3) + Rational(1, 10**25)"]}]})
+        self.assertEqual(r["total_mal"], 1)
+        r = V.revisar({"derivaciones": [{"nombre": "pi", "pasos": ["4*atan(1)", "pi"]}]})
+        self.assertEqual(estados(r), ["OK"])
 
     def test_paso_ilegible_cuenta_como_mal(self):
         r = V.revisar({"derivaciones": [{"nombre": "x", "pasos": ["a +* b", "c"]}]})
