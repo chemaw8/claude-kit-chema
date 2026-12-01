@@ -52,8 +52,8 @@ Estructura de texto matemático, en este orden:
 
 ## Capa visual (obligatoria en la Guía)
 
-Mapa de dependencias y flujo de decisión en Mermaid (Obsidian los dibuja solos), gráficas de comportamiento y una
-simulación que ilustre el teorema (generadas por `codigo/figuras.py`), y una demo interactiva en HTML cuando mover un
+Mapa de dependencias y flujo de decisión en Mermaid (Obsidian los dibuja solos), gráficas de comportamiento y, en
+teoremas sobre esperanzas, varianzas o estimadores, una simulación que los ilustre (generadas por `codigo/figuras.py`), y una demo interactiva en HTML cuando mover un
 parámetro enseñe algo. Detalle, trampas y cómo validarlas: `referencias/visual.md`. Cada pieza visual usa los números del
 script de resultados y se revisa renderizada.
 
