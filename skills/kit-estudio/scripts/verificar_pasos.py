@@ -2,8 +2,8 @@
 
 Por qué existe: el revisor de igualdades (kit-calculo) solo evalúa tramos numéricos; en estadística y actuaría casi todo
 paso es simbólico (núcleos, integrales, esperanzas) y quedaba sin verificar. Aquí cada paso de un desarrollo se escribe
-como una expresión de sympy y el script comprueba, con simplificación y, si hace falta, con valores al azar, que cada
-paso es igual al anterior bajo los supuestos declarados.
+como una expresión de sympy y el script comprueba, con simplificación simbólica, que cada paso es igual al anterior bajo
+los supuestos declarados. Las evaluaciones en valores al azar solo sirven para REFUTAR (dar MAL); nunca dan OK.
 
 Formato (JSON, por stdin o archivo):
 {
