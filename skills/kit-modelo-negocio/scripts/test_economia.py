@@ -64,7 +64,8 @@ if shutil.which("soffice"):
         with tempfile.TemporaryDirectory() as t:
             x = Path(t) / "l.xml"
             x.write_text(libro(spec))
-            subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", t, str(x)],
+            # perfil propio: con el perfil compartido, otra instancia de soffice abierta hace fallar la conversión (2026-11-26)
+            subprocess.run(["soffice", f"-env:UserInstallation=file://{t}/perfil", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", t, str(x)],
                            capture_output=True, timeout=240)
             wb = openpyxl.load_workbook(Path(t) / "l.xlsx", data_only=True)
             if wb["PyL"]["B2"].value != 40:

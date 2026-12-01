@@ -28,7 +28,9 @@ CLAVES = ("utilidad", "acumulad", "flujo", "resultado", "ebitda", "margen")
 
 
 def soffice_a_xlsx(origen: Path, outdir: Path) -> Path:
-    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(outdir), str(origen)],
+    # perfil propio por conversión: con el compartido, otra instancia de soffice abierta la hace fallar (2026-11-26)
+    subprocess.run(["soffice", f"-env:UserInstallation=file://{outdir.resolve()}/perfil-soffice", "--headless", "--calc",
+                    "--convert-to", "xlsx", "--outdir", str(outdir), str(origen)],
                    check=True, capture_output=True, timeout=240)
     return outdir / (origen.stem + ".xlsx")
 
