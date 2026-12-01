@@ -58,3 +58,12 @@ Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`
 - Si el revisor del sello da «no disponible» con `duration_api_ms: 0`, probar `claude -p`: la causa del 2026-11-24 fue
   la sesión OAuth de Claude Code vencida (se arregla con `/login`).
 - Repo público: no copiar casos, ids privados de clientes, recibos de modelos, cifras de negocio ni rutas de una sola máquina.
+
+## 2026-11-26 — kit-calculo y kit-estudio en main (PR #124 y #125), instalados en las dos máquinas
+- kit-estudio, fase 1 (modo Guía) hecha; **fase 2 (modo Tutor socrático) pendiente**: diseño en
+  `docs/superpowers/specs/2026-11-26-kit-estudio-design.md`. Condición para salir de experimental: A/B con el dueño
+  (DECISIONES 2026-11-26).
+- Piloto de la guía: `~/Estudios/estadistica-aplicada-actuaria/guia-buhlmann/` (21 pasos verificados con sympy).
+- Prueba frágil detectada: `skills/kit-modelo-negocio/scripts/test_economia.py` usa LibreOffice y falla si otra
+  instancia de soffice corre a la vez (tumbó verificar.sh 3 veces el 2026-11-26). Arreglar con un perfil propio
+  (`-env:UserInstallation=file:///tmp/...`) en una sesión aparte.
