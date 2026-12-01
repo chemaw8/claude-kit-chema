@@ -111,6 +111,11 @@ class Derivaciones(unittest.TestCase):
         r = V.revisar({"derivaciones": [{"nombre": "pi", "pasos": ["4*atan(1)", "pi"]}]})
         self.assertEqual(estados(r), ["OK"])
 
+    def test_relacion_desconocida_es_error(self):
+        r = V.revisar({"simbolos": {"t": "positive"}, "derivaciones": [{"nombre": "x", "relacion": "proporcinal", "variable": "t", "pasos": ["2*t", "t"]}]})
+        self.assertEqual(r["total_mal"], 1)
+        self.assertIn("desconocida", r["derivaciones"][0]["error"])
+
     def test_paso_ilegible_cuenta_como_mal(self):
         r = V.revisar({"derivaciones": [{"nombre": "x", "pasos": ["a +* b", "c"]}]})
         self.assertEqual(r["total_mal"], 1)

@@ -156,6 +156,8 @@ for t in skills/*/scripts/test_*.py; do
   if grep -q "uv run --with sympy" "$t" && command -v uv >/dev/null 2>&1; then
     # Primero se comprueba aparte que uv consiga sympy; así un fallo REAL de la prueba nunca pasa por «sin red» (sello).
     if ! uv run -q --with sympy python -c "import sympy" >/dev/null 2>&1; then
+      # En CI (CI=true) no hay excusa: sin sympy el job debe salir en rojo, no en verde con un INFO (sello).
+      if [ "${CI:-}" = "true" ]; then chk "$t: uv consigue sympy en CI" 1; continue; fi
       echo "INFO  $t: uv no pudo instalar sympy (¿sin red?); no se corrió (no cuenta como pasada)"; continue
     fi
     sal=$(uv run -q --with sympy python "$t" 2>&1); rc=$?   # kit-estudio: sus pruebas necesitan sympy

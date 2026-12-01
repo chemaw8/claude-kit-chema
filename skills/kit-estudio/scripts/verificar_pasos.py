@@ -148,6 +148,10 @@ def revisar(entrada: dict) -> dict:
         if len(pasos) > MAX_PASOS:
             return {"error": f"«{der.get('nombre')}»: más de {MAX_PASOS} pasos"}
         rel = der.get("relacion", "igual")
+        if rel not in ("igual", "proporcional"):   # una errata («proporcinal») no se verifica en silencio como «igual» (sello)
+            res.append({"nombre": der.get("nombre"), "error": f"relacion «{rel}» desconocida: usa «igual» o «proporcional»"})
+            mal += 1
+            continue
         var = loc.get(der.get("variable", ""), None)
         just = der.get("justificacion", [])
         filas = []
