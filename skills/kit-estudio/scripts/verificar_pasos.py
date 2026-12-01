@@ -87,9 +87,13 @@ def _cero(d, simbolos: list) -> str:
             return "si" if abs(complex(sp.N(d2, 30))) < 1e-20 else "no"
         except Exception:  # noqa: BLE001
             return "indeciso"
-    vistos = 0
+    vistos, usados = 0, set()
     for _ in range(PRUEBAS_NUMERICAS * 3):
         sub = {s: _muestra(s) for s in libres}
+        clave = tuple(sorted((str(k), str(v)) for k, v in sub.items()))
+        if clave in usados:   # con símbolos enteros se repiten muestras: no cuentan dos veces (sello)
+            continue
+        usados.add(clave)
         try:
             val = complex(sp.N(d2.subs(sub), 30))
         except Exception:  # noqa: BLE001
@@ -124,26 +128,31 @@ def revisar(entrada: dict) -> dict:
         for k in range(1, len(exprs)):
             total += 1
             a, b = exprs[k - 1], exprs[k]
-            if rel == "proporcional":
-                if var is None:
-                    veredicto = "indeciso"
+            try:
+                if rel == "proporcional":
+                    if var is None or _cero(a, []) in ("si", "numerico") or _cero(b, []) in ("si", "numerico"):
+                        veredicto = "indeciso"   # sin variable o con un paso nulo, «∝» no dice nada (sello: OK falso con 0)
+                    else:
+                        # Sin force=True: forzar potencias puede «probar» √(t²)∝t con t real (falso OK, sello 2026-11-26).
+                        q = sp.simplify(sp.powsimp(sp.expand_power_exp(b / a)))
+                        if var not in q.free_symbols:
+                            veredicto = "si"
+                        else:   # el cociente debe ser constante en var: q(var) - q(var0) == 0
+                            v0 = sp.Symbol(var.name + "_0", **var.assumptions0)
+                            veredicto = _cero(q - q.subs(var, v0), [var, v0])
                 else:
-                    # Sin force=True: forzar potencias puede «probar» √(t²)∝t con t real (falso OK, sello 2026-11-26).
-                    q = sp.simplify(sp.powsimp(sp.expand_power_exp(b / a)))
-                    if var not in q.free_symbols:
-                        veredicto = "si"
-                    else:   # el cociente debe ser constante en var: q(var) - q(var0) == 0
-                        v0 = sp.Symbol(var.name + "_0", **var.assumptions0)
-                        veredicto = _cero(q - q.subs(var, v0), [var, v0])
+                    veredicto = _cero(sp.expand(b) - sp.expand(a), list(loc.values()))
+            except Exception as e:  # noqa: BLE001  sympy puede fallar en expand/subs/división: se declara, no se cae (sello)
+                veredicto, nota = "indeciso", f"sympy no pudo comparar: {str(e)[:120]}"
             else:
-                veredicto = _cero(sp.expand(b) - sp.expand(a), list(loc.values()))
+                nota = ""
             estado = {"si": "OK", "numerico": "OK (por evaluación en 12 puntos al azar)", "no": "MAL", "indeciso": "NO_DECIDIDO"}[veredicto]
             if veredicto == "no":
                 mal += 1
             elif veredicto == "indeciso":
                 indecisos += 1
             filas.append({"paso": k, "de": pasos[k - 1][:160], "a": pasos[k][:160], "estado": estado,
-                          "justificacion": just[k] if k < len(just) else ""})
+                          "justificacion": just[k] if k < len(just) else "", **({"nota": nota} if nota else {})})
         res.append({"nombre": der.get("nombre"), "relacion": rel, "pasos": filas})
     return {"derivaciones": res, "total_pasos": total, "total_mal": mal, "total_no_decididos": indecisos}
 

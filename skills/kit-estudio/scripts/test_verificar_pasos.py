@@ -71,6 +71,11 @@ class Derivaciones(unittest.TestCase):
                        "derivaciones": [{"nombre": "abs+", "relacion": "proporcional", "variable": "t", "pasos": ["sqrt(t**2)*exp(x)", "t"]}]})
         self.assertEqual(estados(r), ["OK"])   # con t > 0 sí es proporcional
 
+    def test_proporcional_con_paso_nulo_no_es_ok(self):   # sello
+        r = V.revisar({"simbolos": {"t": "positive"},
+                       "derivaciones": [{"nombre": "cero", "relacion": "proporcional", "variable": "t", "pasos": ["0*t", "t**2"]}]})
+        self.assertEqual(estados(r), ["NO_DECIDIDO"])
+
     def test_paso_ilegible_cuenta_como_mal(self):
         r = V.revisar({"derivaciones": [{"nombre": "x", "pasos": ["a +* b", "c"]}]})
         self.assertEqual(r["total_mal"], 1)

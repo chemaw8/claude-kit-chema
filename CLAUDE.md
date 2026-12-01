@@ -10,7 +10,7 @@ historia larga en docs/bitacora.md. **Al retomar, corre primero
 reconstruye del git diff antes de creerle. Luego léelos antes de proponer cambios.
 
 ## Stack y cómo correr
-Solo bash + python3, sin dependencias.
+Solo bash + python3, sin dependencias. Excepción: el verificador simbólico de `kit-estudio` usa sympy vía `uv run --with sympy` (si no hay uv o red, `verificar.sh` lo informa y no lo cuenta como pasado).
 - `bash instalar.sh` — instala o actualiza en `~/.claude` (núcleo, skills, agents, hooks, commands, scripts) y fusiona `hooks/settings-fragment.json` en settings.json.
 - `bash verificar.sh` — límites cuantitativos: núcleo < 150 líneas, descriptions en rango, sin énfasis gritado, agentes/comandos/manifiesto coherentes, autotests de scripts y hooks → pasa si termina con código 0 y sin líneas `FALLA`.
 - Gate de disparo (`docs/pruebas/RUNBOOK.md`): obligatorio si el PR toca el núcleo, una description o agrega una skill.
