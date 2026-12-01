@@ -1,7 +1,7 @@
 ---
 name: kit-calculo
 license: MIT
-description: 'Estándar Kit Chema para resolver o revisar cálculos matemáticos con desarrollo paso a paso: un ejercicio, un examen resuelto, una derivación, probabilidad, estadística, cálculo actuarial y fórmulas. Úsala al pedir "resuélveme este ejercicio", "explica el desarrollo", "¿está bien esta cuenta?". Obliga a recalcular con un programa cada resultado y cada igualdad escrita. Cuándo no: aprender un tema a fondo, guía o apuntes de estudio → kit-estudio; dinero del negocio → kit-finanzas; tablas de datos → kit-analisis-datos.'
+description: 'Estándar Kit Chema para resolver o revisar cálculos matemáticos con desarrollo paso a paso: un ejercicio, un examen resuelto, una derivación, probabilidad, estadística, cálculo actuarial y fórmulas. Úsala al pedir "resuélveme este ejercicio", "explica el desarrollo", "¿está bien esta cuenta?", también si la cuenta es corta o parece obvia (una media posterior, una integral, una varianza, un estimador). Obliga a recalcular con un programa cada resultado y cada igualdad escrita. Cuándo no: aprender un tema a fondo, guía o apuntes de estudio → kit-estudio; dinero del negocio → kit-finanzas; tablas de datos → kit-analisis-datos.'
 ---
 
 # Matemáticas y cálculos: estándar Kit Chema
