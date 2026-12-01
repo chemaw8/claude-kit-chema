@@ -126,7 +126,7 @@ def _cero(d, simbolos: list) -> str:
             continue
         usados.add(clave)
         try:
-            val = complex(sp.N(d2.subs(sub), 20, maxn=200))
+            val = complex(sp.N(d2.subs(sub), 50, maxn=400))   # 50 dígitos: una cancelación de términos ~3e4 no da falso MAL
         except Exception:  # noqa: BLE001
             continue
         if val != val or abs(val) == float("inf"):
@@ -176,6 +176,8 @@ def revisar(entrada: dict) -> dict:
                         else:   # el cociente debe ser constante en var: q(var) - q(var0) == 0
                             v0 = sp.Symbol(var.name + "_0", **var.assumptions0)
                             veredicto = _cero(q - q.subs(var, v0), [var, v0])
+                            if veredicto == "si" and not (q.is_zero is False and q.is_finite is True):
+                                veredicto = "indeciso"   # misma exigencia que la rama hermana: cociente finito y no nulo (sello)
                 else:
                     veredicto = _cero(sp.expand(b) - sp.expand(a), list(loc.values()))
             except _Nota as e:

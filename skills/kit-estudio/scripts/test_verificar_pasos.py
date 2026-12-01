@@ -19,6 +19,10 @@ def estados(r):
 
 @unittest.skipIf(V is None, "sin sympy (verificar.sh lo corre con uv si está)")
 class Derivaciones(unittest.TestCase):
+    def setUp(self):
+        import random
+        random.seed(20261126)   # muestras reproducibles (sello)
+
     def test_z_de_buhlmann(self):
         r = V.revisar({"simbolos": {"a": "positive", "v": "positive", "n": "positive"},
                        "derivaciones": [{"nombre": "Z", "pasos": ["a/(a + v/n)", "n*a/(n*a + v)", "n/(n + v/a)"]}]})
