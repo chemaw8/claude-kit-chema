@@ -64,10 +64,14 @@ if shutil.which("soffice"):
         with tempfile.TemporaryDirectory() as t:
             x = Path(t) / "l.xml"
             x.write_text(libro(spec))
-            subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", t, str(x)],
-                           capture_output=True, timeout=240)
-            wb = openpyxl.load_workbook(Path(t) / "l.xlsx", data_only=True)
-            if wb["PyL"]["B2"].value != 40:
-                falla(f"libro_xml: utilidad {wb['PyL']['B2'].value}, esperaba 40")
+            # perfil propio: con el perfil compartido, otra instancia de soffice abierta hace fallar la conversión (2026-11-26)
+            r = subprocess.run(["soffice", "-env:UserInstallation=" + (Path(t) / "perfil").as_uri(), "--headless", "--calc", "--convert-to", "xlsx", "--outdir", t, str(x)],
+                               capture_output=True, text=True, timeout=240)
+            if not (Path(t) / "l.xlsx").exists():   # que la falla intermitente deje su diagnóstico (2026-11-26)
+                falla(f"soffice no produjo el xlsx (rc {r.returncode}); stdout: {r.stdout[-500:]!r}; stderr: {r.stderr[-500:]!r}")
+            else:
+                wb = openpyxl.load_workbook(Path(t) / "l.xlsx", data_only=True)
+                if wb["PyL"]["B2"].value != 40:
+                    falla(f"libro_xml: utilidad {wb['PyL']['B2'].value}, esperaba 40")
 print("TODO OK" if not fallas else f"{fallas} falla(s)")
 sys.exit(1 if fallas else 0)

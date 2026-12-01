@@ -58,3 +58,13 @@ Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`
 - Si el revisor del sello da «no disponible» con `duration_api_ms: 0`, probar `claude -p`: la causa del 2026-11-24 fue
   la sesión OAuth de Claude Code vencida (se arregla con `/login`).
 - Repo público: no copiar casos, ids privados de clientes, recibos de modelos, cifras de negocio ni rutas de una sola máquina.
+
+## 2026-11-26 — kit-calculo y kit-estudio en main (PR #124 y #125), instalados en las dos máquinas
+- kit-estudio, fase 1 (modo Guía) hecha; **fase 2 (modo Tutor socrático) pendiente**: diseño en
+  `specs/001-kit-estudio/spec.md`. Condición para salir de experimental: A/B con el dueño
+  (DECISIONES 2026-11-26).
+- Piloto de la guía: la carpeta de estudios del dueño (fuera del repo) (21 pasos verificados con sympy).
+- Prueba frágil `test_economia.py` (LibreOffice): tumbó verificar.sh 3 veces dentro del sello el 2026-11-26. v1.38.0 le
+  da perfil propio a cada conversión; la causa no se reprodujo aislada. Si vuelve a fallar, guardar su salida completa.
+- **Pendiente: medir el disparo REAL** de las 13 skills (no el juez del gate) tras kit-calculo y kit-estudio, en otra sesión.
+- Specs nuevas del kit van en `specs/NNN-nombre/` (estándar de kit-codigo), no en `docs/superpowers/` (historia de julio).

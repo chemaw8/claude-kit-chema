@@ -1,6 +1,12 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+
+## v1.38.0 — 2026-11-26
+- **Prueba de kit-modelo-negocio con LibreOffice:** cada conversión usa su propio perfil (`-env:UserInstallation`).
+  `test_economia.py` tumbó `verificar.sh` 3 veces el 2026-11-26 dentro del sello; la causa no se reprodujo aislada
+  (perfil compartido o carga), así que esto quita una causa posible, no está probado que la resuelva.
+- **Spec de kit-estudio** movida a `specs/001-kit-estudio/` (estándar del kit), fuera de `docs/superpowers/`.
 - **Skill nueva `kit-estudio` (experimental, fase 1: modo Guía):** guías para aprender a fondo un tema matemático o
   estadístico, estilo texto matemático (mapa de dependencias, definición → teorema → demostración sin saltos con cada
   paso justificado) y con actividad obligatoria (predice antes de leer, ejemplo a medias, práctica intercalada,
