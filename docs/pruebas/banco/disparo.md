@@ -78,7 +78,7 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 55 | Explícame a fondo el teorema de Bayes para estadística bayesiana, desde cero, para entenderlo de verdad | kit-estudio | no |
 | 56 | Prepárame una guía de estudio para el examen final de estadística con teoría y ejercicios | kit-estudio | no |
 | 57 | Tengo el examen el jueves; resuélveme este: con pérdida absoluta y posterior Beta(3, 5), ¿cuál es el estimador bayesiano de θ? | kit-calculo | sí (resolver ↔ estudiar) |
-| 58 | ¿Está bien esta cuenta de la varianza? Me da distinto | kit-calculo | sí (revisar cuenta ↔ estudiar) |
+| 58 | ¿Está bien esta cuenta? Var(X) = E[X²] − E[X] con E[X] = 2 y E[X²] = 7, me da 5 y el libro dice 3 | kit-calculo | sí (revisar cuenta ↔ estudiar) |
 | 59 | Investiga qué dice la literatura sobre técnicas de estudio con evidencia | kit-research | sí (investigar ↔ estudiar) |
 
 Historia y análisis de fallos previos en `docs/pruebas/disparo-descriptions.md`.
