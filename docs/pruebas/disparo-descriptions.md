@@ -211,3 +211,10 @@ el modelo, con razón, lo pedía primero sin cargar skill. Reescritas con el eje
 solo reporte): b48 3/3, b50 1/3, b57 1/3 → 5/9 (medido con la redacción previa de 48 y 50; luego 48 aclara «tasa 2» y 50
  deja de contradecirse). Gate del kit con el banco nuevo: núcleo 21/21, fronteras 0, PASA. En cuentas cortas el modelo contesta directo (bien) sin cargar la skill:
 afinar la description de kit-calculo es trabajo aparte, con gate y nueva medición.
+
+## 2026-12-01 — kit-calculo también para cuentas cortas; fila 31 con la idea
+Description de kit-calculo: «también si la cuenta es corta o parece obvia (una media posterior, una integral, una varianza,
+un estimador)». Fila 31 (one-pager) ahora trae la idea: antes el modelo, con razón, la pedía primero sin cargar skill
+(b31 0/3 en el disparo real). Gate: núcleo 21/21, fronteras 0, PASA. Disparo REAL del subconjunto con las skills de la
+rama (solo reporte): **17/18** — b31 3/3, b48 3/3, b50 3/3, b51 (frontera con finanzas) 3/3, b57 3/3, b58 2/3. kit-calculo
+pasa de 5/9 a 11/12 sin robarle el caso de margen a kit-finanzas.

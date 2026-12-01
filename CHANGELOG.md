@@ -1,6 +1,8 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **kit-calculo dispara también en cuentas cortas** (description): disparo real de sus casos de 5/9 a 11/12, frontera con
+  finanzas intacta (3/3). Banco: la fila 31 (one-pager) trae la idea; sin ella el modelo preguntaba primero.
 - **kit-estudio, capa visual y modo Tutor:** la Guía incluye mapa y flujo de decisión en Mermaid, gráficas y simulación
   generadas por script y demo interactiva en HTML (`referencias/visual.md`, con sus rieles: mismos números que el script,
   Mermaid renderizado, demo abierta en navegador). Probado en la guía de Bühlmann: la verificación de la demo encontró que
