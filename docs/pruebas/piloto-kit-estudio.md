@@ -7,7 +7,8 @@ tú», práctica intercalada de 5 ejercicios, tarjetas y apéndices de respuesta
 universitario de estadística actuarial, con la notación de sus notas.
 
 ## Rieles
-- `verificar_pasos.py`: 15 derivaciones, **21 pasos simbólicos, 0 MAL, 0 sin decidir** (desarrollo del error cuadrático,
+- `verificar_pasos.py`: 15 derivaciones, **21 pasos simbólicos probados por sympy, 0 MAL, 0 sin decidir** (tras el council,
+  sin aceptar evaluaciones al azar como prueba) (desarrollo del error cuadrático,
   condiciones de primer orden con `diff`, despeje con `solve`, segunda derivada, credibilidad exacta, posterior por
   proporcionalidad, varianza del promedio ponderado, cifras del ejemplo en fracciones exactas).
 - Prueba de que detecta errores: con la errata histórica (233/64 en lugar de 107/32) reinyectada en el paso de `a`,
@@ -20,6 +21,13 @@ universitario de estadística actuarial, con la notación de sus notas.
 - Render: `pdflatex` sin errores; 5 páginas revisadas a la vista.
 
 ## Qué no prueba
-- Que se aprenda más con la guía que sin ella: eso lo mide el criterio de retiro y, en la fase 2, el modo Tutor.
+- Que se aprenda más con la guía que sin ella. El criterio de retiro mide uso y falsos OK, no aprendizaje; el aprendizaje
+  lo mide el A/B pendiente (DECISIONES 2026-11-26).
 - Lo no verificado por programa se declara en la propia guía (desigualdades de un ejercicio; Bühlmann–Straub para n años,
   verificado para dos).
+
+## Council del PR #125 (2026-11-26)
+Anthropic y OpenAI «con cambios», Kimi «rechazada». Encontraron falsos OK reales en el verificador (la evaluación en 12
+puntos aceptaba `Max(0, x-14) = 0`; `a·x ∝ x` con `a` real; variable de «∝» ausente). Corregido: solo cuenta como OK lo
+que sympy prueba; las muestras solo refutan; seis casos de falso OK como regresión. Citas ajustadas a lo que dicen los
+resúmenes. Pendiente para salir de experimental: A/B de aprendizaje (Kimi y OpenAI).

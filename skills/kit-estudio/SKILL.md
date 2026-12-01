@@ -8,12 +8,13 @@ description: 'Estándar Kit Chema para estudiar y aprender a fondo un tema matem
 
 > Experimental desde 2026-11-26 (fase 1: modo Guía). El modo Tutor (sesión socrática) llega en la fase 2.
 
-Esta skill produce material para **aprender**, no para leer. La diferencia importa: un estudio de campo con casi mil
-estudiantes encontró que usar un chatbot sin restricciones como muleta subía la nota mientras se tenía y la bajaba 17 %
-después, sin él; un tutor que no daba la respuesta evitó el daño (Bastani et al., PNAS 2025). Y la revisión clásica de
-técnicas de estudio da utilidad **baja** a releer y subrayar, y **alta** a autoevaluarse y a repartir la práctica en el
-tiempo (Dunlosky et al., 2013). Una guía impecable que solo se lee produce ilusión de aprender. Por eso cada guía
-lleva actividad obligatoria, y por eso cada paso se verifica: quien aprende confía en el texto y copia sus errores.
+Esta skill produce material para **aprender**, no para leer. La revisión clásica de técnicas de estudio da utilidad
+**alta** a autoevaluarse y a repartir la práctica en el tiempo, **moderada** a la autoexplicación y a la práctica
+intercalada, y **baja** a releer y subrayar (Dunlosky et al., 2013). Una guía que solo se lee se queda en lo segundo; por
+eso, como decisión del kit, cada guía incluye oportunidades obligatorias de recordar. Como motivación (no como prueba de
+la guía): en un estudio de campo con casi mil estudiantes, quienes usaron un chatbot sin restricciones rindieron 17 %
+menos que el grupo sin IA una vez que se les retiró; un tutor con candados mitigó el perjuicio (Bastani et al., PNAS
+2025). Eso sostiene sobre todo el modo Tutor (fase 2). Y cada paso se verifica porque quien aprende copia los errores.
 
 ## El estándar de una guía
 
@@ -36,12 +37,13 @@ Estructura de texto matemático, en este orden:
 - **Predice antes de leer.** Antes de cada paso clave de una demostración, una pregunta «¿cuál es el siguiente paso y
   por qué?» con la respuesta plegada (`[!pregunta]-` en Obsidian, caja plegable o al reverso en el PDF).
 - **Ejemplo resuelto → ejemplo a medias → ejercicio.** El primero completo; el segundo con huecos que completas; luego
-  uno solo. Para procedimientos nuevos los ejemplos resueltos rinden más; para retenerlos a una semana, practicar
-  recordando con problemas distintos rinde igual o más (Yeo y Fazio, 2019): la guía trae los dos.
+  uno solo. Según Yeo y Fazio (2019), en un examen inmediato estudiar ejemplos rindió más que recordar; a una semana,
+  recordar rindió igual que estudiar ejemplos distintos y más que repetir los mismos. Depende del objetivo y del plazo,
+  así que la guía trae los dos.
 - **Práctica intercalada** al final: ejercicios mezclados de varias secciones, sin decir de cuál son, para que el
   reconocer qué herramienta usar sea parte del ejercicio.
 - **Explícalo tú**: al cierre de cada teorema, una línea que pide reconstruir la idea de la demostración sin ver.
-- **Tarjetas** para repaso espaciado (formato del plugin Spaced Repetition de Obsidian): definiciones, enunciados,
+- **Calendario de repaso** en la entrega (p. ej. a 1, 3 y 7 días) y **tarjetas** para repaso espaciado (formato del plugin Spaced Repetition de Obsidian): definiciones, enunciados,
   condiciones de cada teorema y los errores típicos. Nunca tarjetas de «copia la fórmula» sin su condición.
 - **Script que mecaniza** cada procedimiento (Python o R): calcula el ejemplo, permite cambiar los datos y sirve para
   autocomprobar los ejercicios. Se entrega junto a la guía.
@@ -50,7 +52,9 @@ Estructura de texto matemático, en este orden:
 
 1. **Pasos simbólicos:** cada demostración y derivación se escribe también como cadena de pasos en un JSON y se
    comprueba con `scripts/verificar_pasos.py` (sympy: cada paso igual al anterior, o proporcional en la variable para
-   posteriores «∝»). Correr con `uv run --with sympy python <carpeta de esta skill>/scripts/verificar_pasos.py pasos.json`
+   posteriores «∝»). Solo da OK lo que sympy **prueba**; las evaluaciones al azar solo refutan. Cada derivación del JSON
+   lleva en su `nombre` la etiqueta del paso en el documento (p. ej. «T4.1, despeje de c») y el paso escrito en el
+   `.tex` se coteja contra su gemelo del JSON: el JSON verificado no sirve si el texto dice otra cosa. Correr con `uv run --with sympy python <carpeta de esta skill>/scripts/verificar_pasos.py pasos.json`
    (con `instalar.sh`, `~/.claude/skills/kit-estudio/`). `total_mal` = 0; lo `NO_DECIDIDO` se revisa a mano o se
    reformula, y si queda, se declara en la guía como «paso no verificado por programa».
 2. **Pasos numéricos:** `revisar_igualdades.py` de kit-calculo sobre el `.md`/`.tex` final: `total_mal` = 0.
@@ -83,6 +87,7 @@ Estructura de texto matemático, en este orden:
 
 - [ ] Mapa de dependencias y orden coherente con él.
 - [ ] Cada paso de demostración justificado; `verificar_pasos.py` con `total_mal` = 0 y lo no decidido declarado.
+- [ ] Cada igualdad simbólica del documento cotejada con su paso del JSON (misma etiqueta).
 - [ ] `revisar_igualdades.py` con `total_mal` = 0.
 - [ ] Preguntas «predice» plegadas, ejemplo a medias, práctica intercalada, «explícalo tú» y tarjetas.
 - [ ] Script del procedimiento corrido; PDF y Obsidian revisados visualmente.

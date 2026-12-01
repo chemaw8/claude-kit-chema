@@ -20,6 +20,8 @@ Formato (JSON, por stdin o archivo):
 - relacion "igual" (defecto): paso_k - paso_{k-1} == 0.
 - relacion "proporcional": paso_k / paso_{k-1} no depende de `variable` (para posteriores «∝»).
 - Integrales y sumas se escriben con Integral(...)/Sum(...) y se evalúan con doit().
+- Solo hay OK si sympy lo PRUEBA simbólicamente; las evaluaciones al azar solo sirven para refutar (MAL). Límite conocido:
+  sympify simplifica al leer (x/x → 1) y pierde la exclusión de ceros: declara los dominios con los supuestos.
 Salida: JSON con cada paso OK / MAL / NO_DECIDIDO (sympy no pudo probarlo: se declara, no se da por bueno).
 Uso: uv run --with sympy python verificar_pasos.py pasos.json
 """
@@ -36,6 +38,10 @@ except ImportError:  # pragma: no cover
     sys.exit(2)
 
 MAX_PASOS = 400
+
+
+class _Nota(Exception):
+    """Motivo explícito para NO_DECIDIDO."""
 PRUEBAS_NUMERICAS = 12
 
 
@@ -60,10 +66,14 @@ def _parse(expr: str, loc: dict):
 
 
 def _muestra(sym: sp.Symbol) -> sp.Rational:
+    """Valor al azar compatible con los supuestos: enteros no positivos incluyen 0 y negativos; reales cubren magnitudes
+    de 1e-2 a ~3e4 (council PR #125: con valores < 14 se colaban igualdades falsas)."""
     if sym.is_integer:
-        v = random.randint(1, 9)
-        return sp.Integer(-v if sym.is_negative else v)
-    v = sp.Rational(random.randint(11, 97), random.randint(7, 31))
+        lo = 1 if sym.is_positive else (0 if sym.is_nonnegative else -50)
+        hi = -1 if sym.is_negative else 50
+        return sp.Integer(random.randint(min(lo, hi), max(lo, hi)))
+    escala = sp.Integer(10) ** random.randint(-2, 3)   # hasta ~3e4: más grande vuelve eternas las exp() (piloto)
+    v = sp.Rational(random.randint(11, 97), random.randint(7, 31)) * escala
     if sym.is_negative:
         return -v
     if sym.is_positive or sym.is_nonnegative:
@@ -95,17 +105,18 @@ def _cero(d, simbolos: list) -> str:
             continue
         usados.add(clave)
         try:
-            val = complex(sp.N(d2.subs(sub), 30))
+            val = complex(sp.N(d2.subs(sub), 20, maxn=200))
         except Exception:  # noqa: BLE001
             continue
         if val != val or abs(val) == float("inf"):
             continue
         vistos += 1
-        if abs(val) > 1e-12 * max(1.0, abs(complex(sp.N(sp.Abs(d2.subs(sub)) + 1, 10)))):
+        if abs(val) > 1e-20:
             return "no"
         if vistos >= PRUEBAS_NUMERICAS:
             break
-    return "indeciso" if vistos < PRUEBAS_NUMERICAS else "numerico"
+    # Las muestras solo REFUTAN: coincidir en 12 puntos no prueba una igualdad (council PR #125: Max(0, x-14) = 0 pasaba).
+    return "indeciso"
 
 
 def revisar(entrada: dict) -> dict:
@@ -130,23 +141,31 @@ def revisar(entrada: dict) -> dict:
             a, b = exprs[k - 1], exprs[k]
             try:
                 if rel == "proporcional":
-                    if var is None or _cero(a, []) in ("si", "numerico") or _cero(b, []) in ("si", "numerico"):
+                    if var is None or _cero(a, []) == "si" or _cero(b, []) == "si":
                         veredicto = "indeciso"   # sin variable o con un paso nulo, «∝» no dice nada (sello: OK falso con 0)
                     else:
                         # Sin force=True: forzar potencias puede «probar» √(t²)∝t con t real (falso OK, sello 2026-11-26).
                         q = sp.simplify(sp.powsimp(sp.expand_power_exp(b / a)))
+                        if var not in a.free_symbols or var not in b.free_symbols:
+                            veredicto, nota = "indeciso", "la variable de «∝» no aparece libre en los dos pasos"
+                            raise _Nota(nota)
                         if var not in q.free_symbols:
-                            veredicto = "si"
+                            # constante en var, pero además debe ser finita y no nula (a*x ∝ x falla si a puede ser 0)
+                            veredicto = "si" if (q.is_zero is False and q.is_finite is True) else "indeciso"
                         else:   # el cociente debe ser constante en var: q(var) - q(var0) == 0
                             v0 = sp.Symbol(var.name + "_0", **var.assumptions0)
                             veredicto = _cero(q - q.subs(var, v0), [var, v0])
                 else:
                     veredicto = _cero(sp.expand(b) - sp.expand(a), list(loc.values()))
+            except _Nota as e:
+                veredicto, nota = "indeciso", str(e)
             except Exception as e:  # noqa: BLE001  sympy puede fallar en expand/subs/división: se declara, no se cae (sello)
                 veredicto, nota = "indeciso", f"sympy no pudo comparar: {str(e)[:120]}"
             else:
                 nota = ""
-            estado = {"si": "OK", "numerico": "OK (por evaluación en 12 puntos al azar)", "no": "MAL", "indeciso": "NO_DECIDIDO"}[veredicto]
+            if rel == "proporcional" and veredicto == "indeciso" and not nota:
+                nota = "el cociente no se probó constante, finito y no nulo bajo los supuestos declarados"
+            estado = {"si": "OK", "no": "MAL", "indeciso": "NO_DECIDIDO"}[veredicto]
             if veredicto == "no":
                 mal += 1
             elif veredicto == "indeciso":

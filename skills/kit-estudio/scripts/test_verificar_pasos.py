@@ -49,7 +49,7 @@ class Derivaciones(unittest.TestCase):
         r = V.revisar({"simbolos": {"x": "positive", "a": "positive", "b": "positive"},
                        "derivaciones": [{"nombre": "media Gamma", "pasos": [
                            "Integral(x * b**a*x**(a-1)*exp(-b*x)/gamma(a), (x, 0, oo))", "a/b"]}]})
-        self.assertIn(estados(r)[0], ("OK", "NO_DECIDIDO"))   # si sympy no cierra la integral, se declara: nunca un OK falso
+        self.assertIn(estados(r)[0], ("OK", "NO_DECIDIDO"))   # OK solo si sympy cierra la integral   # si sympy no cierra la integral, se declara: nunca un OK falso
         self.assertEqual(r["total_mal"], 0)
 
     def test_varianza_total(self):
@@ -75,6 +75,22 @@ class Derivaciones(unittest.TestCase):
         r = V.revisar({"simbolos": {"t": "positive"},
                        "derivaciones": [{"nombre": "cero", "relacion": "proporcional", "variable": "t", "pasos": ["0*t", "t**2"]}]})
         self.assertEqual(estados(r), ["NO_DECIDIDO"])
+
+    def test_council_falsos_ok(self):   # PR #125: ninguno de estos puede salir OK
+        casos = [
+            ({"x": "real"}, "igual", None, ["Max(0, x - 14)", "0"]),
+            ({"x": "real"}, "igual", None, ["x", "x + x/10**15"]),
+            ({"n": "integer"}, "igual", None, ["Abs(n)", "n"]),
+            ({"t": "positive", "y": "real"}, "proporcional", "t", ["exp(y)", "(1 + t/10**15)*exp(y)"]),
+            ({"t": "positive", "theta": "positive"}, "proporcional", "theta", ["t**2", "t**3"]),
+            ({"x": "positive", "a": "real"}, "proporcional", "x", ["a*x", "x"]),
+        ]
+        for sim, rel, var, pasos in casos:
+            d = {"nombre": str(pasos), "relacion": rel, "pasos": pasos}
+            if var:
+                d["variable"] = var
+            r = V.revisar({"simbolos": sim, "derivaciones": [d]})
+            self.assertNotEqual(r["derivaciones"][0]["pasos"][0]["estado"], "OK", pasos)
 
     def test_paso_ilegible_cuenta_como_mal(self):
         r = V.revisar({"derivaciones": [{"nombre": "x", "pasos": ["a +* b", "c"]}]})

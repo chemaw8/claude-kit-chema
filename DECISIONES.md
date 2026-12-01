@@ -393,3 +393,7 @@ detecta); gate de disparo 21/21 y 12/12.
 o si en uso se encuentra un paso marcado OK que esté mal (falso OK del verificador).
 **Alternativa descartada:** ampliar kit-calculo: mezclaría resolver una cuenta con diseñar aprendizaje, y el gate mostró
 que la frontera se separa limpia.
+**Council (PR #125):** Anthropic y OpenAI «con cambios», Kimi «rechazada» (falsos OK en el verificador; evidencia de valor).
+Falsos OK corregidos con regresiones. **No es precedente** (como kit-modelo-negocio). Condición para pasar de experimental
+a estándar: A/B prerregistrado con el dueño en 3 temas nuevos, cinco problemas nuevos sin IA a 7 días, guía contra su
+estudio habitual a igual tiempo, rúbrica fijada antes.
