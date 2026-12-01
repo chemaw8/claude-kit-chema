@@ -202,3 +202,11 @@ GATE DE DISPARO: PASA. Suma de descriptions: 7,467 caracteres (aviso de 6,000 ya
 `python3 docs/pruebas/disparo.py --paralelo 6 --modelo sonnet` → código 0. Núcleo 21/21; filas 48-59 12/12 (fila 49
 reasignada de kit-calculo a kit-estudio; description de kit-calculo acotada a resolver/revisar). Confusiones de frontera no
 benignas: 0. GATE DE DISPARO: PASA. Suma de descriptions: 7,974 caracteres (aviso de 6,000 ya rebasado; no bloquea).
+
+## 2026-12-01 — disparo REAL tras v1.38.0 (evals-entregables, Claude Code + Opus, 3 corridas)
+Corrida completa cortada por tope de costo (30.4 USD nominales del plan) con 52/53 casos completos: 132/158. En los 43 casos
+que ya existían, 113/129 contra 115/129 de v1.37.0 (dentro del ruido; bajaron b11 2→1, b31 one-pager 2→0, b45 2→1; subieron
+b01 0→1, b20 1→2). **kit-estudio 12/12.** **kit-calculo 0/8**: las filas 48, 50 y 57 pedían «este ejercicio» sin traerlo y
+el modelo, con razón, lo pedía primero sin cargar skill. Reescritas con el ejercicio dentro y medidas aparte (subconjunto,
+solo reporte): b48 3/3, b50 1/3, b57 1/3 → 5/9. En cuentas cortas el modelo contesta directo (bien) sin cargar la skill:
+afinar la description de kit-calculo es trabajo aparte, con gate y nueva medición.
