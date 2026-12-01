@@ -192,3 +192,8 @@ informe con láminas (26) y propuesta (14, 27) siguen en su skill de dominio: la
 - 2026-11-24 (rama unida con main v1.36.2, v1.37.0: banco con las filas de kit-entregables 31-35 y de
   kit-modelo-negocio 40-47): `disparo.py --modelo sonnet`: núcleo 21/21, 0 confusiones, PASA. Suma de descriptions
   6,976 (aviso sobre 6,000, no bloquea).
+
+## 2026-11-26 — alta de `kit-calculo` (rama regla/pasos-intermedios)
+`python3 docs/pruebas/disparo.py --paralelo 6 --modelo sonnet` → código 0. Núcleo 21/21; filas nuevas 48-53 (3 propias,
+3 de frontera con kit-finanzas, kit-analisis-datos y kit-codigo) 6/6; confusiones de frontera no benignas: 0.
+GATE DE DISPARO: PASA. Suma de descriptions: 7,467 caracteres (aviso de 6,000 ya rebasado antes de esta alta; no bloquea).

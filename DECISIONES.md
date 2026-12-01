@@ -365,3 +365,17 @@ sino la forma (negritas, viñetas con etiqueta, flechas, giros «No fue X. Fue Y
 puede esquivar empeora el resultado (v5); el verificador debe recibir el texto por stdin para correr siempre.
 Pendientes: la suma de descriptions (6,976) rebasa el aviso de 6,000; firma.py sale con 0 aunque «pasa» sea false.
 Alternativa descartada: dejarla como plantillas sin skill (el A/B v9 muestra que sin la skill no se usa la estructura).
+
+## 2026-11-26 — Alta de `kit-calculo` (experimental) y revisor de igualdades
+**Qué:** skill de matemáticas y cálculos con desarrollo; `scripts/revisar_igualdades.py` (canónica en pi-harness spec 033;
+aquí copia con el commit de origen en su cabecera). `kit-finanzas` usa el revisor con `--dinero`.
+**Por qué:** errata real 233/64 con el resultado final correcto, y recurrencia medida: 7 erratas reales en 5 documentos de
+3 materias en un acervo de 372 notas (`docs/pruebas/piloto-kit-calculo.md`). Lo verificaban solo los resultados.
+**Alcance:** el dueño decidió (2026-11-26) que el kit cubre también matemáticas y estudio, no solo el trabajo del grupo
+(«algo que sea para todo de matemáticas y cálculos»).
+**Council (PR #124):** Anthropic y OpenAI «con cambios», Kimi «rechazada» por falta de recurrencia. Atendido: recurrencia
+documentada, `saltadas` reportadas y en el checklist, coma ambigua no es error, «-3 = 2» se revisa, montos escritos
+exactos en `--dinero`, lectura acotada, copia canónica declarada. Descartado: separar `instalar.sh` (no está en el diff).
+**Criterio de retiro (experimental):** revisión el 2027-02-28. Se retira la skill (queda solo el script y la regla de
+kit-finanzas) si en uso real no atrapa ninguna errata en 10 o más entregables matemáticos, o si más del 20 % de sus marcas
+resultan falsas.

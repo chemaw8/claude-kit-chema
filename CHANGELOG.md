@@ -1,6 +1,11 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **Skill nueva `kit-calculo` (experimental; matemáticas y cálculos con desarrollo):** ejercicios resueltos, apuntes, exámenes,
+  derivaciones. Cada resultado y cada igualdad escrita se comprueba con un programa, no solo el final (errata real
+  233/64 con el resultado correcto, 2026-11-26). Trae `scripts/revisar_igualdades.py` (sin dependencias, con pruebas;
+  copia de pi-harness spec 033, donde `verificar_cifras` lo hace y el arnés lo corre antes de entregar).
+  `kit-finanzas` gana la misma regla y usa el revisor con `--dinero` (precio × cantidad al centavo).
 - **Instalador, lista de skills:** `instalar.sh` sube `skillListingBudgetFraction` a 0.02 en `settings.json` (solo si no
   hay valor o es menor; `KIT_LISTA=n` lo omite). Claude Code reserva el 1 % de la ventana para la lista de skills y, si
   no cabe, quita la description a las de menor prioridad: el 2026-11-24 había 26-35 skills sin description y
