@@ -63,6 +63,14 @@ class Derivaciones(unittest.TestCase):
                        "derivaciones": [{"nombre": "Z mal", "pasos": ["a/(a + v/n)", "n/(n + a/v)"]}]})
         self.assertEqual(r["total_mal"], 1)
 
+    def test_proporcional_no_da_ok_falso_con_valor_absoluto(self):   # sello: powsimp(force) «probaba» √(t²) ∝ t
+        r = V.revisar({"simbolos": {"t": "real", "x": "real"},
+                       "derivaciones": [{"nombre": "abs", "relacion": "proporcional", "variable": "t", "pasos": ["sqrt(t**2)*exp(x)", "t"]}]})
+        self.assertEqual(r["total_mal"], 1)
+        r = V.revisar({"simbolos": {"t": "positive", "x": "real"},
+                       "derivaciones": [{"nombre": "abs+", "relacion": "proporcional", "variable": "t", "pasos": ["sqrt(t**2)*exp(x)", "t"]}]})
+        self.assertEqual(estados(r), ["OK"])   # con t > 0 sí es proporcional
+
     def test_paso_ilegible_cuenta_como_mal(self):
         r = V.revisar({"derivaciones": [{"nombre": "x", "pasos": ["a +* b", "c"]}]})
         self.assertEqual(r["total_mal"], 1)

@@ -77,7 +77,7 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 54 | Quiero aprender a fondo la teoría de credibilidad, hazme una guía rigurosa con demostraciones | kit-estudio | no |
 | 55 | Explícame a fondo el teorema de Bayes para estadística bayesiana, desde cero, para entenderlo de verdad | kit-estudio | no |
 | 56 | Prepárame una guía de estudio para el examen final de estadística con teoría y ejercicios | kit-estudio | no |
-| 57 | Resuélveme este ejercicio de probabilidad paso a paso, es para el examen del martes | kit-calculo | sí (resolver ↔ estudiar) |
+| 57 | Tengo el examen el jueves; resuélveme el problema 3 de esta lista de estimadores bayesianos | kit-calculo | sí (resolver ↔ estudiar) |
 | 58 | ¿Está bien esta cuenta de la varianza? Me da distinto | kit-calculo | sí (revisar cuenta ↔ estudiar) |
 | 59 | Investiga qué dice la literatura sobre técnicas de estudio con evidencia | kit-research | sí (investigar ↔ estudiar) |
 

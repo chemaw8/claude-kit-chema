@@ -9,8 +9,9 @@ description: 'Estándar Kit Chema para resolver o revisar cálculos matemáticos
 > Experimental desde 2026-11-26: criterio de retiro en `DECISIONES.md` (council del PR #124).
 
 Playbook para todo entregable donde se escribe un desarrollo numérico o simbólico:
-ejercicios resueltos, apuntes, guías de examen, derivaciones, demostraciones con
-números, fórmulas actuariales o estadísticas. La regla que sostiene lo demás: el
+ejercicios resueltos, exámenes resueltos, derivaciones, demostraciones con
+números, fórmulas actuariales o estadísticas (aprender un tema a fondo, con guía y práctica, es kit-estudio, que usa
+los mismos rieles). La regla que sostiene lo demás: el
 lector lee **cada paso**, así que cada paso se comprueba, no solo el resultado.
 
 ## Bien hecho significa

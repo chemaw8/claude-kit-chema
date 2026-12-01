@@ -128,8 +128,13 @@ def revisar(entrada: dict) -> dict:
                 if var is None:
                     veredicto = "indeciso"
                 else:
-                    q = sp.simplify(sp.powsimp(sp.expand_power_exp(b / a), force=True))
-                    veredicto = "si" if var not in q.free_symbols else _cero(sp.diff(sp.log(q), var), [var])
+                    # Sin force=True: forzar potencias puede «probar» √(t²)∝t con t real (falso OK, sello 2026-11-26).
+                    q = sp.simplify(sp.powsimp(sp.expand_power_exp(b / a)))
+                    if var not in q.free_symbols:
+                        veredicto = "si"
+                    else:   # el cociente debe ser constante en var: q(var) - q(var0) == 0
+                        v0 = sp.Symbol(var.name + "_0", **var.assumptions0)
+                        veredicto = _cero(q - q.subs(var, v0), [var, v0])
             else:
                 veredicto = _cero(sp.expand(b) - sp.expand(a), list(loc.values()))
             estado = {"si": "OK", "numerico": "OK (por evaluación en 12 puntos al azar)", "no": "MAL", "indeciso": "NO_DECIDIDO"}[veredicto]

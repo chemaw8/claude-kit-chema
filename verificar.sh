@@ -155,6 +155,9 @@ for t in skills/*/scripts/test_*.py; do
   command -v python3 >/dev/null 2>&1 || { echo "INFO  sin python3: no se corre $t"; continue; }
   if grep -q "uv run --with sympy" "$t" && command -v uv >/dev/null 2>&1; then
     sal=$(uv run -q --with sympy python "$t" 2>&1); rc=$?   # kit-estudio: sus pruebas necesitan sympy
+    case "$sal" in *"skipped="*) echo "INFO  $t: sympy no se pudo instalar (¿sin red?); sus pruebas se saltaron";; esac
+  elif grep -q "uv run --with sympy" "$t"; then
+    echo "INFO  sin uv: $t necesita sympy y no se corrió (no cuenta como prueba pasada)"; continue
   else
     sal=$(python3 "$t" 2>&1); rc=$?
   fi
