@@ -6,7 +6,7 @@ description: 'Estándar Kit Chema para estudiar y aprender a fondo un tema matem
 
 # Estudiar a fondo: estándar Kit Chema
 
-> Experimental desde 2026-11-26. Dos modos: **Guía** (documento) y **Tutor** (sesión socrática en la conversación:
+> Dos modos: **Guía** (documento) y **Tutor** (sesión socrática en la conversación:
 > `referencias/tutor.md`). Si el encargo es «enséñame», «quiero aprender conmigo», usa el Tutor; si es «hazme una guía o
 > apuntes», la Guía. Ante la duda, pregunta.
 

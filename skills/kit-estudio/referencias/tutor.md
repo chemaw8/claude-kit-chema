@@ -1,7 +1,6 @@
 # Modo Tutor (kit-estudio, fase 2)
 
-> **Borrador sin medir.** Se usa solo si el estudiante lo pide; pasa a estándar con la medición del final de este
-> documento.
+> Se usa cuando el estudiante lo pide. Se afina con cada sesión real: lo que no ayudó se cambia aquí.
 
 Sesión socrática en la conversación, para cuando el estudiante quiere **aprender con el agente** y no leer una guía.
 Adaptado del sistema del video «Este es mi sistema para aprender con IA» (https://www.youtube.com/watch?v=nfTDljFG2g0) (sondeo → plan → enseñar paso a paso →
@@ -46,8 +45,7 @@ un chatbot que da las respuestas mejora la práctica y empeora el desempeño pos
 - `tutor/AAAA-MM-DD-<tema>.md`: plan, transcripción resumida, proposiciones (con su estado: firme / repasar).
 - Las tarjetas se agregan a la nota de tarjetas de la materia.
 
-## Cómo saber si sirve (antes de pasar de experimental)
+## Cómo saber si sirve (se revisa con el uso)
 
-Mismo criterio que la guía (DECISIONES del kit): temas nuevos, unos estudiados con Tutor y otros con el método habitual
-a igual tiempo; cinco problemas nuevos sin IA a los 7 días; rúbrica fijada antes. Se adopta si no rinde peor y el
-estudiante lo prefiere.
+Después de cada sesión real, anotar qué ayudó y qué no (en la nota del tema) y ajustar este protocolo. Señal útil:
+resolver sin IA, días después, problemas nuevos del tema estudiado.

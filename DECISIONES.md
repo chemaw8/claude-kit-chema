@@ -404,3 +404,10 @@ uso (piloto de Bühlmann: Mermaid renderizado, figuras con los números del scri
 encontró un error de redondeo real). El modo Tutor entra como **borrador sin medir** dentro de la skill experimental: se
 usa solo si se pide y comparte el criterio de adopción del A/B de 2026-11-26. No es precedente para meter protocolos sin
 medir en skills estándar.
+
+## 2026-12-01 — kit-calculo y kit-estudio pasan a estándar
+El dueño decidió quitarles la etiqueta de experimental: «sí sirvieron, pero solo con el uso se van a ir mejorando». Deja
+sin efecto los criterios de retiro del 2026-11-26 y el A/B como condición (igual que con kit-modelo-negocio el
+2026-11-23). Evidencia de uso: guía de Bühlmann, guía del final y examen variante con 0 errores en sus rieles; disparo real
+154/165 sin regresiones; línea base 10/14 igual que v1.37.0. El modo Tutor queda dentro de la skill sin medición propia:
+se ajusta con las sesiones reales. Lo que el council pidió y sigue en pie: el verificador solo da OK con prueba simbólica.

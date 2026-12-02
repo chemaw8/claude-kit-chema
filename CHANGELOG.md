@@ -1,6 +1,8 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **kit-calculo y kit-estudio pasan a estándar** por decisión del dueño (2026-12-01): sirvieron en uso real (guías del
+  final, examen variante, disparo 154/165). Se dejan sin etiqueta de experimental y sin criterio de retiro; se mejoran con el uso.
 - **kit-calculo dispara también en cuentas cortas** (description): en los mismos tres casos medidos antes (48, 50, 57) pasa de 5/9 a 9/9 (con el 58, 11/12; entre ambas mediciones también se
   aclararon los enunciados de 48 y 50, así que no todo el cambio es de la description); frontera con
   finanzas intacta (3/3). Banco: la fila 31 (one-pager) trae la idea; sin ella el modelo preguntaba primero.
@@ -9,8 +11,7 @@
   Mermaid renderizado, demo abierta en navegador). Probado en la guía de Bühlmann: la verificación de la demo encontró que
   los controles redondeaban los valores (P = 1.9360 contra 1.9374). Modo Tutor socrático (`referencias/tutor.md`):
   sondeo, plan, predecir → enseñar un paso → comprobar, registro de proposiciones en Obsidian y práctica adaptativa con
-  pistas mínimas. El Tutor es un **borrador sin medir** dentro de una skill experimental: se usa solo si se pide y no
-  pasa a estándar sin el A/B de DECISIONES 2026-11-26.
+  pistas mínimas. El Tutor se usa cuando se pide y se ajusta con las sesiones reales.
 
 ## v1.38.0 — 2026-11-26
 - **Prueba de kit-modelo-negocio con LibreOffice:** cada conversión usa su propio perfil (`-env:UserInstallation`).
