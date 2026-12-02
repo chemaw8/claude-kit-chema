@@ -47,6 +47,5 @@ un chatbot que da las respuestas mejora la práctica y empeora el desempeño pos
 
 ## Cómo saber si sirve (se revisa con el uso)
 
-Mismo criterio que la guía (DECISIONES del kit): temas nuevos, unos estudiados con Tutor y otros con el método habitual
-a igual tiempo; cinco problemas nuevos sin IA a los 7 días; rúbrica fijada antes. Se adopta si no rinde peor y el
-estudiante lo prefiere.
+Después de cada sesión real, anotar qué ayudó y qué no (en la nota del tema) y ajustar este protocolo. Señal útil:
+resolver sin IA, días después, problemas nuevos del tema estudiado.
