@@ -6,7 +6,6 @@ description: 'Estándar Kit Chema para resolver o revisar cálculos matemáticos
 
 # Matemáticas y cálculos: estándar Kit Chema
 
-> Experimental desde 2026-11-26: criterio de retiro en `DECISIONES.md` (council del PR #124).
 
 Playbook para todo entregable donde se escribe un desarrollo numérico o simbólico:
 ejercicios resueltos, exámenes resueltos, derivaciones, demostraciones con

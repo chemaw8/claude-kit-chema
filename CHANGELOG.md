@@ -1,6 +1,8 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **kit-calculo y kit-estudio pasan a estándar** por decisión del dueño (2026-12-01): sirvieron en uso real (guías del
+  final, examen variante, disparo 154/165). Se dejan sin etiqueta de experimental y sin criterio de retiro; se mejoran con el uso.
 - **kit-calculo dispara también en cuentas cortas** (description): en los mismos tres casos medidos antes (48, 50, 57) pasa de 5/9 a 9/9 (con el 58, 11/12; entre ambas mediciones también se
   aclararon los enunciados de 48 y 50, así que no todo el cambio es de la description); frontera con
   finanzas intacta (3/3). Banco: la fila 31 (one-pager) trae la idea; sin ella el modelo preguntaba primero.
