@@ -102,7 +102,14 @@ elif nombre == "curl":
         destino.write_text(': > "$HOME/descarga-ejecutada"\n')
         sys.exit(22)
 elif nombre == "node":
+    if os.environ.get("TEST_NODE") == "roto": sys.exit(127)
+    if os.environ.get("TEST_NODE") == "mudo":
+        print("node: error propio de la prueba", file=sys.stderr); sys.exit(1)
     print(os.environ.get("TEST_NODE", "22.19.0"))
+elif nombre == "ldd":
+    print("\tlibejemplo.so.37 => not found" if os.environ.get("TEST_NODE") == "roto" else "\tlibc.so.6 => /usr/lib/libc.so.6")
+elif nombre == "fish":
+    pass
 elif nombre == "npm":
     if a == ["--version"]: print("10.0.0")
     elif "@anthropic-ai/claude-code" in a: instalar("claude")
@@ -539,6 +546,40 @@ class Instalador(unittest.TestCase):
         self.corre("--si", rc=1)
         self.assertIn("node@22", self.salida)
         self.assertEqual(self.llamadas("npm"), [])
+
+    def test_17b_node_instalado_pero_roto(self):
+        """Node que no arranca por una biblioteca faltante: se dice cuál y el arreglo no es «repetir»."""
+        self.env["TEST_NODE"] = "roto"
+        (self.bin / "ldd").symlink_to(self.bin / "modelo")
+        self.usar_gestor("pacman")
+        self.corre("--si", rc=1)
+        self.assertIn("libejemplo.so.37", self.salida)
+        self.assertIn("pacman -S extra/nodejs", self.salida)
+        self.assertEqual(self.llamadas("npm"), [])
+        self.usar_gestor("apt-get")
+        self.corre("--si", rc=1)
+        self.assertIn("libejemplo.so.37", self.salida)
+        self.assertNotIn("extra/nodejs", self.salida)
+
+    def test_17c_node_falla_sin_biblioteca_faltante(self):
+        """Si Node falla y no hay biblioteca que nombrar (o no hay ldd), se ve lo que dijo Node."""
+        self.env["TEST_NODE"] = "mudo"
+        self.corre("--si", rc=1)
+        self.assertIn("node: error propio de la prueba", self.salida)
+        self.assertIn("Node.js no funciona", self.salida)
+        self.assertEqual(list(self.base.glob("tmp.*")), [])
+
+    def test_18b_fish_instalado_sin_ser_la_shell(self):
+        """Con fish instalado se persiste su PATH aunque la sesión corra en bash; sin fish, no se crea nada."""
+        ruta = self.home / ".config/fish/conf.d/kit-chema-entorno.fish"
+        self.corre("--si")
+        self.assertFalse(ruta.exists())
+        (self.bin / "fish").symlink_to(self.bin / "modelo")
+        self.corre("--si")
+        primero = ruta.read_text()
+        self.assertIn('fish_add_path --path "$HOME/.local/bin"', primero)
+        self.corre("--si")
+        self.assertEqual(ruta.read_text(), primero)
 
     def test_18_path_otras_shells(self):
         """Persiste PATH en fish y zsh sin duplicar ni borrar contenido."""
