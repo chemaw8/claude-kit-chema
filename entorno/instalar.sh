@@ -276,7 +276,10 @@ main() {
   # pi 1.5.0 declara engines.node >=22.19.0 (el piso viejo de 20 lo dejaba pasar a medias); en completo lo instala el
   # entorno privado, igual lo necesita.
   { [ "$con_pi" -eq 0 ] && [ "$perfil" != completo ]; } || minimo=22.19.0
-  if ! version_node=$(node -p 'process.versions.node' 2>/dev/null); then
+  local error_node
+  error_node=$(mktemp)
+  if version_node=$(node -p 'process.versions.node' 2>"$error_node"); then rm -f -- "$error_node"
+  else
     # Instalado pero no arranca: lo usual es una biblioteca que el paquete pide y ya no existe (paquete mal armado en
     # el repositorio; visto en un derivado de Arch el 2026-12-08). Repetir el asistente no lo arregla: se dice cuál
     # falta y, con pacman, el paquete del repositorio «extra» que sí arranca.
@@ -285,9 +288,13 @@ main() {
       falta=$(ldd "$(command -v node)" 2>/dev/null | awk '/not found/ {print $1; exit}') || falta=''
     fi
     if [ -n "$falta" ]; then
+      rm -f -- "$error_node"
       [ "$gestor" != pacman ] || arreglos[sistema]="sudo pacman -S extra/nodejs && $reintento"
       error "Node.js está instalado pero no arranca: le falta la biblioteca $falta."
     fi
+    # Sin biblioteca faltante que nombrar: se muestra lo que dijo Node, como antes de este cambio.
+    head -n 5 -- "$error_node" >&2 || true
+    rm -f -- "$error_node"
     error 'Node.js no funciona.'
   fi
   if ! [[ "$version_node" =~ ^[0-9]+(\.[0-9]+)*$ ]] || ! version_minima "$minimo" "$version_node"; then

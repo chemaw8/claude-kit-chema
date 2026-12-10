@@ -103,6 +103,8 @@ elif nombre == "curl":
         sys.exit(22)
 elif nombre == "node":
     if os.environ.get("TEST_NODE") == "roto": sys.exit(127)
+    if os.environ.get("TEST_NODE") == "mudo":
+        print("node: error propio de la prueba", file=sys.stderr); sys.exit(1)
     print(os.environ.get("TEST_NODE", "22.19.0"))
 elif nombre == "ldd":
     print("\tlibejemplo.so.37 => not found" if os.environ.get("TEST_NODE") == "roto" else "\tlibc.so.6 => /usr/lib/libc.so.6")
@@ -558,6 +560,14 @@ class Instalador(unittest.TestCase):
         self.corre("--si", rc=1)
         self.assertIn("libejemplo.so.37", self.salida)
         self.assertNotIn("extra/nodejs", self.salida)
+
+    def test_17c_node_falla_sin_biblioteca_faltante(self):
+        """Si Node falla y no hay biblioteca que nombrar (o no hay ldd), se ve lo que dijo Node."""
+        self.env["TEST_NODE"] = "mudo"
+        self.corre("--si", rc=1)
+        self.assertIn("node: error propio de la prueba", self.salida)
+        self.assertIn("Node.js no funciona", self.salida)
+        self.assertEqual(list(self.base.glob("tmp.*")), [])
 
     def test_18b_fish_instalado_sin_ser_la_shell(self):
         """Con fish instalado se persiste su PATH aunque la sesión corra en bash; sin fish, no se crea nada."""
