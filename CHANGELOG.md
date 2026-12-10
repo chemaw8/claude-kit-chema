@@ -1,6 +1,11 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **Asistente de entorno (`entorno/instalar.sh`), dos arreglos de una instalación real (2026-12-08):** si Node.js está
+  instalado pero no arranca porque le falta una biblioteca, dice cuál y, con pacman, propone el paquete del repositorio
+  `extra` en vez de «repetir el asistente» (que no lo arreglaba); y persiste el PATH de fish siempre que fish esté
+  instalado, no solo cuando es la shell de la sesión (pi y uv quedaban instalados pero no aparecían en la terminal).
+  Dos pruebas nuevas sin red ni sudo.
 - **kit-calculo y kit-estudio pasan a estándar** por decisión del dueño (2026-12-01): sirvieron en uso real (guías del
   final, examen variante, disparo 154/165). Se dejan sin etiqueta de experimental y sin criterio de retiro; se mejoran con el uso.
 - **kit-calculo dispara también en cuentas cortas** (description): en los mismos tres casos medidos antes (48, 50, 57) pasa de 5/9 a 9/9 (con el 58, 11/12; entre ambas mediciones también se

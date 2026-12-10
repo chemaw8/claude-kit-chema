@@ -192,13 +192,17 @@ preparar_path() {
       if ! grep -qF '# kit-chema:entorno-path' "$archivo" 2>/dev/null; then
         printf '\n# kit-chema:entorno-path\n%s\n' "$linea" >> "$archivo"
       fi ;;
-    */fish)
-      archivo="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/kit-chema-entorno.fish"
-      mkdir -p -- "$(dirname "$archivo")"
-      if ! grep -qF '# kit-chema:entorno-path' "$archivo" 2>/dev/null; then
-        printf '\n# kit-chema:entorno-path\nfish_add_path --path "$HOME/.local/bin"\n' >> "$archivo"
-      fi ;;
   esac
+  # fish: también si solo está INSTALADO, no únicamente si es la shell de esta sesión. Una máquina recién instalada
+  # puede cambiar a fish después (o ya haberlo hecho sin que $SHELL lo refleje hasta cerrar sesión): sin esto, pi y
+  # uv quedaban instalados pero «no aparecían» al abrir una terminal (2026-12-08).
+  if [[ "${SHELL:-}" == */fish ]] || command -v fish >/dev/null 2>&1; then
+    archivo="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/kit-chema-entorno.fish"
+    mkdir -p -- "$(dirname "$archivo")"
+    if ! grep -qF '# kit-chema:entorno-path' "$archivo" 2>/dev/null; then
+      printf '\n# kit-chema:entorno-path\nfish_add_path --path "$HOME/.local/bin"\n' >> "$archivo"
+    fi
+  fi
 }
 
 # Nunca se ejecuta un instalador de una carpeta que pertenece a otro repo.
@@ -272,7 +276,20 @@ main() {
   # pi 1.5.0 declara engines.node >=22.19.0 (el piso viejo de 20 lo dejaba pasar a medias); en completo lo instala el
   # entorno privado, igual lo necesita.
   { [ "$con_pi" -eq 0 ] && [ "$perfil" != completo ]; } || minimo=22.19.0
-  version_node=$(node -p 'process.versions.node') || error 'Node.js no funciona.'
+  if ! version_node=$(node -p 'process.versions.node' 2>/dev/null); then
+    # Instalado pero no arranca: lo usual es una biblioteca que el paquete pide y ya no existe (paquete mal armado en
+    # el repositorio; visto en un derivado de Arch el 2026-12-08). Repetir el asistente no lo arregla: se dice cuál
+    # falta y, con pacman, el paquete del repositorio «extra» que sí arranca.
+    local falta=''
+    if command -v ldd >/dev/null 2>&1; then
+      falta=$(ldd "$(command -v node)" 2>/dev/null | awk '/not found/ {print $1; exit}') || falta=''
+    fi
+    if [ -n "$falta" ]; then
+      [ "$gestor" != pacman ] || arreglos[sistema]="sudo pacman -S extra/nodejs && $reintento"
+      error "Node.js está instalado pero no arranca: le falta la biblioteca $falta."
+    fi
+    error 'Node.js no funciona.'
+  fi
   if ! [[ "$version_node" =~ ^[0-9]+(\.[0-9]+)*$ ]] || ! version_minima "$minimo" "$version_node"; then
     arreglos[sistema]="$(comando npm i -g --prefix "$HOME/.local" node@22) && $reintento"
     error "Se necesita Node.js $minimo o posterior."
