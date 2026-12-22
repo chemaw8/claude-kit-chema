@@ -1,6 +1,9 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`/cierre` dice qué quedó sin subir** (paso 6b): commits sin push, rama sin upstream y repos sin remoto. Origen: el
+  2026-12-22 había 6 repos de trabajo sin remoto y nadie lo sabía; el cierre pedía commits y nunca mencionaba el push.
+  No sube solo: el push sigue pasando por el gate.
 - **kit-calculo y kit-estudio pasan a estándar** por decisión del dueño (2026-12-01): sirvieron en uso real (guías del
   final, examen variante, disparo 154/165). Se dejan sin etiqueta de experimental y sin criterio de retiro; se mejoran con el uso.
 - **kit-calculo dispara también en cuentas cortas** (description): en los mismos tres casos medidos antes (48, 50, 57) pasa de 5/9 a 9/9 (con el 58, 11/12; entre ambas mediciones también se
