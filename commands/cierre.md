@@ -177,6 +177,21 @@ vault, es esta misma comprobación.
 Lista los archivos temporales que creaste en la sesión y bórralos. Di cuáles
 borraste. Si algo temporal debe sobrevivir, no es temporal: dale lugar y nómbralo.
 
+## 6b. Di qué quedó sin subir
+
+El cierre commitea pero no sube: el push pasa por el gate (pruebas y revisor) y puede tardar. Para que lo no subido no
+se quede callado, comprueba y repórtalo en el cierre (paso 7), en una línea:
+
+```bash
+git -C <proyecto> remote | head -1            # vacío = el repo NO tiene remoto: solo existe en esta máquina
+git -C <proyecto> rev-list --count @{u}..HEAD  # commits sin subir (falla si la rama no tiene upstream: dilo también)
+```
+
+- Hay commits sin subir → dilo con el número y ofrece subirlos: `sello-push.sh revisar` en segundo plano y, solo si
+  aprueba, `git push`. Si el revisor da hallazgos no se reintenta hasta aprobar: se reportan.
+- El repo no tiene remoto → dilo siempre. No lo crees por tu cuenta: puede ser a propósito (material bajo NDA); pregunta.
+- Si el proyecto tocó otros repos en la sesión (el vault, un repo vecino), aplica lo mismo a cada uno.
+
 ## 7. Cierra reportando
 
 En tres o cuatro líneas: qué quedó hecho, qué sigue, qué se archivó y qué quedó
