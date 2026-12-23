@@ -1,6 +1,10 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`/ambicioso` (borrador):** meta 10 veces mayor + algo intocable + prueba, y lo ejecuta. Adaptado de `be-delusional` y `delusional` (MIT).
+  Prueba exploratoria del 2026-12-23 (Opus 5.6, dos intentos por brazo, sin y con el comando): acelerar un script de 10.2 s, 1.1 y 0.9 s
+  contra 0.7 y 0.75 s, misma salida; simplificar un programa, sin diferencia clara; proponer un plan, solo los dos con comando simularon
+  y hallaron una debilidad de fondo. Muestra chica: falta uso real.
 - **`entorno/instalar.sh` instala pi 1.11.0** (antes 1.5.0), la misma que fija el entorno privado y exige pi-harness. Mismo
   requisito de Node (≥ 22.19.0).
 - **kit-calculo y kit-estudio pasan a estándar** por decisión del dueño (2026-12-01): sirvieron en uso real (guías del
