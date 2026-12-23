@@ -1,6 +1,8 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`entorno/instalar.sh` instala pi 1.11.0** (antes 1.5.0), la misma que fija el entorno privado y exige pi-harness. Mismo
+  requisito de Node (≥ 22.19.0).
 - **kit-calculo y kit-estudio pasan a estándar** por decisión del dueño (2026-12-01): sirvieron en uso real (guías del
   final, examen variante, disparo 154/165). Se dejan sin etiqueta de experimental y sin criterio de retiro; se mejoran con el uso.
 - **kit-calculo dispara también en cuentas cortas** (description): en los mismos tres casos medidos antes (48, 50, 57) pasa de 5/9 a 9/9 (con el 58, 11/12; entre ambas mediciones también se
