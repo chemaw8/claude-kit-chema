@@ -803,3 +803,17 @@ sigue vigente: lo que falla en la práctica es afirmar sin respaldo.
   da perfil propio a cada conversión; la causa no se reprodujo aislada. Si vuelve a fallar, guardar su salida completa.
 - **Pendiente: medir el disparo REAL** de las 13 skills (no el juez del gate) tras kit-calculo y kit-estudio, en otra sesión.
 - Specs nuevas del kit van en `specs/NNN-nombre/` (estándar de kit-codigo), no en `docs/superpowers/` (historia de julio).
+
+## 2026-12-25 — rotado desde CONTINUAR.md
+
+«Dónde vamos»:
+v1.38.0 con 13 skills; kit-calculo y kit-estudio estándar (PR #124–#130), instalado en laptop y escritorio.
+
+«Cómo retomar»:
+- Abrir:    `skills/kit-estudio/SKILL.md`, `skills/kit-calculo/SKILL.md`, `specs/001-kit-estudio/spec.md`
+
+«Bloqueadores / esperas»:
+- Ninguno
+
+«Última decisión relevante»:
+- 2026-12-01  kit-calculo y kit-estudio pasan a estándar (decisión del dueño)  → DECISIONES.md
