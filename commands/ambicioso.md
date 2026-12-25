@@ -1,5 +1,6 @@
 ---
 description: Sube la meta de un encargo un orden de magnitud, con algo que no se puede romper y una prueba que lo demuestre, y lo ejecuta. Úsalo con /ambicioso <encargo> cuando un resultado normal no basta, algo lleva tiempo estancado o quieres replantearlo; no para ajustes de rutina.
+disable-model-invocation: true
 ---
 
 Encargo: $ARGUMENTS
