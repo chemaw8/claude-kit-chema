@@ -18,7 +18,7 @@ v1.38.0 más `/ambicioso` como borrador en `main` (PR 135, council de tres famil
 - Verificar arranque: `bash verificar.sh` → código 0 sin líneas `FALLA` (incluye `skills/kit-estudio/scripts/test_verificar_pasos.py` vía `uv --with sympy`)
 
 ## Bloqueadores / esperas
-- José: PR en borrador 133 (`/cierre` dice qué quedó sin subir), 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar.
+- El dueño: PR en borrador 133 (`/cierre` dice qué quedó sin subir), 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar.
 
 ## Última decisión relevante
 - 2026-12-25  `/ambicioso` entra como borrador, solo a mano  → DECISIONES.md
