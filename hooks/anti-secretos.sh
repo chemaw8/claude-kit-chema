@@ -186,13 +186,35 @@ PY
 if ! git rev-parse --git-dir >/dev/null 2>&1; then
   # Aún no es repo. Con `git init` en el mismo comando, se revisan los archivos de la carpeta.
   # Sin `init`, el commit fallará solo: no hay nada que revisar.
+  # Basta con que aparezcan las palabras: un script puede armar la orden con una función propia y aquí no se nota.
   case "$cmd" in *git*init*) ;; *) exit 0 ;; esac
+  # Que la orden esté ESCRITA («git … init», o en una lista: ["git", "init"]) solo decide qué hacer si la carpeta no cabe en el plazo del hook (10 s en pi).
+  # Desde ~ la revisión no acababa y se bloqueaban por tiempo comandos que solo mencionaban las palabras: 10 en una semana (2026-12-27).
+  orden=$(printf '%s\n' "$cmd" | sed -e ':a' -e '/\\$/{N;s/\\\n/ /;ba' -e '}')
+  # Entre «git» e «init» solo caben opciones (-C ruta, -c clave=valor): en «git commit -m init» es el mensaje.
+  valor='("[^"]*"|'"'"'[^'"'"']*'"'"'|[^-[:space:]"'"'"'][^[:space:]]*)'
+  escrita='(^|[^[:alnum:]_.-])git([[:space:]]+-[^[:space:]]+([[:space:]]+'$valor')?)*[[:space:]]+init($|[^[:alnum:]_-])|["'"'"']git["'"'"']([[:space:]]*,[[:space:]]*["'"'"']-[^"'"'"']*["'"'"']([[:space:]]*,[[:space:]]*[^],)"'"'"']+|[[:space:]]*,[[:space:]]*["'"'"'][^-"'"'"'][^"'"'"']*["'"'"'])?)*[[:space:]]*,[[:space:]]*["'"'"']init["'"'"']'
+  no_cabe() {
+    if grep -qE "$escrita" <<<"$orden"; then bloquear_es "$(pwd) es demasiado grande para revisarla a tiempo: haz el git init dentro de la carpeta del proyecto"; fi
+    exit 0
+  }
+  case "$(cd -- "${HOME:-/}" 2>/dev/null && pwd -P)/" in "$(pwd -P | sed 's:/$::')"/*) no_cabe ;; esac   # ~ o algo por encima
   en_carpeta=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$en_carpeta"' EXIT
   # Por salida, no por código: grep da 2 con un archivo ilegible aunque el resto esté limpio, y ese archivo tampoco
   # entraría al commit (git add falla igual). Como en la rama de archivos nuevos (aviso del sello de a2c009b).
-  grep -rIhiE --exclude-dir=.git "$patron_i" . > "$en_carpeta" 2>/dev/null
-  grep -rIhE --exclude-dir=.git "$patron" . >> "$en_carpeta" 2>/dev/null
+  # 3 s y 1 MB de renglones por pasada; sin `timeout` (macOS) no hay tope de tiempo, como siempre. Lo hallado antes del tope cuenta.
+  tope="timeout 3"; command -v timeout >/dev/null 2>&1 || tope=""
+  incompleta=0
+  pasada() { # <opciones de grep> <patrón>
+    local antes; antes=$(wc -c < "$en_carpeta")
+    $tope grep "$1" --exclude-dir=.git "$2" . 2>/dev/null | head -c 1000000 >> "$en_carpeta"
+    # 124 = venció. Que se llenó el megabyte se ve por el tamaño, no por el 141 de SIGPIPE: donde esa señal viene ignorada (GitHub Actions) grep sale con 2.
+    if [ "${PIPESTATUS[0]}" -eq 124 ] || [ $(($(wc -c < "$en_carpeta") - antes)) -ge 1000000 ]; then incompleta=1; fi
+  }
+  pasada -rIhiE "$patron_i"
+  pasada -rIhE "$patron"
   revisar_coincidencias "$en_carpeta"
+  [ "$incompleta" -eq 0 ] || no_cabe
   exit 0
 fi
 diff=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$diff"' EXIT

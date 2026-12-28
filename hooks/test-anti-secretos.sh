@@ -296,5 +296,51 @@ for prefijo in '' 'k=' 'k: ' 'k="' "k='" 'usa ' '(' '`' 'x_' 'A=1\n' 'a\r' 'a\t'
   espera 2 "git commit -m x" "llave sk- real tras «$prefijo» debe bloquear"
 done
 
+# Fuera de un repo se revisa la carpeta en cuanto aparecen «git», «commit» e «init». Lo que no cabe en el plazo solo se bloquea si la orden está escrita
+# (2026-12-27: desde ~ el hook agotaba su plazo y bloqueaba scripts que solo mencionaban las palabras, 10 en una semana).
+mkdir -p "$t/suelta/casa/proyecto" "$t/lento"; printf 'k=%s\n' "$SECRETO" > "$t/suelta/s.txt"
+afuera() { # <rc esperado> <comando> <qué se prueba> [carpeta]
+  local rc; rc=$(cd "${4:-$t/suelta}" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$2" | HOME="${CASA_FALSA:-$HOME}" PATH="${TOPE_FALSO:+$TOPE_FALSO:}$PATH" bash "$HOOK" >/dev/null 2>&1; echo $?)
+  [ "$rc" = "$1" ] || fallo "$3 (dio $rc)"
+}
+MENCIONA=$'python3 - <<\'E\'\nprint("git"); print("commit"); print("init")\nE'
+LISTA=$'python3 - <<\'E\'\nimport subprocess as s\ns.run(["git", "-C", ".", "init", "-q"]); s.run(["git", "commit", "-am", "x"])\nE'
+PROPIA=$'python3 - <<\'E\'\ng = lambda *a: run(["git", *a])\ng("init"); g("commit", "-m", "x")\nE'
+afuera 2 "git init -q && git add . && git commit -m x" "un repo nuevo con una llave debe bloquear"
+afuera 2 "git -C . init; git add .; git commit -m x" "git con opciones antes de init también"
+afuera 2 $'git \\\n  init -q\ngit add .\ngit commit -m x' "init en el renglón siguiente, continuado con barra"
+afuera 2 'bash -c "git init && git add . && git commit -m x"' "dentro de un bash -c"
+afuera 2 "$LISTA" "desde Python, como lista"
+afuera 2 "$PROPIA" "desde Python, con una función propia"
+afuera 2 "$MENCIONA" "con una llave en la carpeta, ante la duda se bloquea"
+# ~ y lo que está por encima no se recorren: con la orden escrita se bloquea al momento; si solo se mencionan las palabras, pasa
+rm -f "$t/suelta/s.txt"; printf 'y=1\n' > "$t/suelta/casa/proyecto/a.txt"
+export CASA_FALSA="$t/suelta/casa"
+afuera 2 "git init && git add a && git commit -m x" "crear el repo en ~ se bloquea con su motivo" "$CASA_FALSA"
+afuera 2 "git init && git add a && git commit -m x" "y por encima de ~ también" "$t/suelta"
+afuera 2 "$LISTA" "en ~, también como lista" "$CASA_FALSA"
+afuera 0 "$MENCIONA" "en ~, solo mencionar las palabras no bloquea" "$CASA_FALSA"
+afuera 0 "git commit -m init" "en ~, «init» como mensaje no es crear un repo" "$CASA_FALSA"
+for l in '["git", "commit", "-m", "init"]' '["git", "log", "--grep", "init"]'; do afuera 0 "python3 -c 'import subprocess as s; s.run($l); s.run([\"git\", \"commit\"])'" "en ~, «$l» tampoco" "$CASA_FALSA"; done
+for l in '["git", "init"]' '["git", "-C", d, "init", "-q"]' "['git', '-c', 'a.b=c', 'init']"; do afuera 2 "python3 - <<E
+import subprocess as s
+s.run($l); s.run([\"git\", \"commit\", \"-m\", \"x\"])
+E" "en ~, «$l» sí" "$CASA_FALSA"; done
+afuera 2 'git -C "mi carpeta" init && git commit -m x' "en ~, con -C y una ruta con espacios" "$CASA_FALSA"
+afuera 0 "git init && git add a && git commit -m x" "en la carpeta de un proyecto limpio pasa" "$CASA_FALSA/proyecto"
+afuera 0 "cd proyecto && git init && git add a.txt && git commit -m x" "desde ~, con cd a un proyecto limpio pasa" "$CASA_FALSA"
+unset CASA_FALSA
+# otra carpeta enorme: la revisión vence a medias
+printf '#!/bin/sh\n[ -z "$HALLADO" ] || printf "%%s\\n" "$HALLADO"\nexit 124\n' > "$t/lento/timeout"; chmod +x "$t/lento/timeout"; export TOPE_FALSO="$t/lento"
+afuera 2 "git init && git add . && git commit -m x" "si no se alcanzó a revisar, la orden escrita se bloquea" "$t/suelta/casa/proyecto"
+afuera 0 "$MENCIONA" "si no se alcanzó a revisar, mencionar no bloquea" "$t/suelta/casa/proyecto"
+HALLADO="k=$SECRETO" afuera 2 "$MENCIONA" "una llave hallada antes de vencer sí cuenta" "$t/suelta/casa/proyecto"
+unset TOPE_FALSO
+# muchos megabytes de renglones que evaluar: se responde dentro del plazo de pi (10 s) y la orden escrita no pasa sin revisar
+python3 -c 'import sys; print((sys.argv[1] + "\n") * 2000000)' "$falsa" > "$t/suelta/casa/proyecto/muchos.txt"; inicio=$SECONDS
+afuera 2 "git init && git add . && git commit -m x" "con demasiados renglones que evaluar, la orden escrita se bloquea" "$t/suelta/casa/proyecto"
+[ $((SECONDS - inicio)) -lt 9 ] || fallo "con demasiados renglones que evaluar tardó $((SECONDS - inicio)) s"
+(trap '' PIPE; afuera 2 "git init && git add . && git commit -m x" "lo mismo donde SIGPIPE viene ignorado" "$t/suelta/casa/proyecto"; exit "$f") || f=1
+
 [ "$f" -eq 0 ] && echo "TODO OK"
 exit "$f"
