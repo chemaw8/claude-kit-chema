@@ -193,7 +193,7 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
   orden=$(printf '%s\n' "$cmd" | sed -e ':a' -e '/\\$/{N;s/\\\n/ /;ba' -e '}')
   # Entre «git» e «init» solo caben opciones (-C ruta, -c clave=valor): en «git commit -m init» es el mensaje.
   valor='("[^"]*"|'"'"'[^'"'"']*'"'"'|[^-[:space:]"'"'"'][^[:space:]]*)'
-  escrita='(^|[^[:alnum:]_.-])git([[:space:]]+-[^[:space:]]+([[:space:]]+'$valor')?)*[[:space:]]+init($|[^[:alnum:]_-])|["'"'"']git["'"'"'][[:space:]]*,([^])]*,)?[[:space:]]*["'"'"']init["'"'"']'
+  escrita='(^|[^[:alnum:]_.-])git([[:space:]]+-[^[:space:]]+([[:space:]]+'$valor')?)*[[:space:]]+init($|[^[:alnum:]_-])|["'"'"']git["'"'"']([[:space:]]*,[[:space:]]*["'"'"']-[^"'"'"']*["'"'"']([[:space:]]*,[[:space:]]*[^],)"'"'"']+|[[:space:]]*,[[:space:]]*["'"'"'][^-"'"'"'][^"'"'"']*["'"'"'])?)*[[:space:]]*,[[:space:]]*["'"'"']init["'"'"']'
   no_cabe() {
     if grep -qE "$escrita" <<<"$orden"; then bloquear_es "$(pwd) es demasiado grande para revisarla a tiempo: haz el git init dentro de la carpeta del proyecto"; fi
     exit 0

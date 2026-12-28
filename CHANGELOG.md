@@ -5,9 +5,10 @@
   `max`. Medido con Opus 5.6 como autor y como revisor, 104 corridas calificadas por un programa: mismos arreglos (5 de 7) y mismos errores hallados (48 de 48) en los dos niveles;
   `max` cuesta 8 veces más y tarda de 8 a 11. Son bancos chicos de código: no se midió evaluar decisiones ni leer entregables. Quien quiera más, lo pide al invocarlos.
 - **`anti-secretos` ya no agota su plazo en carpetas enormes** (2026-12-27). Fuera de un repo, si un comando trae «git», «commit» e «init» se revisa la carpeta actual;
-  desde `~` eso no acababa y se bloqueaban por tiempo comandos que solo mencionaban las palabras (10 en una semana). Ahora la revisión tiene tope: si la carpeta no
-  cabe, se bloquea al momento cuando la orden está escrita (también como lista, `["git", "init"]`) y pasa cuando solo se mencionan las palabras. En carpetas que sí caben
-  se revisa igual que antes. Queda un hueco: desde `~`, un script que arma la orden con una función propia ya no se detiene; antes lo detenía solo el plazo agotado.
+  desde `~` eso no acababa y se bloqueaban por tiempo comandos que solo mencionaban las palabras (10 en una semana). Ahora hay tope: en una carpeta que no cabe, la
+  orden escrita (`git … init`, o `["git", "init"]`) se bloquea con el motivo, y mencionar las palabras pasa si no hubo nada sospechoso en lo que se alcanzó a revisar.
+  `~` y lo que está por encima ya no se recorren, sean del tamaño que sean: con la orden escrita se bloquea siempre. Las demás carpetas se revisan igual que antes.
+  Queda un hueco: desde `~`, un script que arma la orden con una función propia ya no se detiene; antes lo detenía solo el plazo agotado.
 - **`/ambicioso` (borrador):** meta 10 veces mayor + algo intocable + prueba, y lo ejecuta. Adaptado de `be-delusional`, `move-37` y `be-superintelligent`
   (Dan McAteer, MIT) y `delusional` (AmirMasoud, MIT), inspirados en Lauren Tan.
   Prueba exploratoria del 2026-12-23 (Opus 5.6, dos intentos por brazo, sin y con el comando): acelerar un script de 10.2 s, 1.1 y 0.9 s

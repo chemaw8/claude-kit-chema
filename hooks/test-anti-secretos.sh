@@ -321,6 +321,11 @@ afuera 2 "git init && git add a && git commit -m x" "y por encima de ~ también"
 afuera 2 "$LISTA" "en ~, también como lista" "$CASA_FALSA"
 afuera 0 "$MENCIONA" "en ~, solo mencionar las palabras no bloquea" "$CASA_FALSA"
 afuera 0 "git commit -m init" "en ~, «init» como mensaje no es crear un repo" "$CASA_FALSA"
+for l in '["git", "commit", "-m", "init"]' '["git", "log", "--grep", "init"]'; do afuera 0 "python3 -c 'import subprocess as s; s.run($l); s.run([\"git\", \"commit\"])'" "en ~, «$l» tampoco" "$CASA_FALSA"; done
+for l in '["git", "init"]' '["git", "-C", d, "init", "-q"]' "['git', '-c', 'a.b=c', 'init']"; do afuera 2 "python3 - <<E
+import subprocess as s
+s.run($l); s.run([\"git\", \"commit\", \"-m\", \"x\"])
+E" "en ~, «$l» sí" "$CASA_FALSA"; done
 afuera 2 'git -C "mi carpeta" init && git commit -m x' "en ~, con -C y una ruta con espacios" "$CASA_FALSA"
 afuera 0 "git init && git add a && git commit -m x" "en la carpeta de un proyecto limpio pasa" "$CASA_FALSA/proyecto"
 afuera 0 "cd proyecto && git init && git add a.txt && git commit -m x" "desde ~, con cd a un proyecto limpio pasa" "$CASA_FALSA"
