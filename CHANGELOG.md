@@ -4,9 +4,10 @@
 - **`evaluador-council` y `lector-fresco` corren en `effort: medium`** (2026-12-27). Sin ese campo heredaban el nivel de la sesión: trabajando en `max`, todo el council corría en
   `max`. Medido con Opus 5.6 como autor y como revisor, 104 corridas calificadas por un programa: mismos arreglos (5 de 7) y mismos errores hallados (48 de 48) en los dos niveles;
   `max` cuesta 8 veces más y tarda de 8 a 11. Son bancos chicos de código: no se midió evaluar decisiones ni leer entregables. Quien quiera más, lo pide al invocarlos.
-- **`anti-secretos` ya no bloquea comandos que solo mencionan «git», «commit» e «init»** (2026-12-27). Fuera de un repo, bastaba con que las palabras aparecieran en
-  un script para revisar toda la carpeta actual; desde `~` no acababa, el hook se pasaba de tiempo y el comando quedaba bloqueado (5 veces en una semana). Ahora se
-  revisa si `git … init` es de verdad una orden. Crear un repo en la propia `~` se bloquea al momento, con el motivo.
+- **`anti-secretos` ya no agota su plazo en carpetas enormes** (2026-12-27). Fuera de un repo, si un comando trae «git», «commit» e «init» se revisa la carpeta actual;
+  desde `~` eso no acababa y se bloqueaban por tiempo comandos que solo mencionaban las palabras (10 en una semana). Ahora la revisión tiene tope: si la carpeta no
+  cabe, se bloquea al momento cuando la orden está escrita (también como lista, `["git", "init"]`) y pasa cuando solo se mencionan las palabras. En carpetas que sí caben
+  se revisa igual que antes. Queda un hueco: desde `~`, un script que arma la orden con una función propia ya no se detiene; antes lo detenía solo el plazo agotado.
 - **`/ambicioso` (borrador):** meta 10 veces mayor + algo intocable + prueba, y lo ejecuta. Adaptado de `be-delusional`, `move-37` y `be-superintelligent`
   (Dan McAteer, MIT) y `delusional` (AmirMasoud, MIT), inspirados en Lauren Tan.
   Prueba exploratoria del 2026-12-23 (Opus 5.6, dos intentos por brazo, sin y con el comando): acelerar un script de 10.2 s, 1.1 y 0.9 s
