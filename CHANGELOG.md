@@ -1,6 +1,9 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`evaluador-council` y `lector-fresco` corren en `effort: medium`** (2026-12-27). Sin ese campo heredaban el nivel de la sesión: trabajando en `max`, todo el council corría en
+  `max`. Medido con Opus 5.6 como autor y como revisor, 104 corridas calificadas por un programa: mismos arreglos (5 de 7) y mismos errores hallados (48 de 48) en los dos niveles;
+  `max` cuesta 8 veces más y tarda de 8 a 11. Son bancos chicos de código: no se midió evaluar decisiones ni leer entregables. Quien quiera más, lo pide al invocarlos.
 - **`anti-secretos` ya no bloquea comandos que solo mencionan «git», «commit» e «init»** (2026-12-27). Fuera de un repo, bastaba con que las palabras aparecieran en
   un script para revisar toda la carpeta actual; desde `~` no acababa, el hook se pasaba de tiempo y el comando quedaba bloqueado (5 veces en una semana). Ahora se
   revisa si `git … init` es de verdad una orden. Crear un repo en la propia `~` se bloquea al momento, con el motivo.
