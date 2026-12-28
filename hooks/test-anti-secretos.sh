@@ -296,5 +296,24 @@ for prefijo in '' 'k=' 'k: ' 'k="' "k='" 'usa ' '(' '`' 'x_' 'A=1\n' 'a\r' 'a\t'
   espera 2 "git commit -m x" "llave sk- real tras «$prefijo» debe bloquear"
 done
 
+# Fuera de un repo solo se revisa la carpeta si el comando de verdad crea uno (2026-12-27: un script en un heredoc que mencionaba las tres palabras
+# hacía revisar todo ~ y el hook se pasaba de tiempo).
+mkdir -p "$t/suelta/casa/proyecto"; printf 'k=%s\n' "$SECRETO" > "$t/suelta/s.txt"
+afuera() { # <rc esperado> <comando> <qué se prueba> [carpeta]
+  local rc; rc=$(cd "${4:-$t/suelta}" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$2" | HOME="${CASA_FALSA:-$HOME}" bash "$HOOK" >/dev/null 2>&1; echo $?)
+  [ "$rc" = "$1" ] || fallo "$3 (dio $rc)"
+}
+afuera 0 $'python3 - <<\'E\'\ng("init", "-q"); g("commit", "-qm", "base")\nprint("usa git")\nE' "mencionar las palabras en un script no es crear un repo"
+afuera 0 $'echo "git status"\necho commit\necho init' "las palabras en renglones distintos no son una orden"
+afuera 2 "git init -q && git add . && git commit -m x" "un repo nuevo con una llave debe bloquear"
+afuera 2 "git -C . init; git add .; git commit -m x" "git con opciones antes de init también"
+afuera 2 $'git \\\n  init -q\ngit add .\ngit commit -m x' "init en el renglón siguiente, continuado con barra"
+afuera 2 'bash -c "git init && git add . && git commit -m x"' "dentro de un bash -c"
+# desde la carpeta personal (o por encima) se bloquea enseguida, sin recorrerla; en un proyecto suyo, normal
+rm -f "$t/suelta/s.txt"; printf 'y=1\n' > "$t/suelta/casa/proyecto/a.txt"
+CASA_FALSA="$t/suelta/casa" afuera 2 "git init && git add a && git commit -m x" "crear el repo en ~ se bloquea con su motivo" "$t/suelta/casa"
+CASA_FALSA="$t/suelta/casa" afuera 2 "git init && git add a && git commit -m x" "y por encima de ~ también" "$t/suelta"
+CASA_FALSA="$t/suelta/casa" afuera 0 "git init && git add a && git commit -m x" "en la carpeta de un proyecto limpio pasa" "$t/suelta/casa/proyecto"
+
 [ "$f" -eq 0 ] && echo "TODO OK"
 exit "$f"

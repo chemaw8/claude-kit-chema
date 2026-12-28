@@ -1,6 +1,9 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`anti-secretos` ya no bloquea comandos que solo mencionan «git», «commit» e «init»** (2026-12-27). Fuera de un repo, bastaba con que las palabras aparecieran en
+  un script para revisar toda la carpeta actual; desde `~` no acababa, el hook se pasaba de tiempo y el comando quedaba bloqueado (5 veces en una semana). Ahora se
+  revisa si `git … init` es de verdad una orden. Crear un repo en la propia `~` se bloquea al momento, con el motivo.
 - **`/ambicioso` (borrador):** meta 10 veces mayor + algo intocable + prueba, y lo ejecuta. Adaptado de `be-delusional`, `move-37` y `be-superintelligent`
   (Dan McAteer, MIT) y `delusional` (AmirMasoud, MIT), inspirados en Lauren Tan.
   Prueba exploratoria del 2026-12-23 (Opus 5.6, dos intentos por brazo, sin y con el comando): acelerar un script de 10.2 s, 1.1 y 0.9 s

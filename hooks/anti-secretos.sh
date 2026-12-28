@@ -186,7 +186,12 @@ PY
 if ! git rev-parse --git-dir >/dev/null 2>&1; then
   # Aún no es repo. Con `git init` en el mismo comando, se revisan los archivos de la carpeta.
   # Sin `init`, el commit fallará solo: no hay nada que revisar.
-  case "$cmd" in *git*init*) ;; *) exit 0 ;; esac
+  # «git … init» como orden. Buscar las dos palabras por separado hacía que un script en un heredoc que solo las mencionaba revisara toda la carpeta
+  # actual: desde ~ eso no acaba, el hook se pasaba de tiempo y bloqueaba un comando que no hacía ningún commit (2026-12-27).
+  orden=$(printf '%s\n' "$cmd" | sed -e ':a' -e '/\\$/{N;s/\\\n/ /;ba' -e '}')
+  grep -qE '(^|[^[:alnum:]_.-])git([[:space:]]+[^;&|]*)?[[:space:]]init($|[^[:alnum:]_-])' <<<"$orden" || exit 0
+  # Todo ~ (o algo por encima) no cabe en el plazo del hook: se dice enseguida en vez de agotarlo.
+  case "$(cd -- "${HOME:-/}" 2>/dev/null && pwd -P)/" in "$(pwd -P | sed 's:/$::')"/*) bloquear_es "$(pwd) abarca toda tu carpeta personal: haz el git init dentro de la carpeta del proyecto" ;; esac
   en_carpeta=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$en_carpeta"' EXIT
   # Por salida, no por código: grep da 2 con un archivo ilegible aunque el resto esté limpio, y ese archivo tampoco
   # entraría al commit (git add falla igual). Como en la rama de archivos nuevos (aviso del sello de a2c009b).
