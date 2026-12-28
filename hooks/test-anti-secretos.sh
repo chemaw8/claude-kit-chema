@@ -340,6 +340,7 @@ unset TOPE_FALSO
 python3 -c 'import sys; print((sys.argv[1] + "\n") * 2000000)' "$falsa" > "$t/suelta/casa/proyecto/muchos.txt"; inicio=$SECONDS
 afuera 2 "git init && git add . && git commit -m x" "con demasiados renglones que evaluar, la orden escrita se bloquea" "$t/suelta/casa/proyecto"
 [ $((SECONDS - inicio)) -lt 9 ] || fallo "con demasiados renglones que evaluar tardó $((SECONDS - inicio)) s"
+(trap '' PIPE; afuera 2 "git init && git add . && git commit -m x" "lo mismo donde SIGPIPE viene ignorado" "$t/suelta/casa/proyecto"; exit "$f") || f=1
 
 [ "$f" -eq 0 ] && echo "TODO OK"
 exit "$f"

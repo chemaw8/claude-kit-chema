@@ -205,9 +205,11 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
   # 3 s y 1 MB de renglones por pasada; sin `timeout` (macOS) no hay tope de tiempo, como siempre. Lo hallado antes del tope cuenta.
   tope="timeout 3"; command -v timeout >/dev/null 2>&1 || tope=""
   incompleta=0
-  pasada() { # <opciones de grep> <patrón>; 124 = venció, 141 = se llenó el megabyte
+  pasada() { # <opciones de grep> <patrón>
+    local antes; antes=$(wc -c < "$en_carpeta")
     $tope grep "$1" --exclude-dir=.git "$2" . 2>/dev/null | head -c 1000000 >> "$en_carpeta"
-    case "${PIPESTATUS[0]}" in 124|141) incompleta=1 ;; esac
+    # 124 = venció. Que se llenó el megabyte se ve por el tamaño, no por el 141 de SIGPIPE: donde esa señal viene ignorada (GitHub Actions) grep sale con 2.
+    if [ "${PIPESTATUS[0]}" -eq 124 ] || [ $(($(wc -c < "$en_carpeta") - antes)) -ge 1000000 ]; then incompleta=1; fi
   }
   pasada -rIhiE "$patron_i"
   pasada -rIhE "$patron"
