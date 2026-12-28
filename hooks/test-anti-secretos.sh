@@ -303,7 +303,7 @@ afuera() { # <rc esperado> <comando> <qué se prueba> [carpeta]
   local rc; rc=$(cd "${4:-$t/suelta}" && python3 -c 'import json,sys; print(json.dumps({"tool_input":{"command":sys.argv[1]}}))' "$2" | HOME="${CASA_FALSA:-$HOME}" bash "$HOOK" >/dev/null 2>&1; echo $?)
   [ "$rc" = "$1" ] || fallo "$3 (dio $rc)"
 }
-afuera 0 $'python3 - <<\'E\'\ng("init", "-q"); g("commit", "-qm", "base")\nprint("usa git")\nE' "mencionar las palabras en un script no es crear un repo"
+afuera 0 $'python3 - <<\'E\'\npalabras = ["init", "commit"]\nprint("esto habla de git")\nE' "mencionar las palabras en un script no es crear un repo"
 afuera 0 $'echo "git status"\necho commit\necho init' "las palabras en renglones distintos no son una orden"
 afuera 2 "git init -q && git add . && git commit -m x" "un repo nuevo con una llave debe bloquear"
 afuera 2 "git -C . init; git add .; git commit -m x" "git con opciones antes de init también"
