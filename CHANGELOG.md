@@ -10,6 +10,9 @@
     cada objeto que viaja. `git config kit-chema.solo-local true` lo impide. Un `git clone` no trae esas refs. **Antes de abrir o compartir un repositorio, bórralas**:
     `git push origin --delete refs/respaldo/…` (`cierre.py estado` avisa si quedaron a la vista).
   - `cierre.py salir --sesion F`, para el arnés que quiera respaldar al terminar una sesión. El kit no lo conecta a nada.
+  - Corregido con el primer uso real, el mismo día: el aviso de respaldos a la vista recomendaba borrarlos (el permiso es por máquina, y en la segunda mandaba quitar lo que la
+    persona aceptó en la primera), el mensaje del commit perdía los guiones bajos, una nota que ya se había guardado hoy salía con «+0 líneas»
+    y, desde una copia de trabajo, el encabezado de CONTINUAR llevaba el nombre de la carpeta y no el del proyecto.
   - Las notas del vault se guardan con `--nota`; si la línea `Estado al …` arrastra estados viejos, el cierre lo dice. `kit-chema.tras-notas` corre después (sellar fechas).
 - **Sello: comprobación ligera cuando solo cambia papeleo** (`kit-chema.pruebas-papeleo`, opcional). De 2,210 revisiones, 226 solo movían CONTINUAR, DECISIONES, la ficha de la raíz o la
   bitácora y corrían la suite entera. Sin la llave no cambia nada, porque hay suites que sí revisan el papeleo. El ledger anota `pruebas_alcance` y `pruebas_ms`.

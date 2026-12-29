@@ -573,6 +573,12 @@ class SextaRonda(Base):
 
 
 class PrimeraCorridaReal(Base):
+    def test_un_respaldo_a_la_vista_no_invita_a_borrarlo(self):
+        """El permiso vive en cada máquina: en la segunda, el aviso recomendaba borrar lo que la persona acababa de aceptar en la primera."""
+        r = self.repo("dos-maquinas"); self.commit(r); self.correr("respaldar", "--repo", r); self.gh["repos/yo/dos-maquinas/collaborators"].append({"login": "otra"})
+        razon = self.correr("estado", "--repo", r, KIT_MAQUINA="m2")[1][0]["razon"]; self.assertIn("kit-chema.respaldo true", razon); self.assertIn("única copia", razon); self.assertNotIn("--delete", razon)
+        self.gh["repos/yo/dos-maquinas"]["private"] = False; razon = self.correr("estado", "--repo", r)[1][0]["razon"]; self.assertIn("PÚBLICO", razon); self.assertNotIn("respaldo true", razon)
+
     def test_los_bloques_del_comando_corren_tal_cual(self):
         """Cada orden del agente abre un shell nuevo: un bloque no puede usar una variable que definió otro."""
         r, casa = self.repo("comando"), os.path.join(self.env["HOME"], ".claude"); os.makedirs(casa); self.gh["user"] = {"login": "yo"}
@@ -674,6 +680,7 @@ class Terminar(Base):
         r = self.repo("dos-veces"); self.escribir(r, "pendiente.txt", "x"); self.terminar(r); h = self.git(r, "rev-parse", "HEAD")
         rc, f = self.terminar(r); self.assertEqual((rc, f[0]["estado"], self.git(r, "rev-parse", "HEAD")), (0, "github", h))
         self.commit(r); self.terminar(r); self.assertEqual(self.git(r, "log", "-1", "--format=%s"), f"Cierre {HOY}: listo", "con trabajo nuevo sí")
+        self.commit(r); self.terminar(r, "**`test_conv.py`** pasa"); self.assertEqual(self.git(r, "log", "-1", "--format=%s"), f"Cierre {HOY}: test_conv.py pasa")
 
     def test_contrato_roto_deja_todo_igual(self):
         r = self.repo("roto"); self.terminar(r); h = self.git(r, "rev-parse", "HEAD")
@@ -753,6 +760,14 @@ class Notas(Base):
         self.escribir(self.v, "proyectos/ñ.md", f"**Estado al {HOY}: v2.**\n\nTexto.\n\n{HOY}: lo aprendido.\n")
         rc, t = self.correr("terminar", self.p, "--borrador", "-", "--repo", self.p, "--nota", "proyectos/ñ.md", tabla=True, entrada=BORRADOR.format("n").split("\nVault:")[0])
         self.assertEqual(rc, 0, t); self.assertIn("nota proyectos/ñ.md: +2", t); self.assertIn(f"{HOY}: lo aprendido.", t); self.assertNotIn("Texto.", t); self.assertIn("Todo a salvo: 2 de 2", t)
+
+    def test_enseña_lo_anotado_hoy_aunque_otro_ya_lo_haya_guardado(self):
+        """Hay vaults que se guardan solos al terminar cada sesión: decir «+0 líneas» esconde qué se anotó."""
+        f = dict(GIT_COMMITTER_DATE="2021-01-01T12:00:00Z", GIT_AUTHOR_DATE="2021-01-01T12:00:00Z"); self.env.update(f); self.commit(self.v, "vieja.md", "# Vieja\n\nTexto.\n")
+        for k in f: del self.env[k]
+        self.commit(self.v, "vieja.md", f"# Vieja\n\nTexto.\n\n{HOY}: lo de hoy.\n", "auto: sync"); self.git(self.v, "push", "-q")
+        rc, t = self.correr("terminar", self.p, "--borrador", "-", "--repo", self.p, "--nota", "vieja.md", tabla=True, entrada=BORRADOR.format("n").split("\nVault:")[0])
+        self.assertEqual(rc, 0, t); self.assertIn("nota vieja.md: +1", t); self.assertIn(f"{HOY}: lo de hoy.", t)
 
     def test_un_borrador_que_no_pasa_no_deja_a_medias_la_nota_ni_el_estado(self):
         self.escribir(self.v, "proyectos/ñ.md", f"**Estado al {HOY}: v2.**\n"); h = self.git(self.v, "rev-parse", "HEAD"), self.git(self.p, "rev-parse", "HEAD")

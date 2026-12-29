@@ -58,7 +58,14 @@ ancla_de() {
   fi
 }
 
-nombre_de() { basename "$(cd "$1" && pwd)"; }
+# En una copia de trabajo (git worktree) el proyecto se llama como su repo, no como la carpeta de la copia: ese encabezado acaba en main.
+nombre_de() {
+  local d comun; d="$(cd "$1" && pwd)"
+  comun="$(git -C "$d" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
+  if [ "$(git -C "$d" rev-parse --show-prefix 2>/dev/null)" = "" ] && [ "${comun##*/}" = .git ] &&
+     [ "$(git -C "$d" rev-parse --path-format=absolute --git-dir 2>/dev/null)" != "$comun" ]; then d="${comun%/.git}"; fi
+  basename "$d"
+}
 
 # Papeleo del propio cierre: /cierre escribe CONTINUAR.md, rota a la bitácora y de
 # paso puede tocar la ficha o DECISIONES. Esos archivos están pendientes por diseño
@@ -671,6 +678,15 @@ EOF
   # se toca: si esto fallara, el chequeo sería inusable en medio proyecto de datos.
   printf '# CONTINUAR — x  ·  cierre 2026-08-26\n\n## Dónde vamos\na\n\n## Siguiente paso\n- [ ] x\n\n## Cómo retomar\n- Verificar arranque: `python scripts/run.py` imprime 110,234,723 y termina en OK\n\n## Bloqueadores / esperas\n- Ninguno\n' > "$p/CONTINUAR.md"
   if ! cmd_contrato "$p" >/dev/null 2>&1; then err "autotest: una cifra esperada no es un gate caduco"; f=1; fi
+  # El nombre del encabezado: en una copia de trabajo es el del repo; en una subcarpeta, el de la subcarpeta.
+  if command -v git >/dev/null 2>&1; then
+    local real="$t/proyecto-real" copia="$t/copia-de-trabajo" quien
+    git init -q "$real"; mkdir -p "$real/sub"; echo x > "$real/sub/a"; git -C "$real" add -A
+    git -C "$real" -c user.name=t -c user.email=t@t commit -qm a; git -C "$real" worktree add -q "$copia" -b otra 2>/dev/null
+    for quien in "$real|proyecto-real" "$copia|proyecto-real" "$copia/sub|sub" "$t|$(basename "$t")"; do
+      cmd_anclar "${quien%%|*}" | grep -q "^# CONTINUAR — ${quien##*|}  ·" || { err "autotest: el encabezado de ${quien%%|*} debió nombrar a ${quien##*|}"; f=1; }
+    done
+  fi
   # El conteo caduca igual sin barra: '18 de 18' y '199 pruebas' son la misma trampa.
   # (Lo cazó el revisor adversario del gate de push: la primera versión del detector
   # solo veía la forma con barra, y el caso que lo probaba no podía fallar nunca.)

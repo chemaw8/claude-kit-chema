@@ -435,3 +435,8 @@ archivos sin commit; integrar con rebase lo que subió otra máquina (se constru
 fallas con todas las pruebas en verde. **Council** (Anthropic y Moonshot, por separado; Google no terminó en 30 min): «aprobada con cambios» como borrador; se aplicaron los dos,
 acotar cuándo aplica y poner tope a las rondas. **Descartado:** la aceptación escrita por otro agente antes de ver el código (2 defectos en 48 pruebas) y sembrar errores (5 huecos
 en 80 siembras): encontraron menos. **Retiro:** si en sus tres primeros usos no encuentra nada que las pruebas no vieran.
+
+## 2026-12-28 — `/ambicioso`, primer uso real
+**Encargo:** «mejorar mi entorno de trabajo»; de ahí salieron el `/cierre` con programa y la regla de atacar antes. **Qué aportó el comando:** obligó a medir primero (30 de 34
+cierres dejaban commits sin subir y nadie lo sabía) y a comprobar en la máquina real. **Qué costó:** una sesión larga y siete rondas de ataque. No hubo una corrida igual con el
+pedido normal, así que no se puede decir que ganó; cuenta como el primero de los tres usos y lo juzga el dueño.

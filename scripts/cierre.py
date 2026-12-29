@@ -624,7 +624,8 @@ class Copia:
             return {**r, "estado": "sin-comprobar", "razon": f"GitHub no me dijo quién ve este repositorio, y ahí hay {len(d.respaldados())} respaldo(s) sin revisar"}
         if d.a_la_vista:                                           # se respaldó siendo solo suyo, y luego se abrió o se compartió
             return {**r, "estado": "respaldo" if sha in ya else "github" if sha and sha not in fuera else "solo-aqui", "atender": True,
-                    "razon": f"{d.a_la_vista}, y hay {len(d.respaldados())} respaldo(s) sin revisar a la vista: git push {d.remoto} --delete <refs/respaldo/…>"}
+                    "razon": f"{d.a_la_vista}, y hay {len(d.respaldados())} respaldo(s) sin revisar a la vista: "
+                             + ("" if d.publico else "si está bien, git config kit-chema.respaldo true; si no, ") + "que la persona decida si se borran (pueden ser la única copia)"}
         if not sha: return {**r, "razon": "todavía no tiene commits"}
         sueltos = self.submodulos_sueltos()
         if sueltos: r.update(atender=True, razon=f"el submódulo {', '.join(sueltos[:3])} apunta a un commit que no está en su servidor")
@@ -777,12 +778,15 @@ def guardar_notas(vault, notas, mensaje):
     if not notas: return []
     with candado(git(vault, "rev-parse", "--path-format=absolute", "--git-common-dir") or vault, "papeleo"):
         antes = git(vault, "rev-parse", "-q", "--verify", "HEAD")
+        # La que ya tenía commit (hay vaults que se guardan solos) se enseña desde que empezó el día: «+0 líneas» no dice qué se anotó.
+        ayer = git(vault, "log", "-1", "--format=%H", f"--before={datetime.date.today().isoformat()} 00:00:00") or antes
+        desde = {n: antes if git(vault, "status", "--porcelain", "--", n) else ayer for n in notas}
         tras = git(vault, "config", "--get", "kit-chema.tras-notas")
         if guardar(vault, notas, mensaje) and tras:
             p = correr(["bash", "-c", tras], cwd=vault, plazo=120)
             if p.returncode != 0: print(f"aviso: kit-chema.tras-notas falló ({que_dijo(p)})", file=sys.stderr)
     def nuevas(n):
-        s = git(vault, "diff", "--unified=0", "--no-color", "--no-ext-diff", antes, "--", n) if antes else ""
+        s = git(vault, "diff", "--unified=0", "--no-color", "--no-ext-diff", desde[n], "--", n) if desde[n] else ""
         return [l[1:].strip() for l in renglones(s) if l.startswith("+") and not l.startswith("+++ ") and l[1:].strip() and "actualizado:" not in l]
     return [(n, nuevas(n)) for n in notas]
 
@@ -836,7 +840,7 @@ def poner_estado(proyecto, borrador, con_notas):
 
 def resumen(borrador):
     m = re.search(r"^## +Dónde vamos\s*\n+(.+)$", borrador, re.M)
-    texto = re.sub(r"[*`_#]", "", m[1]).strip(" -") if m else ""
+    texto = re.sub(r"[*`#]", "", m[1]).strip(" -") if m else ""     # el guion bajo se queda: casi siempre es parte de un nombre
     return texto if len(texto) <= 70 else texto[:70].rsplit(" ", 1)[0] + "…"
 
 
@@ -923,7 +927,8 @@ def terminar(args):
     comun = (git(raiz, "rev-parse", "--path-format=absolute", "--git-common-dir") if raiz else None) or os.path.join(ESTADO_LOCAL, "sin-git")
     with candado(comun, "papeleo"):                                # dos cierres del mismo proyecto a la vez se pisarían CONTINUAR.md
         deshacer = poner_estado(proyecto, borrador, bool(args.nota))
-        try: notas = guardar_notas(vault, args.nota, f"{os.path.basename(proyecto)}: notas del cierre {hoy}")
+        with open(os.path.join(proyecto, "CONTINUAR.md"), encoding="utf-8") as f: nombre = f.readline().partition(" — ")[2].partition("  ·")[0]
+        try: notas = guardar_notas(vault, args.nota, f"{nombre}: notas del cierre {hoy}")
         except Alto: deshacer(); raise
         if raiz:
             try: guardar(raiz, papeleo, f"Cierre {hoy}: {resumen(borrador)}".rstrip(": "))
