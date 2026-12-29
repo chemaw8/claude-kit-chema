@@ -418,3 +418,14 @@ exploratoria chica a favor en un problema de velocidad y en uno abierto, sin dif
 «aprobada con cambios»; se aplicaron los dos (`disable-model-invocation: true`, para que solo lo invoque una persona, y el conteo del README).
 **Retiro:** si en sus tres primeros usos reales no supera al pedido normal en ninguno. **Descartado:** dejarlo siempre activo en Ultron. No es precedente
 para el congelamiento.
+
+## 2026-12-28 — `/cierre` con programa: comprobar siempre, subir solo con permiso
+**Qué:** lo mecánico del cierre pasa a `scripts/cierre.py` (spec 002). Comprueba contra el servidor y, si la persona lo autoriza, sube; lo que no puede entrar a su rama se respalda
+en `refs/respaldo/` del mismo repositorio privado. **Por qué:** la revisión previa al push cuidaba la rama y, de paso, impedía respaldar.
+**Council** (Anthropic y Moonshot, por separado; Google no terminó en 30 min): «aprobada con cambios». Se aplicó todo lo que bloqueaba: subir pasa a ser permiso explícito
+(`kit-chema.subir`), porque el dueño lo autorizó para él y no para quien instala el kit; y `anti-secretos.sh` se copia siempre, porque sin él el cierre fallaba. También: a su rama
+va solo lo que se nombra, halla la sesión en Claude Code y sale el «rastro» de la última sesión, que los dos señalaron como accesorio.
+**Descartado:** adivinar en qué repositorios trabajó la sesión para subirlos (duró una hora: un `git pull` bastaba para publicar lo que otra sesión dejó a medias); subir
+archivos sin commit; integrar con rebase lo que subió otra máquina (se construyó, y cuatro ataques prosperaron por ahí); ramas de respaldo visibles (un repo con
+147 ramas locales se vuelve ilegible); un gancho que suba en cada commit (sin compuerta ni permiso).
+**Costo aceptado:** 980 líneas densas y dos archivos de pruebas. **Se revisa** si en tres meses `cierre.py` pide más de tres arreglos o nadie fuera del dueño lo autoriza.
