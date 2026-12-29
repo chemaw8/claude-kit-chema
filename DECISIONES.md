@@ -440,3 +440,20 @@ en 80 siembras): encontraron menos. **Retiro:** si en sus tres primeros usos no 
 **Encargo:** «mejorar mi entorno de trabajo»; de ahí salieron el `/cierre` con programa y la regla de atacar antes. **Qué aportó el comando:** obligó a medir primero (30 de 34
 cierres dejaban commits sin subir y nadie lo sabía) y a comprobar en la máquina real. **Qué costó:** una sesión larga y siete rondas de ataque. No hubo una corrida igual con el
 pedido normal, así que no se puede decir que ganó; cuenta como el primero de los tres usos y lo juzga el dueño.
+
+## 2026-12-29 — La ficha para todos los programas, y comprobaciones con evidencia de fuera
+**Qué:** seis cambios de una investigación sobre skills y comandos (detalle en CHANGELOG, «Sin publicar»).
+- **Ficha dentro de `AGENTS.md`, y `CLAUDE.md` solo con `@AGENTS.md`.** [Claude Code](https://code.claude.com/docs/en/memory.md) lee solo `CLAUDE.md` si están los dos; pi toma el
+  primero que halla y `AGENTS.md` va antes. **Descartado:** que `CLAUDE.md` importe y además agregue lo que falte (la propuesta original): pi no vería lo agregado.
+- **Solo lo no deducible y órdenes directas.** Estos archivos no dieron mejora general y sí más de 20 % de costo ([2602.11988](https://arxiv.org/abs/2602.11988)); una regla directa se cumplió
+  78.0 % y la condicional 64.2 % ([2611.04367](https://arxiv.org/abs/2611.04367), una sola regla).
+- **Referencias muertas como aviso.** En 732 corridas ningún agente reparó el archivo viejo ([2611.09802](https://arxiv.org/abs/2611.09802)). **Descartado:** bloquear o cambiar el código de
+  salida ([2611.29916](https://arxiv.org/abs/2611.29916): cerca de 5 % de rutas no se halla y solo 2.2 % es error real), y avisar de todo nombre suelto (64 de 65 falsos en fichas reales).
+- **Finanzas, presentaciones y datos.** Evidencia del problema, no del remedio: [MBABench-2.0](https://arxiv.org/abs/2610.31711), [DeskEval-Slides](https://arxiv.org/abs/2612.31455),
+  [FrontierCowork](https://arxiv.org/abs/2611.41685), [GDP.xlsx](https://arxiv.org/abs/2611.17766) y [StatValidBench](https://arxiv.org/abs/2612.26972).
+- **`onFailure: "block"` en `sello-push`.** No estorba a quien no usa el sello: el instalador solo lo registra con `KIT_GATE=s`, y por plugin corre junto a `anti-secretos`, que ya bloquea en
+  los mismos casos. **Costo aceptado:** si se borra el archivo del gancho y no su entrada en `settings.json`, se bloquea todo `Bash`. **Descartado:** cerrar también ante un error interno
+  del gancho: ese camino es fail-open a propósito (spec del gate) y deja rastro.
+
+**Descartado también:** la frase «el código manda sobre el documento» en el núcleo, porque la evidencia está en disputa ([2610.30571](https://arxiv.org/abs/2610.30571) a favor,
+[2612.33355](https://arxiv.org/abs/2612.33355) sin efecto). **No se tocó** el núcleo ni ninguna description. **Se revisa** si en uso real menos de 8 de cada 10 avisos de la ficha son ciertos.
