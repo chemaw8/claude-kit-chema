@@ -63,12 +63,13 @@ Este es el orden; el primer paso es el que más se salta y el que más cuesta.
    Lo que no se puede deshacer (publica, borra datos, manda, cobra), y lo que corre
    sin nadie mirando y escribe fuera de su propia carpeta, se ataca antes de su
    primera corrida real, aunque todas sus pruebas pasen (paso en prueba desde el
-   2026-12-28): otro agente, de contexto limpio y de preferencia de otra familia de
-   modelo, intenta romperlo en una copia, con la lista de lo que nunca debe pasar.
+   2026-12-28): otro agente de contexto limpio, y mejor dos de familias distintas a
+   la vez, intenta romperlo en una copia, con la lista de lo que nunca debe pasar.
+   Lee su informe cuando haya terminado, no antes: pídele una última línea de cierre.
    Un reporte local o borrar temporales no lo piden. Cada ataque que prospere se vuelve
-   prueba, y se comprueba que esa prueba falla contra la versión anterior. Se repite mientras una ronda encuentre alguno de
-   los daños de esa lista, hasta tres rondas; si la tercera todavía encuentra, decide
-   la persona. Si varios ataques entran por la misma capacidad, quítala en vez de
+   prueba, y se comprueba que esa prueba falla contra la versión anterior. Se repite
+   mientras una ronda encuentre alguno de los daños de esa lista, hasta tres rondas; si
+   la tercera todavía encuentra, decide la persona. Si varios ataques entran por la misma capacidad, quítala en vez de
    seguir parchándola. Lo que se le agregue después se ataca también, solo esa parte.
 5. Limpieza del diff. Antes de cerrar, repasa el diff completo (`git diff`) y
    quita todo lo que no aporta a la tarea.

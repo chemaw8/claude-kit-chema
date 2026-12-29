@@ -16,7 +16,7 @@ Tres cosas distintas que antes iban juntas: a salvo (respaldo, segundos), revisa
 contado (lo que escribe el modelo). No copia reglas de nadie: si algo parece clave lo dice hooks/anti-secretos.sh, y si un
 push a una rama con compuerta puede pasar lo dice hooks/sello-push.sh. No integra, no fuerza y no crea ramas: ante la duda, lo dice.
 """
-import argparse, concurrent.futures, datetime, fcntl, functools, glob, json, os, re, shlex, shutil, signal, socket, subprocess, sys, tempfile, threading, time
+import argparse, concurrent.futures, datetime, fcntl, functools, glob, json, os, re, select, shlex, shutil, signal, socket, subprocess, sys, tempfile, threading, time
 
 AQUI = os.path.dirname(os.path.realpath(__file__))
 HOOKS = os.path.join(os.path.dirname(AQUI), "hooks")
@@ -24,7 +24,9 @@ ROTAR = os.path.join(AQUI, "rotar-continuar.sh")
 SELLO = os.path.join(AQUI, "sello-push.sh")
 PAPELEO = ("CONTINUAR.md", "CLAUDE.md", "DECISIONES.md", "docs/bitacora.md")
 ESTADO_LOCAL = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "kit-chema")
-RETIRADO = "trae commits que el servidor tuvo y ya no tiene (¿una purga, un rebase en otra máquina?): decide tú si vuelven"
+RETIRADO = "trae commits que el servidor tuvo y ya no tiene (¿una purga, un rebase?): si pueden volver, sube tú esa rama (git push); si no, quítalos del historial"
+ARCHIVADO = "está archivado en GitHub y ya no acepta cambios: desarchívalo o muévelo"
+DUDA = "no pude comprobar"
 PESADO = "trae un archivo de más de 100 MB y GitHub no lo acepta: quítalo del historial o usa LFS"
 # De las variables GIT_* de quien llama solo pasa lo que identifica o conecta: GIT_DIR cambiaría de repo y GIT_EXTERNAL_DIFF dejaría ciego al buscador de claves.
 HEREDA = ("GIT_AUTHOR_", "GIT_COMMITTER_", "GIT_CONFIG", "GIT_SSH", "GIT_HTTP", "GIT_SSL", "GIT_PROXY", "GIT_EXEC_PATH", "GIT_TRACE")
@@ -32,7 +34,7 @@ HEREDA = ("GIT_AUTHOR_", "GIT_COMMITTER_", "GIT_CONFIG", "GIT_SSH", "GIT_HTTP", 
 ENTORNO = {"GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0", "SSH_ASKPASS_REQUIRE": "force", "SSH_ASKPASS": shutil.which("false") or "/bin/false"}
 
 
-class Alto(Exception):
+class Alto(RuntimeError):
     """Condición previa que no se cumple: se explica y se sale con 2."""
 
 
@@ -40,24 +42,36 @@ def entorno(extra=None):
     return {**{k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k.startswith(HEREDA)}, **ENTORNO, **(extra or {})}
 
 
-def correr(args, cwd=None, entrada=None, plazo=180, env=None):
+def esperar_a(p, plazo):
+    """p.wait(plazo) pregunta cada 50 ms y aquí corren cientos de órdenes cortas: donde se puede (Linux), que avise el sistema."""
+    try: fd = os.pidfd_open(p.pid)
+    except (AttributeError, OSError): return p.wait(plazo)
     try:
-        p = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL if entrada is None else subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                             encoding="utf-8", errors="surrogateescape", env=entorno(env))
-    except OSError as e: return subprocess.CompletedProcess(args, 127, "", str(e))
-    with p:
-        try: salida, error = p.communicate(entrada, timeout=plazo)
+        ojo = select.poll(); ojo.register(fd, select.POLLIN)
+        if not ojo.poll(plazo * 1000): raise subprocess.TimeoutExpired(p.args, plazo)
+    finally: os.close(fd)
+    p.wait()
+
+
+def correr(args, cwd=None, entrada=None, plazo=180, env=None):
+    """Va por archivos y espera al PROCESO, no a que se cierren sus tuberías: un gancho que deja algo corriendo las hereda, y el cierre se quedaba ahí."""
+    with tempfile.TemporaryFile() as dentro, tempfile.TemporaryFile() as fuera, tempfile.TemporaryFile() as mal:
+        if entrada is not None: dentro.write(entrada.encode("utf-8", "surrogateescape")); dentro.seek(0)
+        try: p = subprocess.Popen(args, cwd=cwd, stdin=subprocess.DEVNULL if entrada is None else dentro, stdout=fuera, stderr=mal, env=entorno(env))
+        except OSError as e: return subprocess.CompletedProcess(args, 127, "", str(e))
+        try: esperar_a(p, plazo)
         except subprocess.TimeoutExpired:
             p.terminate()                                          # por las buenas primero: así git quita sus candados
             try: p.wait(10)
-            except subprocess.TimeoutExpired: p.kill()
+            except subprocess.TimeoutExpired: p.kill(); p.wait()
             return subprocess.CompletedProcess(args, 124, "", f"{args[0]} no contestó en {plazo} s")
-    return subprocess.CompletedProcess(args, p.returncode, salida, error)
+        fuera.seek(0); mal.seek(0)
+        return subprocess.CompletedProcess(args, p.returncode, *(f.read().decode("utf-8", "surrogateescape") for f in (fuera, mal)))
 
 
 def en_git(ruta, *a, **k):
     """git con las rutas al pie de la letra: «[x].md» es ese archivo, no un patrón (check-ignore no admite la opción)."""
-    return correr(["git", *([] if "check-ignore" in a else ["--literal-pathspecs"]), "-C", ruta, *a], **k)
+    return correr(["git", "-c", "log.showSignature=false", *([] if "check-ignore" in a else ["--literal-pathspecs"]), "-C", ruta, *a], **k)
 
 
 def git(ruta, *a, **k):
@@ -73,10 +87,11 @@ def sin_credencial(t): return re.sub(r"://[^@/\s]*@", "://", t)      # una direc
 
 
 def que_dijo(p):
-    """El renglón que explica una falla: lo que contestó el servidor, si contestó; si no, el último."""
+    """El renglón que explica una falla: lo que contestó el servidor, si contestó; si no, el primero que diga qué pasó; si no, el último."""
     l = [x.strip() for x in renglones(p.stderr or p.stdout) if x.strip()]
     remoto = [x.removeprefix("remote:").strip() for x in l if re.match(r"remote:.*(error|reject|denied|exceed|limit|protect)", x, re.I)]
-    return sin_credencial((remoto or l[-1:] or [f"código {p.returncode}"])[0])[:200]
+    claro = [x for x in l if re.match(r"(fatal|error|ssh): ", x)]
+    return sin_credencial((remoto or claro or l[-1:] or [f"código {p.returncode}"])[0])[:200]
 
 
 # ── qué repos tocó la sesión ──────────────────────────────────────────────
@@ -201,7 +216,8 @@ def juzgar(hook, comando, cwd, env=None):
 # ── claves ────────────────────────────────────────────────────────────────
 # Lo que se revisa va por trozos: git da por binario, y no enseña, un archivo de más de 512 MB. Más de TOPE no sube sin que alguien lo mire.
 TOPE, TROZO, PASO = 1_000_000_000, 50_000_000, 8_000_000
-PLAZO = 600                                                        # segundos para leer los objetos de un repo
+PLAZO, ESPERA = 600, 900                                           # segundos para leer los objetos de un repo, y para esperar a otro cierre
+PARAR = threading.Event()                                          # llegó una señal: quien espera un candado deja de esperar
 
 
 def _claves(escribir):
@@ -234,8 +250,8 @@ def _claves(escribir):
 
 @functools.lru_cache(None)
 def _detector_sirve():
-    """Una llave de mentira tiene que saltar. Si no salta, algo dejó ciego al hook, y no se confía en su «limpio»."""
-    return _claves(lambda linea: linea(b"ghp_" + b"0" * 36)) == 2
+    """Dos llaves de mentira tienen que saltar, una de ellas pegada a un byte que no es UTF-8. Si no, algo dejó ciego al hook, y no se confía en su «limpio»."""
+    return all(_claves(lambda linea, x=x: linea(x)) == 2 for x in (b"ghp_" + b"0" * 36, b"\x93sk-" + b"a1" * 12))
 
 
 def buscar_claves(escribir):
@@ -278,12 +294,16 @@ def maquina():
 class candado:
     """Dos cierres a la vez sobre el mismo repo van en fila. No se toma durante la revisión, que dura minutos."""
     mios = set()                                                   # ya tomados por este proceso: cerrar el propio vault pide dos veces el mismo
-    def __init__(self, comun, nombre="cierre"): self.ruta = os.path.join(comun, "kit-chema", f"{nombre}.lock")
+    def __init__(self, comun, nombre="cierre"): self.ruta, self.f = os.path.join(comun, "kit-chema", f"{nombre}.lock"), None
     def __enter__(self):
-        self.f = None
         if self.ruta in self.mios: return
         os.makedirs(os.path.dirname(self.ruta), exist_ok=True)
-        self.f = open(self.ruta, "w"); fcntl.flock(self.f, fcntl.LOCK_EX); self.mios.add(self.ruta)
+        f, limite = open(self.ruta, "w"), time.monotonic() + ESPERA
+        while True:
+            try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); break
+            except OSError:
+                if PARAR.wait(0.2) or time.monotonic() > limite: f.close(); raise Alto("otro cierre tiene tomado este repositorio y no lo suelta") from None
+        self.f = f; self.mios.add(self.ruta)
     def __exit__(self, *_):
         if self.f: self.mios.discard(self.ruta); self.f.close()
 
@@ -301,10 +321,15 @@ class Deposito:
         self.refs, self.fallo = None, None
         self.motivo, self.motivos = None, {}                       # por qué no se respaldó: el repo entero, o solo una rama
         self._tmp, self._cabezas = None, (None, set(), set())
-        self.compuerta = bool(self.bandera("kit-chema.gate"))
+        self.compuerta = any(self.marcas("kit-chema.gate"))
 
     def config(self, clave):
         return git(self.ruta, "config", "--get", clave) or ""
+
+    def marcas(self, clave, ilegible=True):
+        """Esa bandera en cada copia de trabajo: con extensions.worktreeConfig puede vivir en una sola. La que se borró a mano no opina."""
+        rutas = [r for r, _ in self.copias() if os.path.isdir(r)] if self.bandera("extensions.worktreeConfig") else []
+        return [self.bandera(clave, ilegible, r) for r in rutas or [self.ruta]]
 
     def bandera(self, clave, ilegible=True, ruta=None):
         """Sí/no como lo entiende git (yes, on, 1); None si no está. Un valor que git no entiende cuenta como `ilegible`: del lado que protege."""
@@ -416,7 +441,9 @@ class Deposito:
                 with open(os.path.join(self.comun, "logs", *ref.split("/")), encoding="utf-8", errors="replace") as f:
                     for l in f: vistos.update(l.split(" ", 2)[:2])     # antes y después de cada movimiento
             except OSError: vistos.update(renglones(git(self.ruta, "reflog", "show", "--format=%H", ref)))
-        return vistos & set(fuera)
+        vistos = self.conocidos(sorted(h for h in vistos if h.strip("0")))
+        # Lo que se quitó no son solo las puntas vistas, también lo que venía debajo: de tres commits subidos juntos, del segundo no hay registro.
+        return set(self._lista(sorted(vistos), "--topo-order")) & set(fuera) if vistos else set()
 
     def pesados(self, puntas):
         """¿Viaja algún archivo de más de 100 MB? GitHub lo rechaza, pero después de recibirlo: sin mirar antes, se mandaba completo en cada cierre."""
@@ -447,7 +474,7 @@ class Deposito:
     def _donde(self):
         """(dueño/repo de GitHub o None, ¿se desvía?). Git admite varios pushurl y reescribe direcciones (insteadOf, pushInsteadOf): se le
         pregunta por las que usaría de verdad, y todas tienen que ser el mismo lugar que se consulta."""
-        consulta, ssh = (git(self.ruta, "remote", "get-url", self.remoto) or "").strip(), os.environ.get("GIT_SSH_COMMAND") or self.config("core.sshCommand")
+        consulta, ssh = (git(self.ruta, "remote", "get-url", self.remoto) or "").strip(), os.environ.get("GIT_SSH_COMMAND") or self.config("core.sshCommand") or shlex.quote(os.environ.get("GIT_SSH") or "ssh")
         destinos = {de_github(u, ssh) or u for u in renglones(git(self.ruta, "remote", "get-url", "--push", "--all", self.remoto))}
         if not consulta or destinos != {de_github(consulta, ssh) or consulta}: return None, True
         # Reescrita a una carpeta de este disco, nada sale de la máquina: vale lo que diga la dirección configurada.
@@ -460,7 +487,9 @@ class Deposito:
         return d if isinstance(d, dict) and isinstance(d.get("private"), bool) else (False if self._donde[0] else None)
 
     @functools.cached_property
-    def _acepta(self): return self.bandera("kit-chema.respaldo", ilegible=False)
+    def _acepta(self):
+        m = self.marcas("kit-chema.respaldo", ilegible=False)
+        return False if False in m else all(m) or None
 
     @property
     def publico(self): return bool(self.remoto and self._github and not self._github["private"])
@@ -476,16 +505,21 @@ class Deposito:
         return None if self._otros is None else f"se comparte con {self._otros} persona(s)" if self._otros else ""
 
     @functools.cached_property
+    def apagado(self):
+        """¿Aquí nunca se iba a subir nada? Que su servidor no conteste no es noticia."""
+        return not self.remoto or any(self.marcas("kit-chema.solo-local")) or not all(self.marcas("kit-chema.subir", ilegible=False)) or self._acepta is False
+
+    @functools.cached_property
     def veto(self):
         """Lo que impide subir CUALQUIER cosa desde aquí."""
-        rutas = [r for r, _ in self.copias()] if self.bandera("extensions.worktreeConfig") else [self.ruta]   # la marca puede vivir en una sola copia de trabajo
-        if any(self.bandera("kit-chema.solo-local", ruta=r) for r in rutas): return "está marcado como solo local"
+        if any(self.marcas("kit-chema.solo-local")): return "está marcado como solo local"
         if not self.remoto: return "no tiene repositorio en GitHub"
-        if not all(self.bandera("kit-chema.subir", ilegible=False, ruta=r) for r in rutas): return "no me has autorizado a subir (git config --global kit-chema.subir true)"
+        if not all(self.marcas("kit-chema.subir", ilegible=False)): return "no me has autorizado a subir (git config --global kit-chema.subir true)"
         if self._donde[1]: return "empuja a un lugar distinto del que consulta (pushurl o insteadOf): no sé quién lo vería"
         if self._github is None: return None if self._acepta else "su servidor no es GitHub y no sé si es público (si es privado: git config kit-chema.respaldo true)"
-        if self._github is False: return "no pude comprobar en GitHub que sea privado"
+        if self._github is False: return f"{DUDA} en GitHub que sea privado"
         if self.publico: return "es público: se sube con un PR"
+        if self._github.get("archived"): return ARCHIVADO
         if not (self._github.get("permissions") or {}).get("push"): return "no tienes permiso de escritura"
         return "usa LFS, y el contenido de esos archivos no lo puedo revisar antes de subir (git config kit-chema.respaldo true lo acepta)" if self._lfs and not self._acepta else None
 
@@ -501,7 +535,7 @@ class Deposito:
         """Lo no revisado, además, solo va donde nadie más lo ve."""
         if self._acepta is False: return "el respaldo está apagado en este repositorio"
         if self.veto or self._acepta: return self.veto
-        if self._otros is None: return "no pude comprobar con quién se comparte"
+        if self._otros is None: return f"{DUDA} con quién se comparte"
         return f"se comparte con {self._otros} persona(s) (git config kit-chema.respaldo true lo acepta)" if self._otros else None
 
     # ── respaldo ──
@@ -567,6 +601,7 @@ class Copia:
         self.rama = rama_de(ruta)                                  # "": HEAD suelto
         self.razon = None                                          # por qué no subió a su rama, si se intentó
         self.nombrada = True                                       # ¿pidió la persona que esta fuera a su rama?
+        self.cerrado = None                                        # (rama, commit) que se cerró, si esto corre después: lo de más adelante no se sube
 
     @property
     def sha(self): return git(self.ruta, "rev-parse", "-q", "--verify", "HEAD^{commit}") or ""
@@ -584,11 +619,6 @@ class Copia:
             n += 1
             if e[0] in "RC" and partes: partes.pop(0)              # el segundo campo de un renombre no es otro archivo
         return n
-
-    def ignorados(self):
-        """Papeleo que git ignora: existe solo en este disco, y nada de lo demás lo diría."""
-        hay = [p for p in PAPELEO if os.path.exists(os.path.join(self.ruta, p))]
-        return renglones(git(self.ruta, "check-ignore", "--", *hay)) if hay else []
 
     def submodulos_sueltos(self):
         """Submódulos cuyo commit no está en su servidor, según lo último que se supo de él: quien clone no podrá traerlos."""
@@ -609,9 +639,9 @@ class Copia:
 
     def informe(self):
         d, sha = self.dep, self.sha
-        r = {"repo": self.ruta, "rama": self.rama, "estado": "solo-aqui", "razon": "", "sha": sha, "sucios": self.sucios(), "otras": 0, "razon_otras": "", "atender": False, "ignorados": self.ignorados(),
+        r = {"repo": self.ruta, "rama": self.rama, "estado": "solo-aqui", "razon": "", "sha": sha, "sucios": self.sucios(), "otras": 0, "razon_otras": "", "atender": False, "ignorados": sin_git(self.ruta, PAPELEO), "duda": False,
              "stash": int(git(self.ruta, "rev-list", "--walk-reflogs", "--count", "refs/stash", "--") or 0)}
-        if d.refs is None: return {**r, "estado": "sin-comprobar", "razon": d.fallo or "el servidor no contestó"}
+        if d.refs is None: return {**r, "estado": "sin-comprobar", "razon": d.fallo or "el servidor no contestó", "duda": not d.apagado}
         if r["sucios"] is None: return {**r, "estado": "sin-comprobar", "razon": "git no pudo leer el estado de la carpeta (¿índice dañado?)"}
         todas, ya = d.puntas(), set(d.respaldados().values())
         fuera = set(d.fuera([*todas.values(), *([sha] if sha else [])]))
@@ -619,7 +649,8 @@ class Copia:
         r["otras"] = len(solos - {self.nombre})
         r["razon_otras"] = next(iter([d.motivos[n] for n in solos - {self.nombre} if n in d.motivos]), d.motivo or d.veto_respaldo or "sin subir") if r["otras"] else ""
         # Vive solo aquí aunque se podía respaldar (una clave, un rechazo): eso sí pide a la persona. Un repo público, no.
-        r["atender"] = bool(solos) and d.veto_respaldo is None
+        r["atender"] = bool(solos) and d.veto_respaldo in (None, ARCHIVADO)
+        r["duda"] = bool(solos) and (d.veto_respaldo or "").startswith(DUDA) or d.a_la_vista is None   # se iba a respaldar y no se supo si se podía
         if d.a_la_vista is None:                                   # el respaldo está, pero no se sabe quién lo ve hoy
             return {**r, "estado": "sin-comprobar", "razon": f"GitHub no me dijo quién ve este repositorio, y ahí hay {len(d.respaldados())} respaldo(s) sin revisar"}
         if d.a_la_vista:                                           # se respaldó siendo solo suyo, y luego se abrió o se compartió
@@ -643,6 +674,8 @@ class Copia:
     def subir(self, esperar):
         """Solo `terminar` llega aquí. Deja en self.razon por qué no subió."""
         d, ref, sha = self.dep, self.destino(), self.sha           # de aquí en adelante se trata de ESTE commit, aunque entre otro mientras
+        if self.cerrado and self.cerrado != (self.rama, sha):
+            self.razon = "hubo un commit o un cambio de rama después del cierre: vuelve a cerrar para subirlo"; return
         fuera = set(d.fuera([sha])) if d.refs is not None and sha and ref else set()
         if not ref or not fuera: return
         self.razon = d.veto or (RETIRADO if d.retirados(fuera, self.rama) else None) or self.no_encaja(ref, sha) or (PESADO if d.pesados([sha]) else None) or secretos(d, [sha])
@@ -677,12 +710,12 @@ class Copia:
         try:
             with open(f"/proc/{pid}/cmdline", "rb") as f: orden = os.fsdecode(f.read()).replace("\0", " ")
         except OSError: orden = correr(["ps", "-ww", "-o", "args=", "-p", str(pid)], plazo=5).stdout
-        return pid != os.getpid() and f"revisar-y-subir {self.ruta}" in orden
+        return pid != os.getpid() and f"revisar-y-subir {self.ruta} {self.rama} {sha}" in orden
 
     def lanzar_revision(self, sha):
         os.makedirs(ESTADO_LOCAL, exist_ok=True)
         with open(os.path.join(ESTADO_LOCAL, "cierre.log"), "a") as f:
-            p = subprocess.Popen([sys.executable, os.path.realpath(__file__), "revisar-y-subir", self.ruta], stdin=subprocess.DEVNULL,
+            p = subprocess.Popen([sys.executable, os.path.realpath(__file__), "revisar-y-subir", self.ruta, self.rama, sha], stdin=subprocess.DEVNULL,
                                  stdout=f, stderr=f, start_new_session=True, cwd=self.ruta)
         with open(self._marca(sha), "w") as f: f.write(str(p.pid))
 
@@ -692,6 +725,7 @@ class Copia:
             if p.returncode == 3: return "el revisor no está disponible; se intenta en el próximo cierre"
             if p.returncode == 4 or self.sha != sha: return "hubo un commit nuevo durante la revisión; vuelve a cerrar"
             if p.returncode not in (0, 1): return f"la revisión no pudo correr ({que_dijo(p)})"
+            if p.returncode == 1: return f"la revisión no la dejó pasar (bash {SELLO} estado {self.ruta})"
         rc, msg = juzgar("sello-push.sh", f"git -C {shlex.quote(self.ruta)} push {self.dep.remoto} {shlex.quote(f'refs/heads/{self.rama}:{ref}')}", self.ruta)
         if rc == 0: return None
         return f"la revisión no la dejó pasar (bash {SELLO} estado {self.ruta})" if rc == 2 else f"no pude consultar la compuerta ({msg})"
@@ -701,6 +735,17 @@ def rama_de(ruta): return (git(ruta, "symbolic-ref", "-q", "HEAD") or "").remove
 
 
 # ── papeleo y notas ───────────────────────────────────────────────────────
+def sin_git(raiz, archivos):
+    """De esos archivos, los que git no guarda aunque cambien (ignorados, detrás de un enlace o marcados con skip-worktree): viven solo en este disco."""
+    hay = [a for a in archivos if os.path.exists(os.path.join(raiz, a))]
+    dentro = [a for a in hay if os.path.realpath(os.path.join(raiz, a)) == os.path.join(os.path.realpath(raiz), a)]   # por un enlace git guarda el enlace, no lo escrito
+    if dentro:
+        no = set((git(raiz, "check-ignore", "-z", "--stdin", entrada="\0".join(dentro)) or "").split("\0"))
+        no |= {e[2:] for e in (git(raiz, "ls-files", "-v", "-z", "--", *dentro) or "").split("\0") if e[:1] == "S" or e[:1].islower()}
+        dentro = [a for a in dentro if a not in no]
+    return [a for a in hay if a not in dentro]
+
+
 def a_medias(ruta, archivos):
     """Papeleo con una versión preparada en el índice y otra distinta en el archivo: el commit se quedaría con una y la otra se perdería."""
     return [a for a in archivos if re.match(r"[^ ?!][^ ]", git(ruta, "status", "--porcelain", "--", a) or "")]
@@ -708,7 +753,10 @@ def a_medias(ruta, archivos):
 
 def guardar(ruta, archivos, mensaje):
     """Commit SOLO de esos archivos; lo demás, aunque esté preparado, se queda como estaba. True si hizo commit."""
-    vivos = [a for a in archivos if git(ruta, "status", "--porcelain", "--untracked-files=all", "--", a)]   # lo ignorado no sale
+    estados = {a: git(ruta, "status", "--porcelain", "--untracked-files=all", "--", a) for a in archivos}
+    ilegibles = [a for a, s in estados.items() if s is None]
+    if ilegibles: raise Alto(f"git no pudo leer {', '.join(ilegibles)} en {ruta} (¿está detrás de un enlace?)")
+    vivos = [a for a, s in estados.items() if s]                   # lo ignorado no sale
     if not vivos: return False
     nuevos = [a for a in vivos if git(ruta, "ls-files", "--error-unmatch", "--", a) is None]
 
@@ -728,11 +776,11 @@ def guardar(ruta, archivos, mensaje):
         p = en_git(ruta, "commit", "-q", "--only", "-m", mensaje, "--", *vivos, plazo=600)
         if p.returncode == 0 or "index.lock" not in p.stderr: break
         time.sleep(0.25)
-    if p.returncode != 0:
-        if nuevos: en_git(ruta, "reset", "-q", "--", *nuevos)
-        raise Alto(f"no pude hacer el commit en {ruta}: {que_dijo(p)}")
     # Un hook de commit de la persona puede hacer `git add -A`. Se mira y se deshace SOLO el commit propio: otra sesión pudo hacer el suyo enseguida.
     propio = next((l.split(" ")[0] for l in reversed(renglones(git(ruta, "log", "--format=%H %s", f"{antes}..HEAD" if antes else "HEAD"))) if l.split(" ", 1)[1] == mensaje), None)
+    if p.returncode != 0 and not propio:                           # si el commit sí quedó y lo que falló vino después, decir que no se guardó sería falso
+        if nuevos: en_git(ruta, "reset", "-q", "--", *nuevos)
+        raise Alto(f"no pude hacer el commit en {ruta}: {que_dijo(p)}")
     colados = set((git(ruta, "show", "--format=", "--name-only", "--no-renames", "-z", propio) or "").split("\0")) - {"", *vivos} if propio else set()
     if colados:
         if antes and git(ruta, "rev-parse", "HEAD") == propio:
@@ -846,11 +894,11 @@ def resumen(borrador):
 
 # ── correr y contar ───────────────────────────────────────────────────────
 def fila_suelta(ruta, estado, razon):
-    return {"repo": ruta, "rama": rama_de(ruta), "estado": estado, "razon": razon, "sha": git(ruta, "rev-parse", "HEAD") or "", "sucios": None, "otras": 0, "razon_otras": "", "atender": False, "ignorados": [], "stash": 0}
+    return {"repo": ruta, "rama": rama_de(ruta), "estado": estado, "razon": razon, "sha": git(ruta, "rev-parse", "HEAD") or "", "sucios": None, "otras": 0, "razon_otras": "", "atender": False, "ignorados": [], "duda": estado == "sin-comprobar", "stash": 0}
 
 
-def atender(copias, respaldar=False, subir=(), esperar=False):
-    """Un hilo por repositorio; el que falla lo dice y no estorba a los demás. `subir`: las copias que pueden ir a su rama."""
+def atender(copias, respaldar=False, subir=(), esperar=False, cerrado=None):
+    """Un hilo por repositorio; el que falla lo dice y no estorba a los demás. `subir`: las copias que pueden ir a su rama; `cerrado`: solo si siguen ahí."""
     grupos = {}
     for c in copias: grupos.setdefault(git(c, "rev-parse", "--path-format=absolute", "--git-common-dir") or c, []).append(c)
 
@@ -859,7 +907,7 @@ def atender(copias, respaldar=False, subir=(), esperar=False):
             dep = Deposito(rutas[0]); dep.preguntar()
             hijas = [Copia(r, dep) for r in rutas]
             if respaldar and dep.refs is not None:
-                for h in hijas: h.nombrada = not subir or h.ruta in subir
+                for h in hijas: h.nombrada, h.cerrado = not subir or h.ruta in subir, cerrado
                 mias = [h for h in hijas if h.ruta in subir]
                 if mias and not dep.compuerta:                     # sin compuerta la rama es lo más rápido; se respalda lo que quede
                     for h in mias: h.subir(esperar)
@@ -895,7 +943,7 @@ def pintar(filas, notas=()):
         extra = [f["razon"]] if f["razon"] else []
         if f["sucios"]: extra.append(f"{f['sucios']} archivo(s) sin commit")
         if f["stash"]: extra.append(f"{f['stash']} cambio(s) en stash, solo aquí")
-        if f["ignorados"]: extra.append(f"{', '.join(f['ignorados'])} está en .gitignore: vive solo en este disco")
+        if f["ignorados"]: extra.append(f"{', '.join(f['ignorados'])}: git no lo guarda, vive solo en este disco")
         if f["otras"]: extra.append(f"{f['otras']} rama(s) más viven solo aquí" + (f": {f['razon_otras']}" if f["razon_otras"] != f["razon"] else ""))
         print(f"  {corto(f['repo']):<{a}}  {f['rama'] or '(suelto)':<{b}}  {LETRERO[f['estado']]}{' (' + f['sha'][:7] + ')' if f['sha'] else ''}{' · ' + ' · '.join(extra) if extra else ''}")
     if quietas: print(f"  y {len(quietas)} más, en GitHub y sin cambios pendientes")
@@ -903,14 +951,14 @@ def pintar(filas, notas=()):
         print(f"  nota {n}: +{len(l)} línea(s)")
         for x in l[:3]: print(f"      {x[:160]}")
     sueltos = [f"{n} {que}" for n, que in ((sum(f["sucios"] or 0 for f in filas), "archivo(s) sin commit"), (sum(f["stash"] for f in filas), "cambio(s) en stash"),
-                                           (sum(len(f["ignorados"]) for f in filas), "archivo(s) de papeleo que git ignora")) if n]
+                                           (sum(len(f["ignorados"]) for f in filas), "archivo(s) de papeleo que git no guarda")) if n]
     print(f"\n{'Falta poner a salvo' if malas else 'Lo que tiene commit está a salvo' if sueltos else 'Todo a salvo'}: {len(filas) - len(malas)} de {len(filas)} comprobados contra el servidor."
           + (f" Solo en este disco: {', '.join(sueltos)}." if sueltos else ""))
 
 
 def terminar(args):
     """Primero se valida todo; después se escribe. Lo que no cumple sale con 2 y deja las cosas como estaban."""
-    proyecto = os.path.abspath(os.path.expanduser(args.proyecto))
+    proyecto = os.path.realpath(os.path.expanduser(args.proyecto))   # por un enlace, git no reconoce la ruta como suya y no guardaba nada
     if not os.path.isdir(proyecto): raise Alto(f"no existe {proyecto}")
     try:
         with (sys.stdin if args.borrador == "-" else open(os.path.expanduser(args.borrador), encoding="utf-8")) as f: borrador = f.read()
@@ -922,6 +970,9 @@ def terminar(args):
     borrador = con_linea_vault(borrador, args.nota)
     hoy, raiz = datetime.date.today().isoformat(), copia_de(proyecto)
     papeleo = [os.path.normpath(os.path.join(os.path.relpath(proyecto, raiz), p)) for p in PAPELEO] if raiz else []
+    if raiz and not rama_de(raiz): raise Alto(f"{raiz} no está en ninguna rama (HEAD suelto o un rebase a medias) y el cierre quedaría colgando: git switch <rama>, o git switch -c <nueva>, y repite")
+    faltan = [p for p in papeleo if not os.path.lexists(os.path.join(raiz, p)) and git(raiz, "cat-file", "-e", f"HEAD:{p}") is not None]
+    if faltan: raise Alto(f"{', '.join(faltan)}: está en el último commit y ya no en el disco. Recupéralo (git checkout -- <archivo>) o, si lo borraste a propósito, haz tú ese commit antes de cerrar")
     dudas = [*(a_medias(raiz, papeleo) if raiz else []), *(a_medias(vault, args.nota) if args.nota else [])]
     if dudas: raise Alto(f"{', '.join(dudas)}: hay una versión preparada (git add) y otra distinta en el archivo; prepara o descarta una antes de cerrar")
     comun = (git(raiz, "rev-parse", "--path-format=absolute", "--git-common-dir") if raiz else None) or os.path.join(ESTADO_LOCAL, "sin-git")
@@ -934,16 +985,16 @@ def terminar(args):
             try: guardar(raiz, papeleo, f"Cierre {hoy}: {resumen(borrador)}".rstrip(": "))
             except Alto as e: deshacer(); raise Alto(f"{e}\nCONTINUAR.md quedó como estaba" + ("; las notas del vault sí se guardaron" if notas else ""))
     filas = atender(copias, respaldar=True, subir=pedidas, esperar=args.esperar)
-    hay = [p for p in papeleo if os.path.exists(os.path.join(raiz, p))] if raiz else []
-    sin_git = renglones(git(raiz, "check-ignore", "--", *hay)) if hay else []
-    for f in filas:                                                # lo que se acaba de escribir no viaja: decir «a salvo» sería falso
-        if sin_git and f["repo"] == raiz: f.update(atender=True, ignorados=sin_git)
+    fuera = sin_git(raiz, papeleo) if raiz else []
+    for f in filas:                                                # si el estado o la bitácora recién escritos no viajan, decir «a salvo» sería falso
+        if fuera and f["repo"] == raiz: f.update(atender=f["atender"] or bool({papeleo[0], papeleo[3]} & set(fuera)), ignorados=fuera)
     if not raiz: filas.insert(0, fila_suelta(proyecto, "solo-aqui", "no es un repositorio git"))
     return filas, notas
 
 
 def avisar(titulo, texto, urgente=True):
-    if shutil.which("notify-send"): correr(["notify-send", "-a", "Kit Chema", "-u", "critical" if urgente else "normal", titulo, texto], plazo=10)
+    """True si de verdad salió."""
+    return bool(shutil.which("notify-send")) and correr(["notify-send", "-a", "Kit Chema", "-u", "critical" if urgente else "normal", titulo, texto], plazo=10).returncode == 0
 
 
 def salir(args):
@@ -951,20 +1002,33 @@ def salir(args):
     filas = atender(elegir_copias(args)[0], respaldar=True)
     malas = [f for f in filas if f["atender"]]
     if malas: avisar(f"{len(malas)} repositorio(s) piden atención", "\n".join(f"{os.path.basename(f['repo'])}: {f['razon'] or f['razon_otras']}" for f in malas[:4]))
+    # Sin red o con la sesión de GitHub vencida no se respalda nada, en ninguna salida: callarlo es creerse a salvo. Cada repo se dice una vez al día,
+    # porque lo que se repite deja de leerse, y se da por dicho solo si el aviso salió.
+    porque = {f["repo"]: f["razon_otras"] if f["razon_otras"].startswith(DUDA) else f["razon"] for f in filas if f["duda"] and not f["atender"]}
+    ruta, hoy = os.path.join(ESTADO_LOCAL, "avisos-hoy.json"), datetime.date.today().isoformat()
+    try:
+        with open(ruta, encoding="utf-8") as h: dichos = json.load(h)[hoy]
+    except (OSError, ValueError, KeyError, TypeError): dichos = []
+    nuevas = [r for r in porque if r not in dichos]
+    if nuevas and avisar(f"No pude respaldar {len(nuevas)} repositorio(s)", ", ".join(map(os.path.basename, nuevas[:6])) + f"\n{porque[nuevas[0]]}\nSi no es la red: gh auth status"):
+        os.makedirs(ESTADO_LOCAL, exist_ok=True)
+        with open(ruta, "w", encoding="utf-8") as h: json.dump({hoy: [*dichos, *nuevas]}, h)
     return filas
 
 
-def revisar_y_subir(ruta):
-    """Lo que `terminar` deja en segundo plano: revisión, push si pasa, y un aviso con el resultado."""
-    f = atender([ruta], respaldar=True, subir={ruta}, esperar=True)[0]
+def revisar_y_subir(ruta, rama, sha):
+    """Lo que `terminar` deja en segundo plano: revisión de ESE commit, push si pasa, y un aviso con el resultado."""
+    f = atender([ruta], respaldar=True, subir={ruta}, esperar=True, cerrado=(rama, sha))[0]
     print(json.dumps({"ts": datetime.datetime.now().isoformat(timespec="seconds"), **f}, ensure_ascii=False), flush=True)
     avisar(f"{os.path.basename(ruta)}: {LETRERO[f['estado']]}", f["razon"] or f"rama {f['rama']}, revisada y subida", urgente=f["estado"] != "github")
     return codigo([f])
 
 
 def main():
-    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda n, _: sys.exit(128 + n))   # salir normal: así se borran los temporales, que traen código
-    if sys.argv[1:2] == ["revisar-y-subir"] and len(sys.argv) == 3: return revisar_y_subir(sys.argv[2])
+    def parar(n, _): PARAR.set(); sys.exit(128 + n)                # salir normal: así se borran los temporales, que traen código
+    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, parar)
+    if sys.argv[1:2] == ["salir"]: signal.signal(signal.SIGHUP, signal.SIG_IGN)   # se cierra la terminal: es justo cuando tiene que terminar
+    if sys.argv[1:2] == ["revisar-y-subir"] and len(sys.argv) == 5: return revisar_y_subir(*sys.argv[2:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("orden", choices=["estado", "respaldar", "terminar", "salir"])
     ap.add_argument("proyecto", nargs="?")

@@ -843,3 +843,8 @@ v1.38.0 más `/ambicioso` como borrador en `main` (PR 135, council de tres famil
 
 «Última decisión relevante»:
 - 2026-12-25  `/ambicioso` entra como borrador, solo a mano  → DECISIONES.md
+
+## 2026-12-29 — rotado desde CONTINUAR.md
+
+«Última decisión relevante»:
+Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`

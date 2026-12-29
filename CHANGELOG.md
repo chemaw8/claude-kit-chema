@@ -13,6 +13,10 @@
   - Corregido con el primer uso real, el mismo día: el aviso de respaldos a la vista recomendaba borrarlos (el permiso es por máquina, y en la segunda mandaba quitar lo que la
     persona aceptó en la primera), el mensaje del commit perdía los guiones bajos, una nota que ya se había guardado hoy salía con «+0 líneas»
     y, desde una copia de trabajo, el encabezado de CONTINUAR llevaba el nombre de la carpeta y no el del proyecto.
+  - **Otra ronda de ataque, a la versión ya instalada y con dos familias a la vez: 24 fallas, 22 corregidas** y dos anotadas como límite. Las que más importan: la revisión en segundo
+    plano subía lo que encontrara y no lo que se cerró; una llave pegada a un byte que no es UTF-8 (texto de Windows) pasaba sin verse, también en el gancho `anti-secretos`; la
+    rotación de CONTINUAR perdía los comentarios de los bloques de código y afirmaba «cero pérdida»; un papeleo borrado por accidente se guardaba como borrado; y sin red o con
+    la sesión de GitHub vencida, `salir` dejaba de respaldar sin decirlo.
   - Las notas del vault se guardan con `--nota`; si la línea `Estado al …` arrastra estados viejos, el cierre lo dice. `kit-chema.tras-notas` corre después (sellar fechas).
 - **Sello: comprobación ligera cuando solo cambia papeleo** (`kit-chema.pruebas-papeleo`, opcional). De 2,210 revisiones, 226 solo movían CONTINUAR, DECISIONES, la ficha de la raíz o la
   bitácora y corrían la suite entera. Sin la llave no cambia nada, porque hay suites que sí revisan el papeleo. El ledger anota `pruebas_alcance` y `pruebas_ms`.
@@ -33,6 +37,11 @@
   | Cinco rondas de ataque, alternando dos familias de modelo | 83, 99, 124, 129 y 139 | 10, 26, 7, 8 y 6 fallas: publicaba trabajo privado, borraba un `.env`, decía «a salvo» sin estarlo |
   | Otra, solo contra lo agregado después de la quinta | 144 | 7 fallas; la peor: un `git pull` normal bastaba para publicar a un colaborador lo que otra sesión dejó a medias |
   | Y otra contra ese arreglo | 147 | 2, ya ninguna que publicara o perdiera trabajo |
+  | Otra completa, a la versión instalada, con las dos familias a la vez | 150 | 24 distintas: varias publicaban lo que no debían o perdían papeleo. Solo 2 las vieron las dos familias |
+  | Y otra contra esos arreglos, también con dos | 163 | 10, ninguna que publicara o perdiera trabajo: casi todas del aviso nuevo de `salir`, que callaba o alarmaba de más |
+
+  La tercera ronda se contó mal: su informe se leyó ocho minutos antes de que quien atacaba terminara de escribirlo, y el resto se perdió. Por eso se hizo la última. De ahí salen dos
+  frases de la regla: el informe se lee cuando terminó, y conviene que ataquen dos familias a la vez.
 
   La investigación previa ponía primero la aceptación escrita por otro; aquí rindió más el ataque, y es lo único que entra. Es un solo programa: no prueba que rinda
   igual en otro código. Se retira si en sus tres primeros usos no encuentra nada que las pruebas no hubieran visto.
