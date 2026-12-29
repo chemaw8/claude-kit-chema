@@ -65,7 +65,9 @@ deciden si el resto sirve.
 Antes de dar por terminado, con el archivo abierto delante:
 
 - ¿Los títulos, leídos solos y en orden, cuentan la historia completa?
-- ¿Cada cifra está verificada y con su fuente visible?
+- ¿Sacaste del archivo final (no de memoria) la lista «cifra · periodo · lámina ·
+  fuente»? Cada cifra coincide con su fuente, visible en la lámina; la misma métrica
+  y periodo coincide en todas; cada tendencia escrita coincide con su gráfica.
 - ¿Cada lámina defiende una sola idea?
 - ¿El contraste y la tipografía se leen bien, también proyectados o en pantalla
   pequeña?
@@ -87,13 +89,8 @@ Antes de dar por terminado, con el archivo abierto delante:
 
 ## Errores típicos
 
-- Empezar por el diseño. Elegir plantilla y colores antes de saber qué se quiere
-  decir y a quién: se pierde el tiempo maquillando una historia que aún no
-  existe.
 - Láminas-párrafo. Volcar bloques de texto que nadie lee en una reunión. Si una
   lámina es un documento, no es una lámina.
-- Datos sin fuente. Poner números sueltos que no puedes respaldar si alguien
-  pregunta de dónde salieron.
 - "Algo bonito" sin audiencia definida. Aceptar el encargo de un deck sin saber
   para quién es ni qué debe lograr: es imposible hacerlo bien porque no hay
   criterio de qué es "bien".
