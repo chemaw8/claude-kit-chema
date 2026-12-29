@@ -761,6 +761,14 @@ class Notas(Base):
         rc, t = self.correr("terminar", self.p, "--borrador", "-", "--repo", self.p, "--nota", "proyectos/ñ.md", tabla=True, entrada=BORRADOR.format("n").split("\nVault:")[0])
         self.assertEqual(rc, 0, t); self.assertIn("nota proyectos/ñ.md: +2", t); self.assertIn(f"{HOY}: lo aprendido.", t); self.assertNotIn("Texto.", t); self.assertIn("Todo a salvo: 2 de 2", t)
 
+    def test_enseña_lo_anotado_hoy_aunque_otro_ya_lo_haya_guardado(self):
+        """Hay vaults que se guardan solos al terminar cada sesión: decir «+0 líneas» esconde qué se anotó."""
+        f = dict(GIT_COMMITTER_DATE="2021-01-01T12:00:00Z", GIT_AUTHOR_DATE="2021-01-01T12:00:00Z"); self.env.update(f); self.commit(self.v, "vieja.md", "# Vieja\n\nTexto.\n")
+        for k in f: del self.env[k]
+        self.commit(self.v, "vieja.md", f"# Vieja\n\nTexto.\n\n{HOY}: lo de hoy.\n", "auto: sync"); self.git(self.v, "push", "-q")
+        rc, t = self.correr("terminar", self.p, "--borrador", "-", "--repo", self.p, "--nota", "vieja.md", tabla=True, entrada=BORRADOR.format("n").split("\nVault:")[0])
+        self.assertEqual(rc, 0, t); self.assertIn("nota vieja.md: +1", t); self.assertIn(f"{HOY}: lo de hoy.", t)
+
     def test_un_borrador_que_no_pasa_no_deja_a_medias_la_nota_ni_el_estado(self):
         self.escribir(self.v, "proyectos/ñ.md", f"**Estado al {HOY}: v2.**\n"); h = self.git(self.v, "rev-parse", "HEAD"), self.git(self.p, "rev-parse", "HEAD")
         cerrar = lambda t: self.correr("terminar", self.p, "--borrador", "-", "--repo", self.p, "--nota", "proyectos/ñ.md", entrada=t)[0]

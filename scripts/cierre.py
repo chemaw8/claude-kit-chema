@@ -778,12 +778,15 @@ def guardar_notas(vault, notas, mensaje):
     if not notas: return []
     with candado(git(vault, "rev-parse", "--path-format=absolute", "--git-common-dir") or vault, "papeleo"):
         antes = git(vault, "rev-parse", "-q", "--verify", "HEAD")
+        # La que ya tenía commit (hay vaults que se guardan solos) se enseña desde que empezó el día: «+0 líneas» no dice qué se anotó.
+        ayer = git(vault, "log", "-1", "--format=%H", f"--before={datetime.date.today().isoformat()} 00:00:00") or antes
+        desde = {n: antes if git(vault, "status", "--porcelain", "--", n) else ayer for n in notas}
         tras = git(vault, "config", "--get", "kit-chema.tras-notas")
         if guardar(vault, notas, mensaje) and tras:
             p = correr(["bash", "-c", tras], cwd=vault, plazo=120)
             if p.returncode != 0: print(f"aviso: kit-chema.tras-notas falló ({que_dijo(p)})", file=sys.stderr)
     def nuevas(n):
-        s = git(vault, "diff", "--unified=0", "--no-color", "--no-ext-diff", antes, "--", n) if antes else ""
+        s = git(vault, "diff", "--unified=0", "--no-color", "--no-ext-diff", desde[n], "--", n) if desde[n] else ""
         return [l[1:].strip() for l in renglones(s) if l.startswith("+") and not l.startswith("+++ ") and l[1:].strip() and "actualizado:" not in l]
     return [(n, nuevas(n)) for n in notas]
 
