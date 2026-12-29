@@ -38,6 +38,7 @@
   | Otra, solo contra lo agregado después de la quinta | 144 | 7 fallas; la peor: un `git pull` normal bastaba para publicar a un colaborador lo que otra sesión dejó a medias |
   | Y otra contra ese arreglo | 147 | 2, ya ninguna que publicara o perdiera trabajo |
   | Otra completa, a la versión instalada, con las dos familias a la vez | 150 | 24 distintas: varias publicaban lo que no debían o perdían papeleo. Solo 2 las vieron las dos familias |
+  | Y otra contra esos arreglos, también con dos | 163 | 10, ninguna que publicara o perdiera trabajo: casi todas del aviso nuevo de `salir`, que callaba o alarmaba de más |
 
   La tercera ronda se contó mal: su informe se leyó ocho minutos antes de que quien atacaba terminara de escribirlo, y el resto se perdió. Por eso se hizo la última. De ahí salen dos
   frases de la regla: el informe se lee cuando terminó, y conviene que ataquen dos familias a la vez.

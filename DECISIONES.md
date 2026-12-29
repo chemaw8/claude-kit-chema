@@ -431,7 +431,7 @@ archivos sin commit; integrar con rebase lo que subió otra máquina (se constru
 **Costo aceptado:** 980 líneas densas y dos archivos de pruebas. **Se revisa** si en tres meses `cierre.py` pide más de tres arreglos o nadie fuera del dueño lo autoriza.
 
 ## 2026-12-28 — Atacar antes de la primera corrida real entra como borrador
-**Qué:** paso de kit-codigo para lo que no se puede deshacer, o corre solo y escribe fuera de su carpeta. **Por qué:** en el piloto (`scripts/cierre.py`) ocho rondas encontraron al menos 90
+**Qué:** paso de kit-codigo para lo que no se puede deshacer, o corre solo y escribe fuera de su carpeta. **Por qué:** en el piloto (`scripts/cierre.py`) nueve rondas encontraron al menos 100
 fallas con todas las pruebas en verde (la tercera se leyó incompleta). **Council** (Anthropic y Moonshot, por separado; Google no terminó en 30 min): «aprobada con cambios» como borrador; se aplicaron los dos,
 acotar cuándo aplica y poner tope a las rondas. **Descartado:** la aceptación escrita por otro agente antes de ver el código (2 defectos en 48 pruebas) y sembrar errores (5 huecos
 en 80 siembras): encontraron menos. **Retiro:** si en sus tres primeros usos no encuentra nada que las pruebas no vieran.

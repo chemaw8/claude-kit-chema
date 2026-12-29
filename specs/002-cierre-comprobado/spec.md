@@ -26,7 +26,7 @@ cierre.py terminar PROYECTO --borrador F [--nota N]... [--sesion F] [--repo R]..
 - Los datos del repositorio remoto se preguntan con `gh api repos/<dueño>/<repo>` (usa `private`, `permissions.push`),
   `gh api repos/<dueño>/<repo>/collaborators` (lista con `login`) y `gh api user` (`login`).
 - `--json` imprime una lista de objetos: `repo` (ruta), `rama`, `estado`, `razon`, `sha`, `sucios` (cuántos archivos sin commit),
-  `otras` (otras ramas locales con commits que no están ni en una rama del servidor ni respaldados), `stash` (cambios guardados ahí), `ignorados` (papeleo que git ignora: vive solo en este disco) y `atender` (algo
+  `otras` (otras ramas locales con commits que no están ni en una rama del servidor ni respaldados), `stash` (cambios guardados ahí), `ignorados` (papeleo que git no guarda: vive solo en este disco), `duda` (se iba a respaldar y no se supo si se podía) y `atender` (algo
   que se podía poner a salvo no lo está, o un respaldo quedó a la vista).
 - `estado` vale: `github` (el commit está en una rama del servidor) · `respaldo` (solo en el espacio de respaldo) ·
   `revision` (respaldado y con la revisión corriendo) · `solo-aqui` (en ninguno; `razon` dice por qué) · `sin-comprobar`.
@@ -69,7 +69,7 @@ cierre.py terminar PROYECTO --borrador F [--nota N]... [--sesion F] [--repo R]..
 - **RF-13** Un repo que falla no impide atender a los demás.
 
 - **RF-14** `cierre.py salir --sesion F` es para el arnés, al terminar una sesión: hace lo de `respaldar`, nunca sube a una rama, y avisa en el escritorio si algo que
-  se podía respaldar no se respaldó. Si no pudo comprobar (sin red, sesión de GitHub vencida), avisa una vez al día. Cerrar la terminal no lo detiene.
+  se podía respaldar no se respaldó. Si no pudo comprobar (sin red, sesión de GitHub vencida), avisa una vez al día por repositorio. Cerrar la terminal no lo detiene.
 
 ## Casos límite
 Rutas con espacios y acentos · repo sin commits, sin remoto o con remoto que no es GitHub · rama borrada en el servidor · dos cierres a la vez ·
@@ -86,7 +86,7 @@ La primera versión pasaba 83 pruebas y un ataque encontró diez fallas; la segu
 cuarta, 129 y ocho; la quinta, 139 y seis: una decía «a salvo» con la bitácora ignorada por git y otra publicaba, con un alias de ssh poco común y un permiso ya dado.
 Están corregidas y son pruebas (`Ataques` y de `SegundaRonda` a `OctavaRonda`), salvo lo que está en «Límites conocidos». La tercera se leyó antes de que terminara de
 escribirse, así que sus siete son las que se alcanzaron a ver; para reponerla, dos familias de modelo atacaron a la vez la versión ya instalada, con 150 pruebas en verde, y
-encontraron 24 distintas. Entre la quinta y la sexta se quiso
+encontraron 24 distintas. La novena, contra esos arreglos, halló diez y ninguna publicaba ni perdía trabajo. Entre la quinta y la sexta se quiso
 adivinar en qué repositorios había trabajado la sesión, para subirlos también: 144 pruebas en verde, y un `git pull` normal bastaba para publicar a un colaborador lo que otra
 sesión había dejado a medias. Se quitó: a su rama va lo que se nombra. La integración automática con rebase existió un día: cuatro ataques prosperaron por ahí y se quitó, porque al cerrar hay un agente
 que puede hacerlo con cuidado.

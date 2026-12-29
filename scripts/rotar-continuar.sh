@@ -164,7 +164,7 @@ cmd_reconciliar() {
   local cab commit_esc limpio commit_real
   cab="$(head -1 "$f")"
   commit_esc="$(printf '%s' "$cab" | grep -oE 'commit [0-9a-f]+' | awk '{print $2}')"
-  limpio="$(printf '%s' "$cab" | grep -oE 'cierre limpio: [^[:space:]]+' | sed 's/.*: //')"   # entero: «no-se-pudo-saber» no es «no»
+  limpio="$(printf '%s' "$cab" | grep -oE 'cierre limpio: (sí|si|no)([^[:alnum:]-]|$)' | grep -oE '(sí|si|no)')"   # «no-se-pudo-saber» no es «no»; «no, faltó subir» sí
 
   case "$limpio" in
     no) err "el último cierre NO fue limpio — reconstruye del git diff antes de creerle al estado"; return 1 ;;
@@ -452,6 +452,7 @@ cmd_rotar() {
 import sys, os, shutil
 from collections import Counter
 
+sys.stdout.reconfigure(errors="backslashreplace"); sys.stderr.reconfigure(errors="backslashreplace")
 viejo, nuevo, bit, hoy, dry = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] == "1"
 
 def abrir(p, modo="r"):      # un byte que no es UTF-8 se conserva tal cual
@@ -553,7 +554,7 @@ if bit_prev is None:
 # Un «# …» o un «<!--» sin cerrar, sueltos en la bitácora, serían un título o esconderían todo lo que sigue: con sangría son texto.
 def legible(l):
     s = l.lstrip()
-    return "    " + s if s.startswith("# ") or ("<!--" in s and "-->" not in s) else l
+    return "    " + s if s.startswith("# ") or s.rfind("<!--") > s.rfind("-->") else l
 
 with abrir(bit, "a") as fh:
     fh.write(f"\n## {hoy} — rotado desde CONTINUAR.md\n\n")
@@ -688,6 +689,12 @@ EOF
   # se toca: si esto fallara, el chequeo sería inusable en medio proyecto de datos.
   printf '# CONTINUAR — x  ·  cierre 2026-08-26\n\n## Dónde vamos\na\n\n## Siguiente paso\n- [ ] x\n\n## Cómo retomar\n- Verificar arranque: `python scripts/run.py` imprime 110,234,723 y termina en OK\n\n## Bloqueadores / esperas\n- Ninguno\n' > "$p/CONTINUAR.md"
   if ! cmd_contrato "$p" >/dev/null 2>&1; then err "autotest: una cifra esperada no es un gate caduco"; f=1; fi
+  # «cierre limpio»: solo un «no» de verdad es alarma.
+  local palabra esperado
+  for palabra in 'no|1' 'no, faltó subir|1' 'no-se-pudo-saber|0' 'sí|0'; do
+    esperado="${palabra##*|}"; printf '# CONTINUAR — x  ·  cierre %s  ·  cierre limpio: %s\n' "$HOY" "${palabra%|*}" > "$t/limpio.md"
+    mkdir -p "$t/limpio"; mv "$t/limpio.md" "$t/limpio/CONTINUAR.md"; cmd_reconciliar "$t/limpio" >/dev/null 2>&1; [ $? -eq "$esperado" ] || { err "autotest: «cierre limpio: ${palabra%|*}» debió dar $esperado"; f=1; }
+  done
   # El nombre del encabezado: en una copia de trabajo es el del repo; en una subcarpeta, el de la subcarpeta.
   if command -v git >/dev/null 2>&1; then
     local real="$t/proyecto-real" copia="$t/copia-de-trabajo" quien
