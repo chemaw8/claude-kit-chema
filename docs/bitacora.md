@@ -817,3 +817,29 @@ v1.38.0 con 13 skills; kit-calculo y kit-estudio estándar (PR #124–#130), ins
 
 «Última decisión relevante»:
 - 2026-12-01  kit-calculo y kit-estudio pasan a estándar (decisión del dueño)  → DECISIONES.md
+
+## 2026-12-28 — rotado desde CONTINUAR.md
+
+«encabezado»:
+> Estado vivo de sesión. Los hechos estables (repo, remoto, stack) viven en
+> CLAUDE.md, no aquí.
+
+«Dónde vamos»:
+v1.38.0 más `/ambicioso` como borrador en `main` (PR 135, council de tres familias), instalado en laptop y escritorio.
+
+«Siguiente paso»:
+- [ ] **Decidir `/ambicioso` con uso real:** usarlo en tres problemas abiertos o estancados y anotar en `DECISIONES.md` si ganó al pedido normal; terminado =
+      se queda o se retira (se retira si no gana en ninguno).
+- [ ] **Hook anti-secretos (PR con council):** fuera de un repo, si la orden trae «git», «commit» e «init» en cualquier parte, hace `grep -r` de toda la
+      carpeta y desde `~` se pasa del plazo. Exigir que `init` sea de verdad un subcomando de git. Volvió a bloquear trabajo legítimo el 2026-12-23 y el 25.
+
+«Cómo retomar»:
+- Abrir:    `commands/ambicioso.md` y la cola de `DECISIONES.md`
+- Correr:   `bash verificar.sh`
+- Verificar arranque: `bash verificar.sh` → código 0 sin líneas `FALLA` (incluye `skills/kit-estudio/scripts/test_verificar_pasos.py` vía `uv --with sympy`)
+
+«Bloqueadores / esperas»:
+- El dueño: PR en borrador 133 (`/cierre` dice qué quedó sin subir), 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar.
+
+«Última decisión relevante»:
+- 2026-12-25  `/ambicioso` entra como borrador, solo a mano  → DECISIONES.md

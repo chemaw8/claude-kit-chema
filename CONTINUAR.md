@@ -1,32 +1,33 @@
-# CONTINUAR — claude-kit-chema  ·  cierre 2026-12-25  ·  commit 6238072 (rama cierre/2026-12-25)  ·  cierre limpio: sí
-> Estado vivo de sesión. Los hechos estables (repo, remoto, stack) viven en
-> CLAUDE.md, no aquí.
-
+# CONTINUAR — claude-kit-chema  ·  cierre 2026-12-28  ·  commit 3655fac (rama cierre/2026-12-28)  ·  cierre limpio: sí
 ## Dónde vamos
-v1.38.0 más `/ambicioso` como borrador en `main` (PR 135, council de tres familias), instalado en laptop y escritorio.
+v1.38.0 más `/cierre` con programa (#138) y «atacar antes de la primera corrida real» en prueba (#139), en `main` e instalados en laptop y escritorio.
 
 ## Siguiente paso
-- [ ] **Decidir `/ambicioso` con uso real:** usarlo en tres problemas abiertos o estancados y anotar en `DECISIONES.md` si ganó al pedido normal; terminado =
-      se queda o se retira (se retira si no gana en ninguno).
-- [ ] **Hook anti-secretos (PR con council):** fuera de un repo, si la orden trae «git», «commit» e «init» en cualquier parte, hace `grep -r` de toda la
-      carpeta y desde `~` se pasa del plazo. Exigir que `init` sea de verdad un subcomando de git. Volvió a bloquear trabajo legítimo el 2026-12-23 y el 25.
+- [ ] **Usar la regla de atacar en dos proyectos más** que publiquen, borren o corran solos, y anotar en `DECISIONES.md` si encontró algo que las pruebas no vieran; terminado =
+      se queda o se retira (se retira si no encuentra nada en ninguno).
+- [ ] **Decidir `/ambicioso` con uso real:** va uno de tres (2026-12-28); terminado = se queda o se retira (se retira si no gana en ninguno).
+- [ ] **2027-03-28 — revisar `cierre.py`:** contar en el CHANGELOG los arreglos que pidió y quién más encendió `kit-chema.subir`; terminado = se queda, o se recorta si pasó de
+      tres arreglos.
 - [ ] Afinar kit-estudio con uso real: tras cada guía o sesión Tutor, anotar en `skills/kit-estudio/referencias/tutor.md` qué ayudó; terminado = un PR con al menos un ajuste salido de una sesión real.
 
 ## Cómo retomar
-- Abrir:    `commands/ambicioso.md` y la cola de `DECISIONES.md`
-- Correr:   `bash verificar.sh`
-- Verificar arranque: `bash verificar.sh` → código 0 sin líneas `FALLA` (incluye `skills/kit-estudio/scripts/test_verificar_pasos.py` vía `uv --with sympy`)
+- Abrir:    `specs/002-cierre-comprobado/spec.md` y la cola de `DECISIONES.md`
+- Correr:   `python3 ~/.claude/scripts/cierre.py estado` → qué está en GitHub y qué no
+- Verificar arranque: `bash verificar.sh` → código 0 sin líneas `FALLA` (unos 4 min; incluye `skills/kit-estudio/scripts/test_verificar_pasos.py` vía `uv --with sympy`)
 
 ## Bloqueadores / esperas
-- El dueño: PR en borrador 133 (`/cierre` dice qué quedó sin subir), 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar.
+- El dueño: PR en borrador 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar (desde 2026-12-25).
 
 ## Última decisión relevante
-- 2026-12-25  `/ambicioso` entra como borrador, solo a mano  → DECISIONES.md
+- 2026-12-28  `/cierre` comprueba siempre y sube solo con permiso; atacar antes entra en prueba  → DECISIONES.md
 
 Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`
 
 ---
 ## Detalle vivo
+- `cierre.py`: un repositorio compartido pide `git config kit-chema.respaldo true` **en cada máquina**; la configuración local de git no viaja con el clon.
+- `cierre.py` no ve claves dentro de lo comprimido, y no sube archivos sin commit, stash ni etiquetas. La lista completa está en «Límites conocidos» de la spec.
+- El backstop da por cerrada una sesión si vio la orden `cierre.py terminar`, aunque haya salido con código 2 (aviso del sello de #138).
 - Medir skills y comandos desde pi exige pi-anthropic-auth 3.9.0: con la 3.0.1 los modelos Claude corrían en esfuerzo bajo (pi-harness, 2026-12-25).
 - Disparo real 2026-12-01: 154/165 sin regresiones (estado en evals-entregables). Línea base de entregables 10/14.
 - `test_economia.py` (LibreOffice) falló intermitente 3 veces el 2026-11-26; ahora perfil propio y diagnóstico. Si vuelve, guardar su salida.
