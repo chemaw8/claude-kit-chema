@@ -16,8 +16,16 @@ completa o la mínima (ficha + CONTINUAR); nunca lo decidas en silencio. La
 estructura completa y la capa `specs/NNN-nombre/` por feature están en
 `estandar-proyectos.md` de la skill kit-codigo, con sus plantillas al lado.
 
-Si ya existe `CLAUDE.md` en la raíz del proyecto, no lo pises: dilo y ofrece
-revisarlo en vez de regenerarlo.
+**Dónde va la ficha.** Si hay `AGENTS.md` y `CLAUDE.md`, Claude Code lee solo
+`CLAUDE.md`; pi y Codex leen solo `AGENTS.md`. Para que la lean todos:
+
+- Sin `AGENTS.md`: la ficha es `CLAUDE.md`.
+- Con `AGENTS.md`: la ficha va dentro de él, debajo de lo que ya traía y sin borrar
+  nada (lo que Next.js o Expo ponen entre marcas se regenera: escribe fuera de las
+  marcas). `CLAUDE.md` queda con una sola línea, `@AGENTS.md`.
+
+Si ya hay ficha, no la pises: ofrece revisarla. Si está en `CLAUDE.md` y también hay
+`AGENTS.md`, propón moverla y enseña el cambio de los dos archivos antes de hacerlo.
 
 ## 1. Lee lo que ya existe
 
@@ -49,7 +57,7 @@ escribirlo: un comando inventado en la ficha es peor que ninguno.
 
 ## 3. Redacta la ficha propuesta
 
-`CLAUDE.md` en la raíz, **tope 40 líneas**, con esta estructura:
+**Tope 40 líneas** (sin contar lo que `AGENTS.md` ya traía), con esta estructura:
 
 ```markdown
 # <proyecto>
@@ -79,20 +87,20 @@ En una app con interfaz o servicio, la línea «Probar de verdad» (la genera /c
 multisesión, recuerda aquí la capa specs/NNN del estándar de kit-codigo>
 ```
 
-Tres reglas de contenido:
+Cinco reglas de contenido:
 
-- **Cero estado.** "Vamos en la fase 2" no es ficha, es `CONTINUAR.md`. La ficha
-  es lo que sigue siendo cierto dentro de seis meses.
-- **Gates por condición.** Junto al comando verificado, escribe qué decide el éxito
-  (suite prevista completa, código de salida 0 y sin fallos ni errores), nunca un
-  total fijo de pruebas. Los conteos solo son evidencia fechada en `CONTINUAR.md`
-  o la bitácora, no un criterio ni un hecho estable de la ficha.
+- **Solo lo que no se deduce del código.** Ni resumen del repo ni lista de carpetas:
+  cuestan en cada sesión y, medidos, no mejoraron el resultado.
+- **Órdenes directas, no condicionales.** «Corre `npm test` antes de subir», no «si
+  modificas algo, considera correr las pruebas»: la condicional se cumple menos.
+- **Cero estado.** "Vamos en la fase 2" va en `CONTINUAR.md` y la historia en
+  `docs/bitacora.md`. La ficha es lo que sigue siendo cierto dentro de seis meses.
+- **Gates por condición.** Junto al comando, qué decide el éxito (suite completa,
+  código de salida 0, sin fallos), nunca un total de pruebas: los conteos son
+  evidencia fechada y van en `CONTINUAR.md`.
 - **La confidencialidad se verifica contra git**, nunca contra la memoria. Corre
   `git remote -v` y `git status --ignored`: una ficha que hereda un "sin remoto"
   viejo es justo el error que este diseño existe para evitar.
-
-Si algo no cabe en 40 líneas, es porque es estado (→ `CONTINUAR.md`) o historia
-(→ `docs/bitacora.md`).
 
 ## 4. Propón los permisos, no los apliques
 
@@ -110,25 +118,20 @@ Presenta en un solo bloque: la ficha propuesta, los permisos propuestos, y —si
 `CONTINUAR.md` pasa de 60 líneas— la rotación propuesta a `docs/bitacora.md`. Nada
 se escribe sin aprobación.
 
-*Por qué 60 y no 40:* 60 dispara la rotación única de migración, para no rotar
-CONTINUARs que ya están sanos. 40 es el tope blando de régimen que `/cierre`
-sostiene después.
-
 ## 6. Escribe, deja el estado en contrato y commitea
 
 Tras la aprobación:
 
-1. Escribe `CLAUDE.md` y `.claude/settings.json`.
+1. Escribe la ficha donde toca y `.claude/settings.json`.
 2. Deja `CONTINUAR.md` en formato de reanudación. Genera el encabezado del
    borrador con `bash "$ROTAR" anclar <proyecto>`. Si **ya existía** un
    `CONTINUAR.md`, **siempre** aplícalo con `bash "$ROTAR" rotar <proyecto>
    <borrador>`; nunca lo reescribas directo, sin importar su tamaño: el helper
-   archiva lo desplazado y verifica cero pérdida, y si nada se desplaza no-opea
-   limpio. (El umbral de 60 líneas del paso 5 decide cuánto resumir, no si se usa
-   el helper.)
-3. Comprueba con `bash "$ROTAR" contrato <proyecto>`.
-4. Revisa que `.gitignore` no excluya `CLAUDE.md`: algunos frameworks lo generan
-   y lo ignoran, y entonces la ficha no se versiona ni viaja.
+   archiva lo desplazado y verifica cero pérdida.
+3. Comprueba con `bash "$ROTAR" contrato <proyecto>` y `bash "$ROTAR" reconciliar
+   <proyecto>`: el segundo no debe dar avisos «ficha:».
+4. Revisa que `.gitignore` no excluya `CLAUDE.md` ni `AGENTS.md`: algunos frameworks
+   los generan y los ignoran, y entonces la ficha no se versiona ni viaja.
 5. Commitea. Si el proyecto no tiene remoto y debería tenerlo, dilo.
 
 ## 7. Reporta

@@ -10,7 +10,7 @@ MoureDev, 2026-08; se descartaron EARS obligatorio y spec-as-source).
 
 ```
 proyecto/
-├── CLAUDE.md              ficha ≤40 líneas (la genera /proyecto-init)
+├── CLAUDE.md              ficha ≤40 líneas (/proyecto-init); si hay AGENTS.md, va ahí y aquí solo «@AGENTS.md»
 ├── CONTINUAR.md           estado de reanudación; pasa `contrato` del helper
 ├── DECISIONES.md          decisiones fechadas con alternativas descartadas
 ├── README.md              qué es y cómo correr
@@ -20,6 +20,8 @@ proyecto/
 ├── docs/verificacion/     app con interfaz o servicio: cómo probarla de verdad (/crear-verificacion)
 └── docs/bitacora.md       historia append-only (la alimenta el helper)
 ```
+
+`CONTINUAR.md` se rota al entrar al estándar si pasa de 60 líneas; después `/cierre` lo sostiene en 40.
 
 ## Cuándo se abre una spec
 
