@@ -37,8 +37,8 @@ res=$(grep -F '"tool_use"' "$tr" 2>/dev/null | python3 -c '
 import json,sys,os,re
 raiz=sys.argv[1].rstrip("/")
 PAPELEO={"CONTINUAR.md","DECISIONES.md","CLAUDE.md","bitacora.md"}
-# /cierre corre `bash "$ROTAR" rotar …` (o con la ruta literal); --dry-run no es cierre.
-ROTA=re.compile(r"""(?:rotar-continuar\.sh|\$\{?ROTAR\}?)["\x27]?\s+rotar\b""")
+# /cierre corre `python3 "$CIERRE" terminar …`; antes, `bash "$ROTAR" rotar …` (o con la ruta literal). --dry-run no es cierre.
+ROTA=re.compile(r"""(?:rotar-continuar\.sh|\$\{?ROTAR\}?)["\x27]?\s+rotar\b|(?:cierre\.py|\$\{?CIERRE\}?)["\x27]?\s+terminar\b""")
 idx=0; ultimo_cont=-1; trabajo=[]; commits=0; rotado=False
 for line in sys.stdin:
     try: d=json.loads(line)

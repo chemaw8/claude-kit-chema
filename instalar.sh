@@ -72,7 +72,8 @@ for c in "$KIT"/commands/*.md; do
 done
 
 # 2d. Scripts auxiliares que los comandos invocan
-for s in "$KIT"/scripts/*.sh; do
+for s in "$KIT"/scripts/*.sh "$KIT"/scripts/*.py; do
+  case "$s" in */test_*) continue ;; esac      # las pruebas se quedan en el repo
   [ -f "$s" ] || continue
   nombre=$(basename "$s")
   cp "$s" "$DIR/scripts/$nombre" && chmod +x "$DIR/scripts/$nombre"
@@ -224,15 +225,16 @@ case "$resp" in
   [sS]) activar_hooks=1 ;;
 esac
 
+# Se copia aunque no se active: /cierre le pregunta antes de guardar o subir, y sin él no podría cerrar.
+cp "$KIT/hooks/anti-secretos.sh" "$DIR/hooks/" && chmod +x "$DIR/hooks/anti-secretos.sh"
 if [ "$activar_hooks" -eq 1 ] && ! command -v python3 >/dev/null 2>&1; then
   echo "hook anti-secretos: omitido — necesita python3 para fusionar settings.json y no se encontró en este sistema."
   echo "hook anti-secretos: instala python3 y vuelve a correr KIT_HOOKS=s ./instalar.sh para activarlo."
 elif [ "$activar_hooks" -eq 1 ]; then
-  cp "$KIT/hooks/anti-secretos.sh" "$DIR/hooks/" && chmod +x "$DIR/hooks/anti-secretos.sh"
   SOLO_CMD=anti-secretos fusionar_hooks PreToolUse
   echo "hook anti-secretos: activado"
 else
-  echo "hook anti-secretos: omitido (KIT_HOOKS=s ./instalar.sh para activarlo)"
+  echo "hook anti-secretos: copiado sin activar (KIT_HOOKS=s ./instalar.sh para que revise cada commit)"
 fi
 
 echo

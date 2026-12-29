@@ -128,10 +128,19 @@ nuevo_repo; printf '<img src="data:image/png;base64,iVBOR%sw0KGgo=">\n' "aKia""5
 git -C "$t/r" add p.html
 espera 0 "git commit -m x" "el mismo base64 ya preparado en el índice no es una llave"
 # … y los formatos de llave en su case real siguen bloqueando
-for llave in "sk-""proj-abcdefghijklmnopqrstuvwx" "ghp_""abcdefghijklmnopqrstuvwxyz0123456789" "-----BEGIN OPENSSH ""PRIVATE KEY-----"; do
+nueva="abcdefghijklmnopqrstuvwxyz0123456789"
+for llave in "sk-""proj-abcdefghijklmnopqrstuvwx" "ghp_""abcdefghijklmnopqrstuvwxyz0123456789" "-----BEGIN OPENSSH ""PRIVATE KEY-----" \
+  "github_""pat_11${nueva}_${nueva}" "gho_""$nueva" "ghu_""$nueva" "ghs_""$nueva" "ghr_""$nueva" "gl""pat-$nueva" "xo""xb-$nueva" "np""m_$nueva" "AI""za${nueva%?}" "AS""IAIOSFODNN7EXAMPLE" \
+  "sk_""live_$nueva" "S""G.${nueva:0:22}.$nueva" "-----BEGIN PGP ""PRIVATE KEY BLOCK-----"; do
   nuevo_repo; printf 'v = %s\n' "$llave" > "$t/r/k.txt"
   espera 2 "git add -A && git commit -m x" "formato de llave en su case real: ${llave:0:12}…"
 done
+for nombre in SECRET_""KEY aws_secret_access_""key PRIVATE_""KEY DB_""PASS; do
+  nuevo_repo; printf '%s=%s\n' "$nombre" "$nueva" > "$t/r/.env"
+  espera 2 "git add -A && git commit -m x" "nombre que anuncia una clave: $nombre"
+done
+nuevo_repo; printf 'first_pass = calcular_primera_vuelta(x)\nkey = secretaria_general\n' > "$t/r/c.py"
+espera 0 "git add -A && git commit -m x" "«first_pass» y «key» solos no anuncian una clave"
 # un temporal que no se puede crear bloquea (falla cerrado), no deja pasar el commit sin revisar.
 # Cambio LIMPIO en el índice: el único camino al 2 es fallar cerrado (con un secreto, el 2 no probaría nada)
 nuevo_repo; printf 'y=2\n' >> "$t/r/a.txt"; git -C "$t/r" add a.txt

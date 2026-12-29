@@ -89,6 +89,13 @@ export SID="v5"; { w3 "$PROY"; cont "$PROY"; } > "$TR"
 espera "CONTINUAR editado a mano (p. ej. /proyecto-init), sin rotar → no pide vault" "$(BACKSTOP_VAULT='exit 1' corre "$PROY" false 0)" ""
 export SID="v7"; { w3 "$PROY"; tool Bash "{\"command\":\"bash \\\"\$ROTAR\\\" rotar $PROY /tmp/b.md\"}"; } > "$TR"
 espera "cierre con la forma documentada bash \"\$ROTAR\" rotar → comprueba el vault" "$(BACKSTOP_VAULT='exit 1' corre "$PROY" false 0)" "$BLOCK"
+for forma in 'python3 \"$CIERRE\" terminar' 'python3 ~/.claude/scripts/cierre.py terminar'; do
+  export SID="c$RANDOM"; { w3 "$PROY"; tool Bash "{\"command\":\"$forma $PROY --borrador - <<'FIN'\"}"; } > "$TR"
+  espera "cierre con cierre.py terminar → está cerrado y comprueba el vault" "$(BACKSTOP_VAULT='exit 1' corre "$PROY" false 0)" "$BLOCK"
+  export SID="d$RANDOM"; espera "cierre con cierre.py terminar y vault resuelto → no reclama" "$(BACKSTOP_VAULT='exit 0' corre "$PROY" false 1)" ""
+done
+export SID="e$RANDOM"; { w3 "$PROY"; tool Bash "{\"command\":\"python3 ~/.claude/scripts/cierre.py estado\"}"; } > "$TR"
+espera "cierre.py estado no es un cierre → sigue reclamando" "$(corre "$PROY" false 1)" "$BLOCK"
 export SID="v8"; { w3 "$PROY"; tool Bash "{\"command\":\"bash \\\"\$ROTAR\\\" rotar $PROY /tmp/b.md --dry-run\"}"; } > "$TR"
 espera "rotar --dry-run no cuenta como cierre" "$(BACKSTOP_VAULT='exit 1' corre "$PROY" false 0)" ""
 export SID="v6"; { w3 "$PROY"; rota "$PROY"; } > "$TR"

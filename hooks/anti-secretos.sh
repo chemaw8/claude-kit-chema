@@ -14,14 +14,17 @@ case "$cmd" in
   *) exit 0 ;;
 esac
 # Dos patrones: las palabras clave (`Password=`, `API_KEY:`) se buscan sin distinguir mayúsculas; los formatos de llave
-# (AKIA…, sk-…, ghp_…, BEGIN … PRIVATE KEY) tienen mayúsculas fijas y se buscan tal cual. Con `-i` sobre todo, cualquier
+# (AKIA…, sk-…, ghp_…, github_pat_…, BEGIN … PRIVATE KEY) tienen mayúsculas fijas y se buscan tal cual. Con `-i` sobre todo, cualquier
 # base64 grande (imágenes o fuentes incrustadas en un HTML) traía «aKia» + 16 alfanuméricos y bloqueaba sin razón.
 # «sk-» solo cuenta al inicio de una palabra: «magisk-patched-…» o «risk-assessment-…» seguidos de 20 caracteres o más no son llaves
 # (2026-11-17, dos commits legítimos bloqueados). Tras «=», «:», espacio, comilla, «_» o al inicio del renglón sí.
 # También tras un salto escapado («\n», «\r», «\t») o un byte de URL («%3D»): ahí el carácter previo es alfanumérico
 # y puede ir una llave real (un .env dentro de una cadena JSON, una URL codificada). Council del PR #112.
-patron_i='(api[_-]?key|secret|token|passw(or)?d)["'"'"']?[[:space:]]*[:=][[:space:]]*(["'"'"']?)([A-Za-z0-9_/+.-]{12,})'
-patron='AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9]|\\[nrt]|%[0-9A-Fa-f]{2})sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
+patron_i='(api[_-]?key|secret[_-]?key|secret[_-]?access[_-]?key|private[_-]?key|db_pass|smtp_pass|mysql_pass|secret|token|passw(or)?d)["'"'"']?[[:space:]]*[:=][[:space:]]*(["'"'"']?)([A-Za-z0-9_/+.-]{12,})'
+# 2026-12-28: solo se conocía «ghp_», y GitHub hoy da «github_pat_» y otras cuatro; se agregan también las de GitLab, Slack, npm, Google, Stripe, SendGrid,
+# las temporales de AWS y los nombres SECRET_KEY, PRIVATE_KEY y DB_PASS. En 77 repositorios los formatos nuevos no marcan nada, y los nombres, 10 renglones
+# más (de 97 a 107). Se midieron y quedaron fuera por ruidosos: direcciones con usuario:clave@ (6 repos), JWT y «Bearer …».
+patron='AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9]|\\[nrt]|%[0-9A-Fa-f]{2})(ASIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{20,}|npm_[A-Za-z0-9]{36}|AIza[A-Za-z0-9_-]{35}|[sr]k_live_[A-Za-z0-9]{16,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{50,}|-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----'
 # ¿Qué repo y qué incluye el commit? El hook corre ANTES del comando: lo que `-a`/`--all` (también en
 # grupos como `-am`) o un `git add` del mismo comando vayan a meter todavía no está en el índice, y con
 # `git -C <ruta>` el repo no es el directorio actual. Si python3 falla: escanear de más, en el actual.

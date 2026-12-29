@@ -117,6 +117,28 @@ for f in scripts/*.sh; do
   fi
 done
 
+for f in scripts/test_*.py; do
+  [ -e "$f" ] || continue
+  command -v python3 >/dev/null 2>&1 || { echo "INFO  sin python3: no se corre $f"; continue; }
+  sal=$(python3 "$f" 2>&1); rc=$?
+  chk "$f pasa" $rc; [ "$rc" -eq 0 ] || printf '%s\n' "$sal" | tail -20
+done
+# Todo script que un comando nombra tiene que llegar a la instalación (instalar.sh solo copiaba los .sh), y sin sus pruebas.
+ts="$(mktemp -d)"; CLAUDE_DIR="$ts" KIT_GATE=n KIT_HOOKS=n bash instalar.sh </dev/null >/dev/null 2>&1; faltan=""
+for s in $(grep -ohE '[a-z-]+\.(sh|py)' commands/*.md | sort -u); do
+  if [ -f "scripts/$s" ] && [ ! -x "$ts/scripts/$s" ]; then faltan="$faltan $s"; fi
+done
+[ -z "$faltan" ] && [ -x "$ts/scripts/cierre.py" ] && [ -z "$(ls "$ts"/scripts/test_* 2>/dev/null)" ]
+chk "la instalación trae los scripts que nombran los comandos, sin sus pruebas$faltan" $?
+# …y con lo que se instala por omisión (sin ganchos activados) se puede cerrar un proyecto.
+if command -v python3 >/dev/null 2>&1; then
+  mkdir "$ts/p"; git -C "$ts/p" init -q
+  printf '## Dónde vamos\nx\n\n## Siguiente paso\n- [ ] y\n\n## Cómo retomar\n- Correr: ls\n\n## Bloqueadores / esperas\n- Ninguno\n\nVault: sin cambios — es una prueba de instalación\n' |
+    HOME="$ts" GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t python3 "$ts/scripts/cierre.py" terminar "$ts/p" --borrador - --repo "$ts/p" >/dev/null 2>&1
+  [ "$(git -C "$ts/p" log --format=%s 2>/dev/null | grep -c '^Cierre ')" = 1 ]; chk "con la instalación por omisión, cierre.py terminar cierra un proyecto" $?
+fi
+rm -rf "$ts"
+
 # El asistente de un comando (entorno/instalar.sh) trae su prueba sin red ni sudo.
 if [ -f entorno/test-instalar.sh ]; then
   bash entorno/test-instalar.sh >/dev/null 2>&1; chk "entorno/test-instalar.sh pasa (asistente de un comando)" $?
