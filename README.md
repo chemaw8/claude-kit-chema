@@ -163,7 +163,7 @@ en vez de reemplazarlo. Esta vía instala el kit completo, con o sin plugin.
 | Comando | Cuándo |
 |---|---|
 | `/proyecto-init` | Una vez por proyecto: le crea su ficha `CLAUDE.md` (qué es, stack, cómo correr, trampas, confidencialidad) y propone permisos. Verifica los comandos corriéndolos; en repos sensibles pide confirmación antes de ejecutar. |
-| `/cierre` | Al terminar o pausar el trabajo: deja `CONTINUAR.md` con el estado mínimo para reanudar en frío y archiva el detalle viejo en `docs/bitacora.md` sin perder nada. |
+| `/cierre` | Al terminar o pausar el trabajo: deja `CONTINUAR.md` con el estado mínimo para reanudar en frío y archiva el detalle viejo en `docs/bitacora.md` sin perder nada. Dice qué quedó en GitHub y qué no; si lo autorizas una vez, además sube el proyecto y respalda lo demás. |
 | `/revisar-salud` | Revisa el reporte de observabilidad y propone arreglos a los errores recurrentes. |
 | `/init-contexto` | Copia las plantillas de contexto a `~/.claude/contexto/` (o a `$CLAUDE_CONFIG_DIR/contexto/`) sin pisar las tuyas. |
 | `/revisar-antes-de-subir` | Antes de un `git push` en un repo con el gate activo: corre las pruebas en copia limpia, manda el diff a un revisor adversario y produce el sello que el hook `sello-push` exige. |
@@ -172,8 +172,11 @@ en vez de reemplazarlo. Esta vía instala el kit completo, con o sin plugin.
 | `/ambicioso <encargo>` | Cuando un resultado normal no basta: fija una meta 10 veces mejor, lo que no se puede romper y la prueba que lo demuestra, y ejecuta. No es para ajustes de rutina. Entró como borrador, con criterio de retiro. |
 
 `/proyecto-init` y `/cierre` son un par: el primero crea la ficha, el segundo la
-mantiene viva. Se apoyan en `scripts/rotar-continuar.sh`, que garantiza —y
-verifica— que al archivar el detalle viejo no se pierda ninguna línea, y que además
+mantiene viva. `/cierre` dice qué de la sesión no está en GitHub, comprobado contra el
+servidor (`scripts/cierre.py`). Con `git config --global kit-chema.subir true` además sube
+a su rama el proyecto, el vault y los repositorios que le nombres; lo demás queda
+respaldado aparte, en el mismo repositorio privado. Nunca sube solo a uno público. Los dos
+se apoyan en `scripts/rotar-continuar.sh`, que garantiza —y verifica— que al archivar el detalle viejo no se pierda ninguna línea, y que además
 responde solo: `reconciliar <proyecto>` contesta **fresco** (0), **rancio** (1), **sin
 CONTINUAR** (2) o **no se puede reconciliar** (3, p. ej. el cierre se ancló en otra rama).
 Con eso un panel o un hook puede preguntar por el estado de un proyecto sin leerlo.

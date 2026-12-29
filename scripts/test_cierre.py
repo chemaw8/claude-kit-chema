@@ -2,7 +2,7 @@
 """Pruebas de cierre.py: HOME temporal, GitHub simulado con repos bare y un `gh` falso. Sin red ni cuota.
 
 Cada prueba mira hechos (refs del bare, índice, commits), no el texto que imprime el programa."""
-import datetime, json, os, pathlib, shutil, subprocess, sys, tempfile, time, unittest
+import datetime, json, os, pathlib, re, shlex, shutil, subprocess, sys, tempfile, time, unittest
 
 AQUI = os.path.dirname(os.path.realpath(__file__))
 PROGRAMA = os.environ.get("CIERRE_PROGRAMA") or os.path.join(AQUI, "cierre.py")
@@ -573,6 +573,17 @@ class SextaRonda(Base):
 
 
 class PrimeraCorridaReal(Base):
+    def test_los_bloques_del_comando_corren_tal_cual(self):
+        """Cada orden del agente abre un shell nuevo: un bloque no puede usar una variable que definió otro."""
+        r, casa = self.repo("comando"), os.path.join(self.env["HOME"], ".claude"); os.makedirs(casa); self.gh["user"] = {"login": "yo"}
+        for d in ("scripts", "hooks"): os.symlink(os.path.join(AQUI, "..", d), os.path.join(casa, d))
+        bloques = re.findall(r"^```bash\n(.*?)^```", pathlib.Path(AQUI, "..", "commands", "cierre.md").read_text(encoding="utf-8"), re.S | re.M); self.assertEqual(len(bloques), 2)
+        with open(self.env["GH_DATOS"], "w") as f: json.dump(self.gh, f)
+        for b, espera in zip(bloques, ("1 de 1 comprobados", "Todo a salvo: 1 de 1")):
+            for a, x in (("<proyecto>", shlex.quote(r)), (" --nota <ruta/en/el/vault.md>", ""), (" --repo <otro>", ""), ("<el estado>", BORRADOR.format("x"))): b = b.replace(a, x)
+            p = subprocess.run(["bash", "-uc", b], env=self.env, cwd=r, capture_output=True, text=True); self.assertIn(espera, p.stdout, p.stderr); self.assertNotRegex(p.stderr, "No such file|unbound")
+        self.assertIn("Cierre", self.git(self.bare("comando"), "log", "-1", "--format=%s", "main"))
+
     def test_dice_por_que_las_otras_ramas_viven_solo_aqui(self):
         r = self.repo("compartido", gente=("yo", "otra")); self.git(r, "switch", "-qc", "x"); self.commit(r); self.git(r, "switch", "-q", "main"); rc, t = self.correr("respaldar", "--repo", r, tabla=True)
         self.assertEqual(rc, 1); self.assertRegex(t, "en GitHub.*1 rama.*solo aquí: se comparte con 1")

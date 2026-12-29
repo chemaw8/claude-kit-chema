@@ -1,13 +1,24 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`/cierre` comprueba contra el servidor y, si lo autorizas, sube** (`scripts/cierre.py`, `specs/002-cierre-comprobado/`; sustituye al PR 133). Medido en una instalación: de 34
+  cierres, 30 dejaron commits sin subir diez minutos después y 15 de esos no lo dijeron. Lo mecánico lo hace el programa y el modelo escribe solo lo que git no sabe.
+  - **Sin autorizar nada, de la máquina no sale nada**: el cierre guarda igual y dice qué falta por subir. `git config --global kit-chema.subir true` lo enciende (o en un solo repo).
+  - Encendido, sube a su rama solo lo que se nombra: el proyecto, el vault y cada `--repo`. Lo demás que tocó la sesión se respalda y se dice. Con compuerta, la revisión corre en segundo plano y sube al aprobar; **sin compuerta sube sin revisión**, como
+    cualquier `git push`. Nunca fuerza, nunca integra lo de otro y nunca sube solo a un repositorio público.
+  - Lo que todavía no puede entrar a su rama se **respalda** en `refs/respaldo/<máquina>/` del mismo repositorio: solo si es privado y sin más colaboradores, después de buscar claves en
+    cada objeto que viaja. `git config kit-chema.solo-local true` lo impide. Un `git clone` no trae esas refs. **Antes de abrir o compartir un repositorio, bórralas**:
+    `git push origin --delete refs/respaldo/…` (`cierre.py estado` avisa si quedaron a la vista).
+  - `cierre.py salir --sesion F`, para el arnés que quiera respaldar al terminar una sesión. El kit no lo conecta a nada.
+  - Las notas del vault se guardan con `--nota`; si la línea `Estado al …` arrastra estados viejos, el cierre lo dice. `kit-chema.tras-notas` corre después (sellar fechas).
 - **Sello: comprobación ligera cuando solo cambia papeleo** (`kit-chema.pruebas-papeleo`, opcional). De 2,210 revisiones, 226 solo movían CONTINUAR, DECISIONES, la ficha de la raíz o la
   bitácora y corrían la suite entera. Sin la llave no cambia nada, porque hay suites que sí revisan el papeleo. El ledger anota `pruebas_alcance` y `pruebas_ms`.
 - **`anti-secretos` conoce los formatos de llave de hoy.** Solo veía la clásica de GitHub: la de alcance fino, que es la que GitHub ofrece ahora, y otras cuatro suyas pasaban sin
   aviso; también las de GitLab, Slack, npm, Google, Stripe y SendGrid, las temporales de AWS, las PGP y los nombres `SECRET_KEY`, `SECRET_ACCESS_KEY`, `PRIVATE_KEY`, `DB_PASS`, `SMTP_PASS` y `MYSQL_PASS`. Medido en 77
   repositorios: de 97 a 107 renglones marcados, los 10 por los nombres. Las direcciones con `usuario:clave@`, los JWT y «Bearer …»
   se midieron y quedaron fuera por ruidosos.
-- **`instalar.sh` también instala los scripts `.py`** (solo copiaba los `.sh`) y copia `anti-secretos.sh` aunque no lo actives, porque `/cierre` le pregunta.
+- **`instalar.sh` también instala los scripts `.py`** (solo copiaba los `.sh`) y copia `anti-secretos.sh` aunque no lo actives, porque `/cierre` le pregunta. `verificar.sh` comprueba
+  las dos cosas cerrando un proyecto con la instalación por omisión.
 - **`evaluador-council` y `lector-fresco` corren en `effort: medium`** (2026-12-27). Sin ese campo heredaban el nivel de la sesión: trabajando en `max`, todo el council corría en
   `max`. Medido con Opus 5.6 como autor y como revisor, 104 corridas calificadas por un programa: mismos arreglos (5 de 7) y mismos errores hallados (48 de 48) en los dos niveles;
   `max` cuesta 8 veces más y tarda de 8 a 11. Son bancos chicos de código: no se midió evaluar decisiones ni leer entregables. Quien quiera más, lo pide al invocarlos.
