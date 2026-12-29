@@ -12,7 +12,8 @@
 #   reconciliar <proyecto>     ¿el estado escrito es fresco o quedó rancio?
 #                              salida 0 = fresco · 1 = rancio · 2 = no hay CONTINUAR ·
 #                              3 = no se puede reconciliar (sin ancla, ancla fuera del
-#                              historial, o cierre anclado en otra rama).
+#                              historial, o cierre anclado en otra rama). Además avisa, sin
+#                              cambiar la salida, de referencias muertas en la ficha.
 #   contrato <proyecto>        ¿CONTINUAR.md cumple el contrato mínimo?
 #   vault <proyecto>           ¿el cierre decidió sobre el vault y lo cumplió? CONTINUAR.md
 #                              lleva «Vault: actualizado `<nota>.md`» (existe, commiteada,
@@ -154,10 +155,145 @@ cmd_anclar() {
     "$(nombre_de "$dir")" "$HOY" "$(ancla_de "$dir")" "$(limpio_de "$dir")"
 }
 
+# ── ficha ─────────────────────────────────────────────────────────────────
+# Los agentes obedecen la línea vieja de la ficha y no la corrigen (arXiv 2611.09802), así que
+# se busca aquí: rutas, `npm run X` y `make X` entre comillas invertidas que ya no existen. Son
+# avisos: hay falsas alarmas, no llevan «✗» (el backstop cita la primera) y no tocan el veredicto.
+avisos_ficha() {
+  command -v python3 >/dev/null 2>&1 || return 0
+  python3 - "$1" <<'PY' >&2 2>/dev/null || echo "⚠ ficha: no se pudo revisar" >&2
+import json, os, re, subprocess, sys
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+raiz, TOPE = sys.argv[1], 10
+EXT = r"\.(?:py|sh|md|sql|R|rb|go|rs|js|mjs|cjs|ts|tsx|jsx|ipynb|json|ya?ml|toml|html|css|csv|xlsx|pdf|pptx|docx|txt)$"
+
+def git(*a, entrada=None):
+    return subprocess.run(["git", "-C", raiz, *a], capture_output=True, text=True, errors="replace", input=entrada)
+
+fichas, vistos = {}, set()
+for n in ("CLAUDE.md", "AGENTS.md"):
+    p = os.path.join(raiz, n)
+    if os.path.isfile(p) and os.path.realpath(p) not in vistos:
+        vistos.add(os.path.realpath(p))
+        fichas[n] = open(p, encoding="utf-8", errors="replace").read()
+if not fichas:
+    sys.exit(0)
+
+def fuera_de_bloques(texto):                 # (número, renglón) sin lo que va entre ``` o ~~~
+    cerca = None
+    for i, l in enumerate(texto.split("\n"), 1):
+        m = re.match(r"\s*(?:[-*>]\s+)?(`{3,}|~{3,})", l)
+        if m and cerca is None: cerca = m.group(1)
+        elif m and m.group(1).startswith(cerca): cerca = None
+        elif cerca is None: yield i, l
+
+r = git("ls-files", "-co", "--exclude-standard", "-z")
+if r.returncode == 0:
+    archivos = [a for a in r.stdout.split("\0") if a and os.path.lexists(os.path.join(raiz, a))]
+else:
+    archivos = []
+    for d, ds, fs in os.walk(raiz):
+        ds[:] = [x for x in ds if x not in ("node_modules", ".git", ".venv")]
+        archivos += [os.path.relpath(os.path.join(d, x), raiz) for x in fs]
+rutas = set()                                # cada archivo y sus carpetas, también vistos desde dentro («api/x.py»)
+for a in archivos:
+    partes = a.split("/")
+    for i in range(len(partes)):
+        for j in range(i + 1, len(partes) + 1): rutas.add("/".join(partes[i:j]))
+
+def leer(nombres):
+    for a in archivos:
+        if os.path.basename(a) in nombres:
+            try: yield open(os.path.join(raiz, a), encoding="utf-8", errors="replace").read()
+            except OSError: pass
+
+def scripts_npm():
+    s = set()
+    for t in leer({"package.json"}):
+        try: s |= set(json.loads(t).get("scripts") or {})
+        except (ValueError, AttributeError): pass
+    return s
+
+def metas_make():
+    s = set()
+    for t in leer({"Makefile", "makefile", "GNUmakefile"}):
+        if re.search(r"^-?include\s|^[^\t#=]*%[^=]*:", t, re.M): return None    # reglas que no se ven leyendo
+        for m in re.finditer(r"^([^\t#:=][^:=]*):(?!=)", t, re.M): s |= set(m.group(1).split())
+    return s
+
+def es_ruta(t):
+    if re.search(r"[\s*?$<>{}()|=,;@\\…\"'\[\]]|://|\.\.|^[/~-]|NNN|XXX|YYYY|AAAA", t): return False
+    return "/" in t or bool(re.search(EXT, t))
+
+# Un nombre suelto o una ruta que no cuelga de una carpeta de aquí suele ser de otro repo, de otra
+# carpeta o algo que un programa escribe: solo cuenta si git recuerda que estuvo aquí. Sin estas
+# reglas, casi todos los avisos en fichas reales eran falsos (medido el 2026-12-29, CHANGELOG).
+borradas = None
+def estuvo(t):
+    global borradas
+    if borradas is None:
+        borradas = set()
+        for a in git("log", "--diff-filter=D", "--no-renames", "--name-only", "--format=", "--relative", "-z").stdout.split("\0"):
+            partes = a.strip("\n").split("/")
+            borradas |= {"/".join(partes[:j]) for j in range(1, len(partes) + 1)}
+    return t in borradas
+
+# La propia ficha dice que no está: «no existe aún», «se borró», «se regenera».
+YA_LO_DICE = re.compile(r"no existen?\b|cuando existan?\b|no est[aá]n? en git|gitignorad|se regeneran?\b|se borr|se retir|se elimin|pendientes? de (?:implementar|crear)", re.I)
+
+npm = make = None
+muertas = {}
+for nombre, texto in fichas.items():
+    renglones = list(fuera_de_bloques(texto))
+    parrafo, dicho = 0, {}                   # renglón → párrafo o viñeta; y si ese párrafo ya lo dice
+    for i, l in renglones:
+        if not l.strip() or re.match(r"\s*(?:[-*+]|\d+\.|#+)\s", l): parrafo += 1
+        dicho[i] = parrafo
+    callan = {dicho[i] for i, l in renglones if YA_LO_DICE.search(l)}
+    for i, l in renglones:
+        for c in re.finditer(r"(?<!`)`([^`]+)`(?!`)", l):
+            if dicho[i] in callan: continue
+            t = c.group(1).strip()
+            m = re.match(r"(npm run|make) ([\w:.-]+)(?=\s|$)", t)
+            if m and not m.group(2).startswith("-"):
+                orden, x = m.groups()
+                if orden == "make": make = metas_make() if make is None else make; viva = make is None or x in make
+                else: npm = scripts_npm() if npm is None else npm; viva = x in npm
+                if not viva: muertas.setdefault(f"{orden} {x}", (nombre, i))
+                continue
+            t = re.sub(r"(?::\d+(?:-\d+)?|#[\w-]+)$", "", t)
+            if not es_ruta(t): continue
+            if re.search(r"→|->", l[:c.start()]): continue    # «`orden` → `salida`»: lo que la orden escribe
+            limpia = os.path.normpath(t)
+            if limpia in rutas or os.path.exists(os.path.join(raiz, limpia)): continue
+            colgada = "/" in limpia and (t.endswith("/") or re.search(EXT, t)) and os.path.isdir(os.path.join(raiz, limpia.split("/")[0]))
+            if not colgada and not estuvo(limpia): continue
+            muertas.setdefault(t, (nombre, i))
+# Lo que git ignora (datos, salidas) no viaja con el repo: que falte aquí no dice que la ficha mienta.
+if muertas and r.returncode == 0:
+    for x in git("check-ignore", "-z", "--stdin", entrada="\0".join(muertas) + "\0").stdout.split("\0"): muertas.pop(x, None)
+for k, (t, (n, i)) in enumerate(muertas.items()):
+    if k == TOPE: print(f"⚠ ficha: … y {len(muertas) - TOPE} más"); break
+    print(f"⚠ ficha: posible referencia muerta: {t} ({n}, línea {i})")
+
+def importa(de, a):
+    return any(re.search(rf"(?:^|\s)@(?:\./)?{re.escape(a)}(?![\w/-])", re.sub(r"`[^`]*`", "", l)) for _, l in fuera_de_bloques(fichas[de]))
+if len(fichas) == 2 and not importa("CLAUDE.md", "AGENTS.md") and not importa("AGENTS.md", "CLAUDE.md"):
+    print("⚠ ficha: hay AGENTS.md y CLAUDE.md y ninguno importa al otro: Claude Code lee solo CLAUDE.md; pi y Codex, solo AGENTS.md."
+          " Deja la ficha en AGENTS.md y en CLAUDE.md la línea «@AGENTS.md»")
+PY
+}
+
 # ── reconciliar ───────────────────────────────────────────────────────────
 # Compara lo que dice el encabezado contra la realidad. Si divergen, el estado
 # escrito es anterior al trabajo real: hay que reconstruir antes de creerle.
 cmd_reconciliar() {
+  local rc; frescura "$@"; rc=$?
+  avisos_ficha "${1:-.}"
+  return "$rc"
+}
+
+frescura() {
   local dir="${1:-.}" f="${1:-.}/CONTINUAR.md"
   [ -f "$f" ] || { err "no hay CONTINUAR.md en $dir"; return 2; }
 
@@ -1081,6 +1217,56 @@ EOF
   KIT_VAULT="$vv" cmd_vault "$vv" >/dev/null 2>&1; rcg=$?
   [ "$rcg" -eq 2 ] || { err "autotest vault: el vault sin CONTINUAR debe dar 2, dio $rcg"; f=1; }
 
+  # ── la ficha: referencias muertas y fichas que no se leen entre sí. Solo avisa ──
+  local pf="$t/ficha-demo" sal rcf esperada; mkdir -p "$pf/src/api" "$pf/web"
+  ( cd "$pf" && git init -q && git config user.email t@t && git config user.name t )
+  printf '# CONTINUAR — ficha-demo  ·  cierre 2026-12-29  ·  sin-git  ·  cierre limpio: sí\n' > "$pf/CONTINUAR.md"
+  printf '{"scripts":{"build":"x"}}' > "$pf/package.json"; printf '{"scripts":{"solo-web":"x"}}' > "$pf/web/package.json"
+  printf 'CC := gcc\nlint test: dep\n\ttrue\n' > "$pf/Makefile"; printf 'salidas/\n' > "$pf/.gitignore"
+  : > "$pf/src/api/rutas.py"; : > "$pf/src/config.json"; : > "$pf/se-fue.sh"
+  ( cd "$pf" && git add -A && git commit -qm a && git rm -q se-fue.sh && git commit -qm b )
+  : > "$pf/src/viejo.py"; ( cd "$pf" && git add src/viejo.py && rm src/viejo.py )   # borrado sin guardar: tampoco está
+  cat > "$pf/CLAUDE.md" <<'EOF'
+# ficha-demo
+Muertas: `src/viejo.py`, `src/borrada/`, `se-fue.sh`, `npm run no-hay` y `make tampoco`.
+Vivas: `src/api/rutas.py`, `src/api/`, `rutas.py`, `api/rutas.py:12`, `./src/config.json`, `npm run build`,
+`npm run solo-web -- --watch`, `make test`, `make lint`.
+No son rutas del proyecto: `https://a.mx/x.py`, `src/*.py`, `$DIR/x.py`, `~/x.py`, `/etc/x.py`, `../otro/x.py`, `specs/NNN-nombre/spec.md`,
+`src/<nombre>.py`, `python src/no-hay.py`, `origin/main`, `application/json`, `src/call`, `Node.js`, `salidas/reporte.csv`, `make CC=clang`,
+`otro-repo/scripts/x.py`, `lo-escribe-un-programa.json`.
+`python src/x.py` → `src/salida.json` (+ `src/otra.json`).
+
+- Pendiente de crear, no existe aún: `src/futuro.py`
+  y `src/futuro-dos.py`, con `make futuro`.
+
+```bash
+cat `src/en-bloque.py`
+```
+~~~
+`src/en-otro-bloque.py`
+~~~
+EOF
+  sal="$(cmd_reconciliar "$pf" 2>&1)"
+  for esperada in 'src/viejo.py (CLAUDE.md, línea 2)' 'src/borrada/ (' 'se-fue.sh (' 'npm run no-hay (' 'make tampoco ('; do
+    printf '%s' "$sal" | grep -qF "posible referencia muerta: $esperada" || { err "autotest ficha: no avisó de «$esperada»"; f=1; }
+  done
+  [ "$(printf '%s\n' "$sal" | grep -c 'referencia muerta')" -eq 5 ] || { err "autotest ficha: debían ser 5 avisos y salió: $sal"; f=1; }
+  # El veredicto y su código son los mismos con ficha rota, sana o ausente; y el aviso no usa la marca de falla.
+  cmd_reconciliar "$pf" >/dev/null 2>&1; rcf=$?; mv "$pf/CLAUDE.md" "$t/ficha.md"
+  cmd_reconciliar "$pf" >/dev/null 2>&1; [ $? -eq "$rcf" ] || { err "autotest ficha: el aviso cambió el código de salida ($rcf)"; f=1; }
+  printf '%s\n' "$sal" | grep 'ficha:' | grep -q '✗' && { err "autotest ficha: el aviso no puede llevar ✗ (el backstop cita la primera)"; f=1; }
+  # AGENTS.md también se revisa, y dos fichas que no se importan se avisan; con el import, dentro de código o no, se distingue.
+  printf 'Lee `src/tampoco.py`.\n' > "$pf/AGENTS.md"
+  sal="$(cmd_reconciliar "$pf" 2>&1)"; printf '%s' "$sal" | grep -qF 'src/tampoco.py (AGENTS.md, línea 1)' || { err "autotest ficha: no revisó AGENTS.md"; f=1; }
+  sal="$(cmd_reconciliar "$pf" 2>&1)"; printf '%s' "$sal" | grep -q 'ninguno importa' && { err "autotest ficha: con una sola ficha no hay nada que importar"; f=1; }
+  printf '# x\nNo uses `@AGENTS.md`.\n' > "$pf/CLAUDE.md"
+  sal="$(cmd_reconciliar "$pf" 2>&1)"; printf '%s' "$sal" | grep -q 'ninguno importa' || { err "autotest ficha: debió avisar de dos fichas sin importarse"; f=1; }
+  printf '@AGENTS.md\n' > "$pf/CLAUDE.md"
+  sal="$(cmd_reconciliar "$pf" 2>&1)"; printf '%s' "$sal" | grep -q 'ninguno importa' && { err "autotest ficha: CLAUDE.md sí importa AGENTS.md"; f=1; }
+  rm "$pf/CLAUDE.md"; ln -s AGENTS.md "$pf/CLAUDE.md"; sal="$(cmd_reconciliar "$pf" 2>&1)"
+  printf '%s' "$sal" | grep -q 'ninguno importa' && { err "autotest ficha: un enlace al mismo archivo no es otra ficha"; f=1; }
+  [ "$(printf '%s\n' "$sal" | grep -c 'referencia muerta')" -eq 1 ] || { err "autotest ficha: el mismo archivo se revisó dos veces"; f=1; }
+
   [ "$f" -eq 0 ] && ok "autotest: rotación sin pérdida, contrato y reconciliación funcionan"
   return $f
 }
@@ -1092,5 +1278,5 @@ case "$CMD" in
   contrato)    shift; cmd_contrato "$@" ;;
   vault)       shift; cmd_vault "$@" ;;
   autotest)    cmd_autotest ;;
-  *) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
