@@ -19,6 +19,8 @@
 #   autotest                        se prueba con revisor y pruebas inyectados, sin cuota.
 #
 # Config por repo (git config): kit-chema.pruebas ("bash verificar.sh" si existe),
+# kit-chema.pruebas-papeleo (opcional: con qué comprobar un cambio que SOLO toca CONTINUAR.md, DECISIONES.md o docs/bitacora.md, en
+# la carpeta que sea, o la CLAUDE.md de la raíz; sin ella corre la suite entera, porque hay suites que sí revisan el papeleo),
 # kit-chema.revisor (opus), kit-chema.base (rama base). Variables: KIT_GATE_LEDGER,
 # SELLO_TOPE_USD (3; revisiones reales de ~1,600 líneas han costado hasta 1.57), SELLO_PRUEBAS_SEG (600, pruebas),
 # SELLO_REVISOR_SEG (900, revisor: una revisión real ya tardó 632 s; por eso revisar va en background), SELLO_DEBUG=1 (imprime la invocación).
@@ -50,13 +52,14 @@ cmd_revisar() {
   local pruebas cli
   pruebas="${SELLO_PRUEBAS-$(git -C "$repo" config --get kit-chema.pruebas 2>/dev/null)}"
   if [ -z "${SELLO_PRUEBAS+x}" ] && [ -z "$pruebas" ] && [ -f "$repo/verificar.sh" ]; then pruebas="bash verificar.sh"; fi
+  local papeleo; papeleo="$(git -C "$repo" config --get kit-chema.pruebas-papeleo 2>/dev/null)"
   cli="$(command -v claude >/dev/null 2>&1 && claude --version 2>/dev/null | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
   # HEAD se fija AQUÍ y se revisa ese, no el que haya cuando el Python lo lea: si el commit se lanza en paralelo con
   # `revisar` (mismo bloque de herramientas), antes se sellaba el commit anterior y la salida decía "aprobado" igual.
   # Pasó tres veces el 2026-09-28 con la trampa ya escrita; ahora lo detecta el script, no la memoria del agente.
   local head0; head0="$(git -C "$repo" rev-parse HEAD 2>/dev/null)"
   [ -n "${SELLO_TRAS_FIJAR:-}" ] && bash -c "$SELLO_TRAS_FIJAR"   # solo pruebas: un commit justo después de fijar HEAD
-  REPO="$repo" HEAD_FIJO="$head0" BASE_ARG="$base" PRUEBAS_CMD="$pruebas" MODELO="$(git -C "$repo" config --get kit-chema.revisor 2>/dev/null || echo opus)" \
+  REPO="$repo" HEAD_FIJO="$head0" BASE_ARG="$base" PRUEBAS_CMD="$pruebas" PRUEBAS_PAPELEO="$papeleo" MODELO="$(git -C "$repo" config --get kit-chema.revisor 2>/dev/null || echo opus)" \
   LEDGER="$(ledger_path)" PROMPT="$PROMPT" ESQUEMA="$ESQUEMA" TOPE="${SELLO_TOPE_USD:-3}" SEG="${SELLO_PRUEBAS_SEG:-600}" REV_SEG="${SELLO_REVISOR_SEG:-900}" \
   SIN_TIMEOUT="${SELLO_SIN_TIMEOUT:-}" REVISOR_CMD="${SELLO_REVISOR:-}" DEBUG="${SELLO_DEBUG:-}" CLI_VERSION="$cli" \
   python3 - <<'PY'
@@ -168,9 +171,14 @@ for bloque in (git("worktree", "list", "--porcelain") or "").split("\n\n"):     
     sh(["git", "-C", REPO, "worktree", "remove", "--force", ruta]); shutil.rmtree(ruta, ignore_errors=True)
     if os.path.exists(marca): os.remove(marca)
 pruebas_cmd = E.get("PRUEBAS_CMD") or ""
+PAPELEO = re.compile(r"CLAUDE\.md|(?:.*/)?(?:(?:CONTINUAR|DECISIONES)\.md|docs/bitacora\.md)")   # una CLAUDE.md de subcarpeta puede ser el producto
+tocados = [x for x in (git("diff", "--name-only", "--no-renames", "-z", mb, head) or "").split("\0") if x]
+alcance = "papeleo" if E.get("PRUEBAS_PAPELEO") and tocados and all(PAPELEO.fullmatch(x) for x in tocados) else "todo"
+if alcance == "papeleo": pruebas_cmd = E["PRUEBAS_PAPELEO"]
 wt = tempfile.mkdtemp(prefix="sello-wt-"); donde = "worktree"
 marca_propia = os.path.join(dueños, os.path.basename(wt) + ".pid")
 with open(marca_propia, "w") as f: f.write(str(os.getpid()))
+t_pruebas = time.time()
 try:
     r = sh(["git", "-C", REPO, "worktree", "add", "--detach", wt, head])
     if r.returncode != 0:                                                        # sin copia aislada no hay sello: probar en el árbol
@@ -190,13 +198,14 @@ try:
 finally:
     sh(["git", "-C", REPO, "worktree", "remove", "--force", wt]); shutil.rmtree(wt, ignore_errors=True)
     if os.path.exists(marca_propia): os.remove(marca_propia)
-extra_pruebas = {"pruebas_donde": donde, "pruebas_timeout": pruebas_timeout}
+pruebas_ms = int((time.time() - t_pruebas) * 1000)
+extra_pruebas = {"pruebas_donde": donde, "pruebas_timeout": pruebas_timeout, "pruebas_alcance": alcance}
 if rc_p != 0:
     h = [{"id": "P1", "sev": "bloquea", "archivo": "(pruebas)", "linea": None, "que": f"pruebas fallan ({pruebas}): {pruebas_cmd}",
           "evidencia": cola[-300:], "por_que": "un cambio con pruebas rojas no se revisa ni se sube", "como_verificar": pruebas_cmd, "sin_evidencia": False}]
     escribir_sello("con-hallazgos", h, 1, 0, 0, pruebas, "-", extra_pruebas)
     ledger(evento="revision", repo=ident, rama=rama, head=head, veredicto="con-hallazgos", bloquea=1, avisos=0, sin_evidencia=0,
-           previos_resueltos=0, previos_siguen=0, pruebas=pruebas, ficha="-", modelo=MODELO, prompt_sha=prompt_sha, cli_version=cli_version,
+           previos_resueltos=0, previos_siguen=0, pruebas=pruebas, pruebas_alcance=alcance, pruebas_ms=pruebas_ms, ficha="-", modelo=MODELO, prompt_sha=prompt_sha, cli_version=cli_version,
            tokens_in=None, tokens_out=None, tokens_cache_read=None, tokens_cache_creation=None, usd=None, dur_ms=0, diff_lineas=None, archivos=None,
            revisor="no-invocado", base=base)
     tabla(h, "con-hallazgos", " · 0 tokens (el revisor no se invoca con pruebas rojas)"); print("\n" + cola[-1200:]); sys.exit(1)
@@ -301,7 +310,7 @@ res, sig = sum(1 for p in prev if p.get("estado") == "resuelto"), sum(1 for p in
 saltados_vig = len(vigentes(hallazgos)); pendientes = max(0, bloquea - saltados_vig); veredicto = "aprobado" if pendientes == 0 else "con-hallazgos"
 escribir_sello(veredicto, hallazgos, bloquea, avisos, sin_ev, pruebas, ficha, {**extra_pruebas, "truncado": int(truncado), "previos_resueltos": res, "previos_siguen": sig})
 ledger(evento="revision", repo=ident, rama=rama, head=head, veredicto=veredicto, bloquea=bloquea, avisos=avisos, sin_evidencia=sin_ev,
-       previos_resueltos=res, previos_siguen=sig, pruebas=pruebas, ficha=ficha, modelo=MODELO, prompt_sha=prompt_sha, cli_version=cli_version,
+       previos_resueltos=res, previos_siguen=sig, pruebas=pruebas, pruebas_alcance=alcance, pruebas_ms=pruebas_ms, ficha=ficha, modelo=MODELO, prompt_sha=prompt_sha, cli_version=cli_version,
        **tok, usd=usd, dur_ms=dur_ms, diff_lineas=diff_lineas, archivos=archivos, revisor=revisor_tag, base=base, truncado=truncado)
 ttot = sum(v or 0 for v in tok.values())
 tabla(hallazgos, veredicto, f" · {bloquea} bloqueante(s), {avisos} aviso(s), {saltados_vig} saltado(s), {sin_ev} sin evidencia · previos: {res} resueltos, {sig} siguen · {ttot:,} tokens ({MODELO}, {dur_ms/1000:.0f} s)")
@@ -641,6 +650,18 @@ cmd_autotest() {
   git init -q -b main "$t/solo"; echo s > "$t/solo/s.txt"; git -C "$t/solo" add s.txt; git -C "$t/solo" commit -qm unico; git -C "$t/solo" config kit-chema.gate true
   rm -f "$t/llamadas"; out=$(SELLO_PRUEBAS='exit 0' SELLO_REVISOR="echo x >> '$t/llamadas'; cat '$t/aprobado.json'" cmd_revisar "$t/solo" 2>&1); rc=$?
   [ $rc -eq 0 ] && [ -f "$t/llamadas" ] && grep -q '^veredicto=aprobado$' "$t/solo/.git/kit-chema/sellos/$(git -C "$t/solo" rev-parse HEAD)" || fallo "sin base resoluble debió revisar todo el árbol con el revisor (rc=$rc): $out"
+  # 15c papeleo: con pruebas-papeleo, un cambio que solo toca papeleo corre ESA comprobación; con cualquier otro archivo, o sin la llave, la suite entera
+  local P="$t/papel" c; git init -q -b main "$P"; echo a > "$P/a"; git -C "$P" add a; git -C "$P" commit -qm a; git init -q --bare "$t/papel.git"; git -C "$P" remote add origin "$t/papel.git"; git -C "$P" push -q -u origin main 2>/dev/null
+  revisa_papel() { git -C "$P" add -A; git -C "$P" commit -qm "$1"; rm -f "$t/corrio"; out=$(SELLO_REVISOR="cat '$t/aprobado.json'" cmd_revisar "$P" 2>&1); rc=$?; c="$(cat "$t/corrio" 2>/dev/null)"; }
+  git -C "$P" config kit-chema.pruebas "echo suite > '$t/corrio'"; mkdir -p "$P/docs"; echo x > "$P/CONTINUAR.md"; revisa_papel "sin llave"
+  [ $rc -eq 0 ] && [ "$c" = suite ] || fallo "sin pruebas-papeleo debió correr la suite entera (rc=$rc, corrió '$c')"
+  git -C "$P" config kit-chema.pruebas-papeleo "echo papeleo > '$t/corrio'; ! grep -q malo CONTINUAR.md"; echo y > "$P/docs/bitacora.md"; revisa_papel "con llave"
+  [ $rc -eq 0 ] && [ "$c" = papeleo ] && tail -1 "$KIT_GATE_LEDGER" | grep -q '"pruebas_alcance": "papeleo"' || fallo "solo papeleo debió correr su comprobación y anotarlo (rc=$rc, corrió '$c')"
+  echo malo > "$P/CONTINUAR.md"; revisa_papel "papeleo malo"; [ $rc -eq 1 ] || fallo "un papeleo que no pasa su comprobación debió bloquear (rc=$rc)"
+  echo bien > "$P/CONTINUAR.md"; echo z > "$P/MI-CONTINUAR.md"; revisa_papel "con otro archivo"
+  [ $rc -eq 0 ] && [ "$c" = suite ] || fallo "con un archivo que no es papeleo debió correr la suite entera (rc=$rc, corrió '$c')"
+  git -C "$P" push -q origin main 2>/dev/null; mkdir -p "$P/nucleo"; echo z > "$P/nucleo/CLAUDE.md"; revisa_papel "ficha de subcarpeta"   # lo anterior ya está en la base: solo cuenta este archivo
+  [ $rc -eq 0 ] && [ "$c" = suite ] || fallo "una CLAUDE.md que no es la de la raíz debió correr la suite entera (rc=$rc, corrió '$c')"
   # 15 llave y ledger parseable
   cmd_llave desactivar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate 2>/dev/null)" != true ] || fallo "desactivar no quitó la llave"
   cmd_llave activar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate)" = true ] || fallo "activar no puso la llave"

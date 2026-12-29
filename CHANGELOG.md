@@ -1,6 +1,13 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **Sello: comprobación ligera cuando solo cambia papeleo** (`kit-chema.pruebas-papeleo`, opcional). De 2,210 revisiones, 226 solo movían CONTINUAR, DECISIONES, la ficha de la raíz o la
+  bitácora y corrían la suite entera. Sin la llave no cambia nada, porque hay suites que sí revisan el papeleo. El ledger anota `pruebas_alcance` y `pruebas_ms`.
+- **`anti-secretos` conoce los formatos de llave de hoy.** Solo veía la clásica de GitHub: la de alcance fino, que es la que GitHub ofrece ahora, y otras cuatro suyas pasaban sin
+  aviso; también las de GitLab, Slack, npm, Google, Stripe y SendGrid, las temporales de AWS, las PGP y los nombres `SECRET_KEY`, `SECRET_ACCESS_KEY`, `PRIVATE_KEY`, `DB_PASS`, `SMTP_PASS` y `MYSQL_PASS`. Medido en 77
+  repositorios: de 97 a 107 renglones marcados, los 10 por los nombres. Las direcciones con `usuario:clave@`, los JWT y «Bearer …»
+  se midieron y quedaron fuera por ruidosos.
+- **`instalar.sh` también instala los scripts `.py`** (solo copiaba los `.sh`) y copia `anti-secretos.sh` aunque no lo actives, porque `/cierre` le pregunta.
 - **`evaluador-council` y `lector-fresco` corren en `effort: medium`** (2026-12-27). Sin ese campo heredaban el nivel de la sesión: trabajando en `max`, todo el council corría en
   `max`. Medido con Opus 5.6 como autor y como revisor, 104 corridas calificadas por un programa: mismos arreglos (5 de 7) y mismos errores hallados (48 de 48) en los dos niveles;
   `max` cuesta 8 veces más y tarda de 8 a 11. Son bancos chicos de código: no se midió evaluar decisiones ni leer entregables. Quien quiera más, lo pide al invocarlos.
