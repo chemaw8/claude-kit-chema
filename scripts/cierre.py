@@ -927,7 +927,8 @@ def terminar(args):
     comun = (git(raiz, "rev-parse", "--path-format=absolute", "--git-common-dir") if raiz else None) or os.path.join(ESTADO_LOCAL, "sin-git")
     with candado(comun, "papeleo"):                                # dos cierres del mismo proyecto a la vez se pisarían CONTINUAR.md
         deshacer = poner_estado(proyecto, borrador, bool(args.nota))
-        try: notas = guardar_notas(vault, args.nota, f"{os.path.basename(proyecto)}: notas del cierre {hoy}")
+        with open(os.path.join(proyecto, "CONTINUAR.md"), encoding="utf-8") as f: nombre = f.readline().partition(" — ")[2].partition("  ·")[0]
+        try: notas = guardar_notas(vault, args.nota, f"{nombre}: notas del cierre {hoy}")
         except Alto: deshacer(); raise
         if raiz:
             try: guardar(raiz, papeleo, f"Cierre {hoy}: {resumen(borrador)}".rstrip(": "))
