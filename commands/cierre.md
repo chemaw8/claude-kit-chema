@@ -48,8 +48,9 @@ estorban al buscar. Busca antes si el tema ya tiene nota. Agrega al final, con f
 absoluta y pocas líneas; enlázala con `[[otra nota]]`. La primera línea (`Estado al
 AAAA-MM-DD: …`) dice solo el estado de hoy: lo anterior ya está en git.
 
-**El estado.** Redáctalo con esta forma. El encabezado y la línea `Vault: actualizado` los
-pone el programa; si no hubo nota, escribe tú `Vault: sin cambios — <razón>`.
+**El estado.** Redáctalo con esta forma para pasárselo al programa en el paso 4; no edites
+`CONTINUAR.md` a mano, que él lo escribe y archiva el anterior. También pone el encabezado
+y la línea `Vault: actualizado`; si no hubo nota, escribe tú `Vault: sin cambios — <razón>`.
 
 ```markdown
 ## Dónde vamos

@@ -573,6 +573,12 @@ class SextaRonda(Base):
 
 
 class PrimeraCorridaReal(Base):
+    def test_un_respaldo_a_la_vista_no_invita_a_borrarlo(self):
+        """El permiso vive en cada máquina: en la segunda, el aviso recomendaba borrar lo que la persona acababa de aceptar en la primera."""
+        r = self.repo("dos-maquinas"); self.commit(r); self.correr("respaldar", "--repo", r); self.gh["repos/yo/dos-maquinas/collaborators"].append({"login": "otra"})
+        razon = self.correr("estado", "--repo", r, KIT_MAQUINA="m2")[1][0]["razon"]; self.assertIn("kit-chema.respaldo true", razon); self.assertIn("única copia", razon); self.assertNotIn("--delete", razon)
+        self.gh["repos/yo/dos-maquinas"]["private"] = False; razon = self.correr("estado", "--repo", r)[1][0]["razon"]; self.assertIn("PÚBLICO", razon); self.assertNotIn("respaldo true", razon)
+
     def test_los_bloques_del_comando_corren_tal_cual(self):
         """Cada orden del agente abre un shell nuevo: un bloque no puede usar una variable que definió otro."""
         r, casa = self.repo("comando"), os.path.join(self.env["HOME"], ".claude"); os.makedirs(casa); self.gh["user"] = {"login": "yo"}
@@ -674,6 +680,7 @@ class Terminar(Base):
         r = self.repo("dos-veces"); self.escribir(r, "pendiente.txt", "x"); self.terminar(r); h = self.git(r, "rev-parse", "HEAD")
         rc, f = self.terminar(r); self.assertEqual((rc, f[0]["estado"], self.git(r, "rev-parse", "HEAD")), (0, "github", h))
         self.commit(r); self.terminar(r); self.assertEqual(self.git(r, "log", "-1", "--format=%s"), f"Cierre {HOY}: listo", "con trabajo nuevo sí")
+        self.commit(r); self.terminar(r, "**`test_conv.py`** pasa"); self.assertEqual(self.git(r, "log", "-1", "--format=%s"), f"Cierre {HOY}: test_conv.py pasa")
 
     def test_contrato_roto_deja_todo_igual(self):
         r = self.repo("roto"); self.terminar(r); h = self.git(r, "rev-parse", "HEAD")
