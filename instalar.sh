@@ -203,7 +203,8 @@ fi
 # En repos con `git config kit-chema.gate true`, un `git push` desde Claude Code solo pasa
 # si el commit tiene sello de revisión (`scripts/sello-push.sh revisar`: pruebas → revisor
 # con otro modelo → veredicto calculado). Dos llaves: esta (máquina) y el git config (repo);
-# sin la segunda el hook es inerte. Fail-open ante error propio. Piloto: spec 002 de
+# sin la segunda el hook es inerte. Fail-open ante error propio; si no arranca o vence, bloquea
+# (onFailure). Una instalación previa lo recibe al reinstalar con KIT_GATE=s. Piloto: spec 002 de
 # claude-entorno; pasa a por defecto solo con dos reportes semanales y council de 5.
 if [ "${KIT_GATE:-}" != "s" ]; then
   echo "hook sello-push: omitido (KIT_GATE=s ./instalar.sh para activarlo; luego 'sello-push.sh activar' en cada repo)"

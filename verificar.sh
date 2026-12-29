@@ -157,6 +157,7 @@ s = json.load(open(sys.argv[1]))
 h = [x for e in s["hooks"]["PreToolUse"] for x in e["hooks"] if x["command"].endswith("sello-push.sh")]
 a = [x for e in s["hooks"]["PreToolUse"] for x in e["hooks"] if x["command"].endswith("anti-secretos.sh")]
 sys.exit(0 if len(h) == 1 and h[0].get("timeout") == 10 and h[0].get("statusMessage") == "propio"
+         and h[0].get("onFailure") == "block"
          and len(a) == 1 and a[0].get("onFailure") == "block" else 1)
 PYI
   chk "instalar.sh actualiza un hook ya registrado (timeout), conserva lo propio y no duplica" $?
@@ -211,7 +212,7 @@ fi
 if command -v python3 >/dev/null 2>&1; then
   python3 - <<'PYF'
 import json, os, sys
-CERRADOS = {"anti-secretos.sh"}
+CERRADOS = {"anti-secretos.sh", "sello-push.sh"}
 ok = True
 for p in ("hooks/hooks.json", "hooks/settings-fragment.json"):
     vistos = set()
