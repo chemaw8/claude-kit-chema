@@ -507,7 +507,7 @@ class Cierre(unittest.TestCase):
         antes = self.trabajo()
         (self.r / "CLAUDE.md").write_text("ajeno")
         self.git(self.r, "add", "CLAUDE.md")
-        for f in ("CLAUDE.md", "DECISIONES.md"):
+        for f in ("CLAUDE.md", "AGENTS.md", "DECISIONES.md"):
             (p / f).write_text("actualizado")
         cabecera = self.encabezado(p)
         self.terminar(proyecto=p, rc=0)
@@ -519,7 +519,7 @@ class Cierre(unittest.TestCase):
             archivos,
             {
                 "mi proyecto/" + f
-                for f in ("CONTINUAR.md", "docs/bitacora.md", "CLAUDE.md", "DECISIONES.md")
+                for f in ("CONTINUAR.md", "docs/bitacora.md", "CLAUDE.md", "AGENTS.md", "DECISIONES.md")
             },
         )
         texto = self.git(p, "show", "HEAD:./CONTINUAR.md")

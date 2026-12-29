@@ -36,7 +36,7 @@ tr=$(sed -n 3p <<<"$leer"); activo=$(sed -n 4p <<<"$leer")
 res=$(grep -F '"tool_use"' "$tr" 2>/dev/null | python3 -c '
 import json,sys,os,re
 raiz=sys.argv[1].rstrip("/")
-PAPELEO={"CONTINUAR.md","DECISIONES.md","CLAUDE.md","bitacora.md"}
+PAPELEO={"CONTINUAR.md","DECISIONES.md","CLAUDE.md","AGENTS.md","bitacora.md"}
 # /cierre corre `python3 "$CIERRE" terminar …`; antes, `bash "$ROTAR" rotar …` (o con la ruta literal). --dry-run no es cierre.
 ROTA=re.compile(r"""(?:rotar-continuar\.sh|\$\{?ROTAR\}?)["\x27]?\s+rotar\b|(?:cierre\.py|\$\{?CIERRE\}?)["\x27]?\s+terminar\b""")
 idx=0; ultimo_cont=-1; trabajo=[]; commits=0; rotado=False

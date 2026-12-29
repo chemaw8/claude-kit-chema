@@ -72,7 +72,7 @@ nombre_de() {
 # paso puede tocar la ficha o DECISIONES. Esos archivos están pendientes por diseño
 # en el momento de anclar, así que no cuentan como trabajo sin cerrar. Lo usan
 # `anclar` (para calcular el campo) y `reconciliar` (para juzgarlo).
-PAPELEO='(^|/)(CONTINUAR|CLAUDE|DECISIONES)\.md$|(^|/)docs/bitacora\.md$|(^|/)\.claude/settings\.json$|(^|/)\.gitignore$'
+PAPELEO='(^|/)(CONTINUAR|CLAUDE|AGENTS|DECISIONES)\.md$|(^|/)docs/bitacora\.md$|(^|/)\.claude/settings\.json$|(^|/)\.gitignore$'
 
 # Trabajo REAL sin commitear, una sola definición para los dos que la necesitan.
 # El estado ocupa las 2 primeras columnas y la ruta empieza en la 4ª: se corta por
@@ -324,7 +324,7 @@ frescura() {
     local lista rc_find; lista="$(mktemp)"
     (cd "$dir" && find . -type f -newer CONTINUAR.md \
       -not -path '*/.git/*' -not -path '*/node_modules/*' \
-      -not -name 'CONTINUAR.md' -not -name 'CLAUDE.md' -not -name 'DECISIONES.md' \
+      -not -name 'CONTINUAR.md' -not -name 'CLAUDE.md' -not -name 'AGENTS.md' -not -name 'DECISIONES.md' \
       -not -path '*/docs/bitacora.md' -not -path '*/.claude/settings.json' -not -name '.gitignore' \
       -print0 2>/dev/null) > "$lista"; rc_find=$?
     if [ "$rc_find" -ne 0 ]; then
@@ -341,7 +341,7 @@ frescura() {
 
   commit_real="$(git -C "$dir" rev-parse --short HEAD 2>/dev/null)"
   # Papeleo del propio cierre: /cierre escribe CONTINUAR.md, rota a la bitácora,
-  # y de paso puede corregir la ficha (CLAUDE.md) o anotar en DECISIONES.md; graba
+  # y de paso puede corregir la ficha (CLAUDE.md o AGENTS.md) o anotar en DECISIONES.md; graba
   # el ancla con el HEAD de ANTES y luego commitea, así que HEAD queda un paso
   # adelante aunque no haya trabajo real pendiente. El estado sigue fresco si lo
   # ÚNICO que cambió desde el ancla son esos archivos narrativos del kit — el
@@ -1070,6 +1070,9 @@ EOF
                       "$(cd "$p6" && git rev-parse --abbrev-ref HEAD)" > "$p6/CONTINUAR.md"
   cmd_reconciliar "$p6" >/dev/null 2>&1 \
     || { err "autotest: el repo del caso de renombre debía partir de fresco"; f=1; }
+  echo ficha > "$p6/AGENTS.md"; cmd_reconciliar "$p6" >/dev/null 2>&1 \
+    || { err "autotest: la ficha en AGENTS.md también es papeleo del cierre"; f=1; }
+  rm -f "$p6/AGENTS.md"
   ( cd "$p6" && git mv CLAUDE.md codigo.py )
   cmd_reconciliar "$p6" >/dev/null 2>&1; rc6=$?
   [ "$rc6" -eq 1 ] || { err "autotest: renombrar papeleo a un archivo real debía dar 1 (rancio), dio $rc6"; f=1; }
