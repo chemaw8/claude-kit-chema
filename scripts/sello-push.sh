@@ -227,7 +227,7 @@ if len(diff_full.encode()) > LIM:
 else: diff_txt = diff_full
 ficha, ficha_txt = "repo", ""
 # La del commit que se revisa, no la del disco: lo local sin subir no sale hacia el revisor.
-fichas = [r.stdout.strip() for r in (sh(["git", "-C", REPO, "show", f"HEAD:{n}"]) for n in ("CLAUDE.md", "AGENTS.md")) if r.returncode == 0 and r.stdout.strip()]
+fichas = [r.stdout.strip() for r in (sh(["git", "-C", REPO, "show", f"{head}:{n}"]) for n in ("CLAUDE.md", "AGENTS.md")) if r.returncode == 0 and r.stdout.strip()]
 if fichas: ficha_txt = "\n\n".join(f for f in fichas if f != "@AGENTS.md")[:8192]
 else:
     partes = [f"--- {n} ---\n" + open(os.path.join(REPO, n), errors="replace").read() for n in ("README.md", "GOBERNANZA.md") if os.path.isfile(os.path.join(REPO, n))]

@@ -167,7 +167,7 @@ cmd_anclar() {
 avisos_ficha() {
   [ -n "${ROTAR_SIN_FICHA:-}" ] && return 0          # el backstop solo usa el código de salida, y tiene 10 s para todo
   command -v python3 >/dev/null 2>&1 || return 0
-  python3 - "$1" <<'PY' >&2 2>/dev/null || echo "⚠ ficha: no se pudo revisar a tiempo" >&2
+  python3 - "$1" <<'PY' >&2 2>/dev/null || echo "⚠ ficha: no se pudo revisar (se acabó el tiempo o falló la lectura)" >&2
 import json, os, re, subprocess, sys, time
 sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 raiz, TOPE = sys.argv[1], 10
