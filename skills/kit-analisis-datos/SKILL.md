@@ -41,13 +41,14 @@ gráfica.
 Este es el orden. El primer paso es el que más se salta y el que decide si el
 resto sirve.
 
-1. Entender el dato antes de analizarlo. Antes de calcular nada, revisa qué
-   tienes: el esquema (qué columnas hay y qué significan), el periodo que cubre,
-   los huecos (valores vacíos, fechas faltantes), los duplicados y las unidades
-   (pesos o dólares, con o sin IVA, diario o mensual). Confirma también el
-   grano: qué representa exactamente una fila (¿una venta, un renglón de ticket,
-   un cliente, un día?); agregar o cruzar tablas sin saberlo es la causa típica
-   de sumas dobles. Reporta lo que encuentres:
+1. Entender el dato antes de analizarlo. Antes de calcular nada, haz el inventario
+   del archivo: hojas (también las ocultas), imágenes y notas; no digas «no viene»
+   sin haber buscado en todas. Luego revisa qué tienes: el esquema (qué columnas
+   hay y qué significan), el periodo que cubre, los huecos (valores vacíos, fechas
+   faltantes), los duplicados y las unidades (pesos o dólares, con o sin IVA,
+   diario o mensual). Confirma también el grano: qué representa exactamente una
+   fila (¿una venta, un renglón de ticket, un cliente, un día?); agregar o cruzar
+   tablas sin saberlo es la causa típica de sumas dobles. Reporta lo que encuentres:
    la calidad del dato es parte del entregable, no un paso escondido.
    Si a la fuente nueva le falta un periodo o una serie, o rehaces algo ya
    entregado, antes de dar un dato por inexistente búscalo en lo que ya se hizo,
@@ -80,7 +81,10 @@ resto sirve.
    informe, el código que lo produjo tiene que existir y poder reejecutarse.
 4. Hallazgos rankeados por impacto. Ordena lo que encontraste de mayor a menor
    relevancia para quien decide. Lo que cambia una decisión va arriba; la
-   curiosidad estadística sin consecuencia, al final o fuera.
+   curiosidad estadística sin consecuencia, al final o fuera. Antes de cerrar,
+   pon cada pregunta del paso 2 junto a su respuesta: ¿coinciden unidad,
+   población, denominador y comparación? Si pide «cuáles», escribe cada condición
+   y cuántos casos aporta.
 5. Gráficas honestas. Ejes numéricos desde cero, salvo que haya una razón que
    declaras junto a la gráfica. Nada de recortar el periodo para que la tendencia
    se vea como quieres (cherry-picking): se muestra el rango completo y
@@ -109,18 +113,12 @@ Antes de entregar, con los datos y el análisis delante:
 
 ## Errores típicos
 
-- Analizar sin mirar huecos ni duplicados. Sacar promedios y tendencias de datos
-  que tienen filas repetidas o meses faltantes: el número sale, pero está mal y
-  no te enteras.
 - Promedios que esconden la distribución. Reportar "el ticket promedio es $340"
   cuando la mitad compra $80 y unos pocos $2.000. El promedio solo no dice nada;
   mira también la mediana y la dispersión.
 - Correlación vendida como causa. "Subieron las dos cosas a la vez, luego una
   causó la otra." Que dos series se muevan juntas no prueba que una explique la
   otra; dilo como correlación mientras no tengas más.
-- Gráficas con ejes recortados. Empezar el eje en 90 en vez de 0 para que una
-  diferencia pequeña parezca enorme. Es la forma más común de mentir con una
-  gráfica siendo técnicamente cierto el dato.
 - Explicar ruido como si fuera señal. Buscar la causa de una variación que cabe
   dentro de la fluctuación normal de la métrica. Antes de explicar un cambio,
   confirma que supera la variación habitual; si no, es ruido, no hallazgo.
