@@ -19,6 +19,20 @@
   se midieron y quedaron fuera por ruidosos.
 - **`instalar.sh` también instala los scripts `.py`** (solo copiaba los `.sh`) y copia `anti-secretos.sh` aunque no lo actives, porque `/cierre` le pregunta. `verificar.sh` comprueba
   las dos cosas cerrando un proyecto con la instalación por omisión.
+- **kit-codigo: lo que no se puede deshacer, o corre solo y escribe fuera de su carpeta, se ataca antes de su primera corrida real** (borrador). Paso nuevo en el flujo por
+  feature y sección «Lo que nunca debe pasar» en la plantilla de spec, que es la lista que recibe quien ataca. Tope de tres rondas; después decide la persona.
+  Piloto del 2026-12-28 con `scripts/cierre.py`, que sube código sin nadie mirando. Con sus pruebas siempre en verde:
+  | Quién lo revisó | Pruebas en verde | Qué encontró |
+  |---|---|---|
+  | El autor, con 24 pruebas propias | 24 | nada |
+  | Otro modelo, 48 pruebas de aceptación escritas leyendo solo la spec, antes de ver el código | 24 | 2 defectos |
+  | 80 errores sembrados | 75 | 29 no los veía ninguna prueba; 5 eran huecos reales |
+  | Cinco rondas de ataque, alternando dos familias de modelo | 83, 99, 124, 129 y 139 | 10, 26, 7, 8 y 6 fallas: publicaba trabajo privado, borraba un `.env`, decía «a salvo» sin estarlo |
+  | Otra, solo contra lo agregado después de la quinta | 144 | 7 fallas; la peor: un `git pull` normal bastaba para publicar a un colaborador lo que otra sesión dejó a medias |
+  | Y otra contra ese arreglo | 147 | 2, ya ninguna que publicara o perdiera trabajo |
+
+  La investigación previa ponía primero la aceptación escrita por otro; aquí rindió más el ataque, y es lo único que entra. Es un solo programa: no prueba que rinda
+  igual en otro código. Se retira si en sus tres primeros usos no encuentra nada que las pruebas no hubieran visto.
 - **`evaluador-council` y `lector-fresco` corren en `effort: medium`** (2026-12-27). Sin ese campo heredaban el nivel de la sesión: trabajando en `max`, todo el council corría en
   `max`. Medido con Opus 5.6 como autor y como revisor, 104 corridas calificadas por un programa: mismos arreglos (5 de 7) y mismos errores hallados (48 de 48) en los dos niveles;
   `max` cuesta 8 veces más y tarda de 8 a 11. Son bancos chicos de código: no se midió evaluar decisiones ni leer entregables. Quien quiera más, lo pide al invocarlos.

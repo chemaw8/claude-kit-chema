@@ -44,7 +44,10 @@ CONTINUAR). Nunca lo decidas en silencio.
    de éxito verificable.
 5. **Implementación**: una tarea a la vez; TDD según kit-codigo.
 6. **Validación**: recorrer la spec RF por RF: qué comprobación cubre cada uno.
-7. **Cambio**: nuevo requisito → primero el diff de la spec, luego el código.
+7. **Ataque**, solo si no se puede deshacer, o corre sola y escribe fuera de su
+   carpeta: otro agente intenta romperla en una copia, con la sección «Lo que
+   nunca debe pasar» de la spec como lista (kit-codigo, paso 4).
+8. **Cambio**: nuevo requisito → primero el diff de la spec, luego el código.
 
 En fichas, CONTINUAR y specs, cada gate lleva comando + condición de éxito, no
 un total fijo de pruebas. Para una suite: ejecución completa del alcance previsto,

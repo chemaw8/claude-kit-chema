@@ -20,6 +20,12 @@
 <!-- Entradas vacías, duplicados, datos corruptos, concurrencia. Los que
      descubras después de implementar costaban 10x menos aquí. -->
 
+## Lo que nunca debe pasar
+<!-- Solo si no se puede deshacer, o corre sola y escribe fuera de su carpeta.
+     Si no, borra esta sección. De 2 a 5 daños, el peor primero:
+     qué no puede salir, perderse ni cobrarse, y qué no puede decir en falso.
+     Es la lista que recibe quien ataque la entrega. -->
+
 ## Fuera de alcance
 <!-- Tan importante como lo de adentro: qué NO hace esta feature, para que
      nadie (ni un agente) lo agregue de contrabando. -->
