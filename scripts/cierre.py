@@ -987,7 +987,7 @@ def terminar(args):
     filas = atender(copias, respaldar=True, subir=pedidas, esperar=args.esperar)
     fuera = sin_git(raiz, papeleo) if raiz else []
     for f in filas:                                                # si el estado o la bitácora recién escritos no viajan, decir «a salvo» sería falso
-        if fuera and f["repo"] == raiz: f.update(atender=f["atender"] or bool({papeleo[0], papeleo[3]} & set(fuera)), ignorados=fuera)
+        if fuera and f["repo"] == raiz: f.update(atender=f["atender"] or bool({papeleo[PAPELEO.index(p)] for p in ("CONTINUAR.md", "docs/bitacora.md")} & set(fuera)), ignorados=fuera)
     if not raiz: filas.insert(0, fila_suelta(proyecto, "solo-aqui", "no es un repositorio git"))
     return filas, notas
 

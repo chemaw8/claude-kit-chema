@@ -226,7 +226,8 @@ if len(diff_full.encode()) > LIM:
     diff_txt, truncado = "".join(acc), True
 else: diff_txt = diff_full
 ficha, ficha_txt = "repo", ""
-fichas = [open(os.path.join(REPO, n), errors="replace").read().strip() for n in ("CLAUDE.md", "AGENTS.md") if os.path.isfile(os.path.join(REPO, n))]
+# La del commit que se revisa, no la del disco: lo local sin subir no sale hacia el revisor.
+fichas = [r.stdout.strip() for r in (sh(["git", "-C", REPO, "show", f"HEAD:{n}"]) for n in ("CLAUDE.md", "AGENTS.md")) if r.returncode == 0 and r.stdout.strip()]
 if fichas: ficha_txt = "\n\n".join(f for f in fichas if f != "@AGENTS.md")[:8192]
 else:
     partes = [f"--- {n} ---\n" + open(os.path.join(REPO, n), errors="replace").read() for n in ("README.md", "GOBERNANZA.md") if os.path.isfile(os.path.join(REPO, n))]
@@ -665,6 +666,8 @@ cmd_autotest() {
   [ $rc -eq 0 ] && [ "$c" = suite ] || fallo "una CLAUDE.md que no es la de la raíz debió correr la suite entera (rc=$rc, corrió '$c')"
   git -C "$P" push -q origin main 2>/dev/null; printf '@AGENTS.md\n' > "$P/CLAUDE.md"; echo 'la ficha vive aquí' > "$P/AGENTS.md"; revisa_papel "ficha en AGENTS.md"
   [ $rc -eq 0 ] && [ "$c" = papeleo ] || fallo "la ficha en AGENTS.md de la raíz también es papeleo (rc=$rc, corrió '$c')"
+  echo 'nota local que nadie subió' > "$P/AGENTS.md"; echo b > "$P/b"; git -C "$P" add b; git -C "$P" commit -qm b; rm -f "$t/pedido"
+  out=$(SELLO_REVISOR="cat > '$t/pedido'; cat '$t/aprobado.json'" cmd_revisar "$P" 2>&1); grep -q 'la ficha vive aquí' "$t/pedido" && ! grep -q 'nota local' "$t/pedido" || fallo "al revisor le llega la ficha del commit, no la del disco"
   # 15 llave y ledger parseable
   cmd_llave desactivar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate 2>/dev/null)" != true ] || fallo "desactivar no quitó la llave"
   cmd_llave activar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate)" = true ] || fallo "activar no puso la llave"

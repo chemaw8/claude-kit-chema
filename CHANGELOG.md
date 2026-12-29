@@ -6,7 +6,11 @@
   en `AGENTS.md`: solo, la lee; con un `CLAUDE.md` al lado, no; con el import, sí. Dos reglas más: solo lo que no se deduce del código, y órdenes directas.
 - **`/cierre` reconoce la ficha en `AGENTS.md`**: la guarda con el resto del papeleo, `reconciliar` no la
   toma por trabajo sin cerrar, el aviso de cierre tampoco, y el revisor del sello la lee. Antes solo
-  conocían `CLAUDE.md`, y con la ficha en `AGENTS.md` cada ajuste contaba como trabajo pendiente.
+  conocían `CLAUDE.md`, y con la ficha en `AGENTS.md` cada ajuste contaba como trabajo pendiente. Un `AGENTS.md`
+  de subcarpeta sí cuenta: puede ser el producto.
+- **Council de tres familias (2026-12-29): aprobado con cambios**, ya hechos. En otro perfil (`CLAUDE_DIR`) los
+  hooks se registran con su ruta real, porque una que no existe dejaba sin Bash; los avisos de ficha tienen 4 s y el
+  aviso de cierre no los calcula; al revisor del sello le llega la ficha del commit, no la del disco.
 - **`rotar-continuar.sh reconciliar` avisa si la ficha cita algo que ya no existe** (rutas, `npm run X`, `make X`) o si hay `AGENTS.md` y `CLAUDE.md` sin importarse. Solo avisa: no
   cambia el veredicto ni el código de salida. Medido en 71 fichas reales: la primera versión daba 65 referencias y 1 era real; la que queda da 3 avisos (1 referencia y 2 de
   fichas sin importar), los 3 reales. Como son pocos, se repitió sobre 623 versiones pasadas: 7 avisos distintos, 5 reales; los 2 falsos son carpetas privadas que solo faltan en un

@@ -72,7 +72,7 @@ nombre_de() {
 # paso puede tocar la ficha o DECISIONES. Esos archivos están pendientes por diseño
 # en el momento de anclar, así que no cuentan como trabajo sin cerrar. Lo usan
 # `anclar` (para calcular el campo) y `reconciliar` (para juzgarlo).
-PAPELEO='(^|/)(CONTINUAR|CLAUDE|AGENTS|DECISIONES)\.md$|(^|/)docs/bitacora\.md$|(^|/)\.claude/settings\.json$|(^|/)\.gitignore$'
+PAPELEO='(^|/)(CONTINUAR|CLAUDE|DECISIONES)\.md$|(^|/)docs/bitacora\.md$|(^|/)\.claude/settings\.json$|(^|/)\.gitignore$'
 
 # Trabajo REAL sin commitear, una sola definición para los dos que la necesitan.
 # El estado ocupa las 2 primeras columnas y la ruta empieza en la 4ª: se corta por
@@ -94,6 +94,11 @@ PAPELEO='(^|/)(CONTINUAR|CLAUDE|AGENTS|DECISIONES)\.md$|(^|/)docs/bitacora\.md$|
 # presentaciones viven todas en un solo repo). Sin el pathspec, lo sin rastrear en
 # una carpeta hermana —un inbox— marcaba rancio a todos los proyectos del repo
 # (medido el 2026-10-08: dos presentaciones salían rancias por un inbox hermano).
+# Lo mismo que PAPELEO, más la ficha en el AGENTS.md de la raíz de ESTE proyecto: el de una subcarpeta puede ser el producto.
+papeleo_de() {
+  local p; p="$(git -C "$1" rev-parse --show-prefix 2>/dev/null | sed 's/[][\\.*^$+?(){}|]/\\&/g')"
+  printf '%s|^%sAGENTS\\.md$' "$PAPELEO" "$p"
+}
 sucios_de() {
   local salida rc lista
   salida="$(git -C "$1" status --porcelain --untracked-files=all -- . 2>/dev/null)"; rc=$?
@@ -102,7 +107,7 @@ sucios_de() {
       { ruta = substr($0, 4); i = index(ruta, " -> ")
         if (i) { print substr(ruta, 1, i - 1); print substr(ruta, i + 4) }
         else print ruta }' \
-    | sed -E 's/^"//; s/"$//' | grep -vE "$PAPELEO" || true)"   # grep sin coincidencias sale 1
+    | sed -E 's/^"//; s/"$//' | grep -vE "$(papeleo_de "$1")" || true)"   # grep sin coincidencias sale 1
   printf '%s' "$lista"
 }
 
@@ -160,15 +165,18 @@ cmd_anclar() {
 # se busca aquí: rutas, `npm run X` y `make X` entre comillas invertidas que ya no existen. Son
 # avisos: hay falsas alarmas, no llevan «✗» (el backstop cita la primera) y no tocan el veredicto.
 avisos_ficha() {
+  [ -n "${ROTAR_SIN_FICHA:-}" ] && return 0          # el backstop solo usa el código de salida, y tiene 10 s para todo
   command -v python3 >/dev/null 2>&1 || return 0
-  python3 - "$1" <<'PY' >&2 2>/dev/null || echo "⚠ ficha: no se pudo revisar" >&2
-import json, os, re, subprocess, sys
+  python3 - "$1" <<'PY' >&2 2>/dev/null || echo "⚠ ficha: no se pudo revisar a tiempo" >&2
+import json, os, re, subprocess, sys, time
 sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 raiz, TOPE = sys.argv[1], 10
 EXT = r"\.(?:py|sh|md|sql|R|rb|go|rs|js|mjs|cjs|ts|tsx|jsx|ipynb|json|ya?ml|toml|html|css|csv|xlsx|pdf|pptx|docx|txt)$"
 
-def git(*a, entrada=None):
-    return subprocess.run(["git", "-C", raiz, *a], capture_output=True, text=True, errors="replace", input=entrada)
+fin = time.monotonic() + 4                   # para todo: es un aviso, y un repo enorme no puede frenar la apertura
+def git(*a, entrada=None):                   # sin bajar objetos que un clon parcial no tenga
+    return subprocess.run(["git", "-C", raiz, *a], capture_output=True, text=True, errors="replace", input=entrada,
+                          timeout=max(0.1, fin - time.monotonic()), env={**os.environ, "GIT_NO_LAZY_FETCH": "1"})
 
 fichas, vistos = {}, set()
 for n in ("CLAUDE.md", "AGENTS.md"):
@@ -198,7 +206,7 @@ else:
 rutas = set()                                # cada archivo y sus carpetas, también vistos desde dentro («api/x.py»)
 for a in archivos:
     partes = a.split("/")
-    for i in range(len(partes)):
+    for i in range(len(partes) if len(archivos) < 20000 else 1):
         for j in range(i + 1, len(partes) + 1): rutas.add("/".join(partes[i:j]))
 
 def leer(nombres):
@@ -324,7 +332,7 @@ frescura() {
     local lista rc_find; lista="$(mktemp)"
     (cd "$dir" && find . -type f -newer CONTINUAR.md \
       -not -path '*/.git/*' -not -path '*/node_modules/*' \
-      -not -name 'CONTINUAR.md' -not -name 'CLAUDE.md' -not -name 'AGENTS.md' -not -name 'DECISIONES.md' \
+      -not -name 'CONTINUAR.md' -not -name 'CLAUDE.md' -not -path './AGENTS.md' -not -name 'DECISIONES.md' \
       -not -path '*/docs/bitacora.md' -not -path '*/.claude/settings.json' -not -name '.gitignore' \
       -print0 2>/dev/null) > "$lista"; rc_find=$?
     if [ "$rc_find" -ne 0 ]; then
@@ -404,7 +412,7 @@ frescura() {
     return 3; }
   # grep devuelve 1 si no queda nada tras filtrar el papeleo: es el caso fresco,
   # no un error — por eso se filtra sobre la variable, sin mirar su $?.
-  otros="$(printf '%s\n' "$cambiados" | grep -vE "$PAPELEO")"
+  otros="$(printf '%s\n' "$cambiados" | grep -vE "$(papeleo_de "$dir")")"
   if [ -n "$otros" ]; then
     err "hubo trabajo real después del último cierre — archivos fuera del papeleo cambiaron:"
     printf '%s\n' "$otros" | sed 's/^/     · /' >&2
@@ -1072,7 +1080,12 @@ EOF
     || { err "autotest: el repo del caso de renombre debía partir de fresco"; f=1; }
   echo ficha > "$p6/AGENTS.md"; cmd_reconciliar "$p6" >/dev/null 2>&1 \
     || { err "autotest: la ficha en AGENTS.md también es papeleo del cierre"; f=1; }
-  rm -f "$p6/AGENTS.md"
+  mkdir "$p6/plantillas"; mv "$p6/AGENTS.md" "$p6/plantillas/"; cmd_reconciliar "$p6" >/dev/null 2>&1 \
+    && { err "autotest: un AGENTS.md de subcarpeta puede ser el producto: sí es trabajo sin cerrar"; f=1; }
+  rm -rf "$p6/plantillas"
+  mkdir "$p6/sub"; printf "$PLANTILLA" "$(cd "$p6" && git rev-parse --short HEAD)" "$(cd "$p6" && git rev-parse --abbrev-ref HEAD)" > "$p6/sub/CONTINUAR.md"; echo ficha > "$p6/sub/AGENTS.md"
+  cmd_reconciliar "$p6/sub" >/dev/null 2>&1 || { err "autotest: el AGENTS.md de un proyecto en subcarpeta es su ficha"; f=1; }
+  rm -rf "$p6/sub"
   ( cd "$p6" && git mv CLAUDE.md codigo.py )
   cmd_reconciliar "$p6" >/dev/null 2>&1; rc6=$?
   [ "$rc6" -eq 1 ] || { err "autotest: renombrar papeleo a un archivo real debía dar 1 (rancio), dio $rc6"; f=1; }

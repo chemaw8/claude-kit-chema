@@ -99,12 +99,20 @@ done
 # fragmento, sin pisar hooks que ya tengas y sin duplicar si ya están.
 fusionar_hooks() { # fusionar_hooks <evento> [evento...]
   python3 - "$DIR/settings.json" "$KIT/hooks/settings-fragment.json" "$@" <<'PY'
-import json, sys, os
+import json, sys, os, shlex
 destino, fragmento = sys.argv[1], sys.argv[2]
 solo = set(sys.argv[3:])  # eventos a fusionar; si va vacío, se fusionan todos
 solo_cmd = os.environ.get("SOLO_CMD", "")  # si se define, solo entradas cuyo comando lo contenga
 s = json.load(open(destino)) if os.path.exists(destino) else {}
 f = json.load(open(fragmento))
+# Los hooks se copian a ESTE perfil. El fragmento dice «$HOME/.claude»: en otro CLAUDE_DIR se registra su ruta, porque
+# con onFailure: block una que no existe deja sin Bash.
+perfil = os.path.dirname(os.path.abspath(destino))
+if os.path.realpath(perfil) != os.path.realpath(os.path.expanduser("~/.claude")):
+    propios = {h["command"] for es in f["hooks"].values() for e in es for h in e.get("hooks", [])}
+    for hs in (f["hooks"], s.get("hooks") or {}):
+        for h in (h for es in hs.values() for e in es for h in e.get("hooks", []) if h.get("command") in propios):
+            h["command"] = h["command"].replace("$HOME/.claude", shlex.quote(perfil), 1)
 hooks = s.setdefault("hooks", {})
 for evento, entradas in f["hooks"].items():
     if solo and evento not in solo:

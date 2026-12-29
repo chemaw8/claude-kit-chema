@@ -76,10 +76,12 @@ resto sirve.
 4. Verificación: recomputar los totales por otra vía. Antes de entregar, vuelve a
    sumar por un camino distinto al que usaste. Si las dos vías no dan lo mismo,
    hay un error: encuéntralo, no promedies. Si entregas Excel con fórmulas:
-   - Recalcúlalo con `recalc.py` de la skill `xlsx`, si está: exige `status:
-     success` y revisa `not_computed` (sale con 0 aunque haya celdas con error).
-   - Cambia el plazo y lleva un supuesto a un extremo creíble: los totales se
-     mueven solos. En una copia, rompe una celda: el aviso general cambia.
+   - Recalcúlalo con `recalc.py` de la skill `xlsx`: exige `status: success` y
+     revisa `not_computed` (sale con 0 aunque haya celdas con error). Si no está,
+     ábrelo en LibreOffice o Excel; si no puedes, dilo.
+   - Pon una celda de control que resuma los cuadres. En una copia, cambia el
+     plazo, lleva un supuesto a un extremo creíble (los totales se mueven solos)
+     y rompe una celda (la de control lo dice).
 5. Presentar con formato consistente. Toda cifra sale con la misma moneda, los
    mismos decimales y separadores de miles. Mezclar formatos hace que el lector
    compare mal y desconfíe del resto.

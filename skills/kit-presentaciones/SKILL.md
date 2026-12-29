@@ -67,7 +67,8 @@ Antes de dar por terminado, con el archivo abierto delante:
 - ¿Los títulos, leídos solos y en orden, cuentan la historia completa?
 - ¿Sacaste del archivo final (no de memoria) la lista «cifra · periodo · lámina ·
   fuente»? Cada cifra coincide con su fuente, visible en la lámina; la misma métrica
-  y periodo coincide en todas; cada tendencia escrita coincide con su gráfica.
+  y periodo coincide en todas; cada valor y tendencia escritos coinciden
+  con su gráfica.
 - ¿Cada lámina defiende una sola idea?
 - ¿El contraste y la tipografía se leen bien, también proyectados o en pantalla
   pequeña?

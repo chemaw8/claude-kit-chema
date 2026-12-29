@@ -129,7 +129,7 @@ Tras la aprobación:
    <borrador>`; nunca lo reescribas directo, sin importar su tamaño: el helper
    archiva lo desplazado y verifica cero pérdida.
 3. Comprueba con `bash "$ROTAR" contrato <proyecto>` y `bash "$ROTAR" reconciliar
-   <proyecto>`: el segundo no debe dar avisos «ficha:».
+   <proyecto>`. De los avisos «ficha:» del segundo, corrige los ciertos y di cuáles no lo son.
 4. Revisa que `.gitignore` no excluya `CLAUDE.md` ni `AGENTS.md`: algunos frameworks
    los generan y los ignoran, y entonces la ficha no se versiona ni viaja.
 5. Commitea. Si el proyecto no tiene remoto y debería tenerlo, dilo.
