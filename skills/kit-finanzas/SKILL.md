@@ -75,7 +75,11 @@ resto sirve.
    una sola apuesta disfrazada de certeza.
 4. Verificación: recomputar los totales por otra vía. Antes de entregar, vuelve a
    sumar por un camino distinto al que usaste. Si las dos vías no dan lo mismo,
-   hay un error: encuéntralo, no promedies.
+   hay un error: encuéntralo, no promedies. Si entregas Excel con fórmulas:
+   - Recalcúlalo con `recalc.py` de la skill `xlsx`, si está: exige `status:
+     success` y revisa `not_computed` (sale con 0 aunque haya celdas con error).
+   - Cambia el plazo y lleva un supuesto a un extremo creíble: los totales se
+     mueven solos. En una copia, rompe una celda: el aviso general cambia.
 5. Presentar con formato consistente. Toda cifra sale con la misma moneda, los
    mismos decimales y separadores de miles. Mezclar formatos hace que el lector
    compare mal y desconfíe del resto.
@@ -86,8 +90,8 @@ Antes de entregar, con los números y el cálculo delante:
 
 - ¿Los supuestos están explícitos y listados aparte?
 - ¿Los cálculos están a la vista y se pueden reejecutar? Si el entregable es
-  una hoja de cálculo: fórmulas vivas en las celdas calculadas, no valores
-  pegados; cambiar un supuesto debe actualizar el resultado sin rehacer nada.
+  una hoja de cálculo: ¿fórmulas vivas, no valores pegados, recalculada y
+  forzada (plazo, supuesto extremo, celda rota en una copia)?
 - ¿Los totales se verificaron dos veces, por caminos distintos?
 - Si una cifra declarada no cuadra con su propio cálculo, ¿el resultado sale
   corregido cuando el insumo prueba cuál lectura vale y, si no alcanza, queda como
@@ -97,15 +101,9 @@ Antes de entregar, con los números y el cálculo delante:
 
 ## Errores típicos
 
-- Aritmética mental en los montos. Sumar o multiplicar dinero "de cabeza" y
-  escribir el resultado: es donde más entran los errores y nadie puede
-  rastrearlos. Todo monto sale de una operación visible.
 - Supuestos enterrados en el texto. Meter el precio o la tasa en medio de un
   párrafo en vez de listarlos: el lector no los encuentra para discutirlos y el
   cálculo queda imposible de actualizar.
-- Una sola cifra puntual para el futuro. Entregar "venderemos $2.400.000 el
-  próximo año" como dato firme, sin rango ni escenarios, finge una precisión que
-  no se tiene.
 - Mezclar monedas o IVA sin decirlo. Sumar pesos con dólares, o montos con IVA
   incluido junto a otros sin IVA, sin declararlo: el total resultante no
   significa nada.
