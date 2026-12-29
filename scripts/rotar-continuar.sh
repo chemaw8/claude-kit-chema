@@ -164,7 +164,7 @@ cmd_reconciliar() {
   local cab commit_esc limpio commit_real
   cab="$(head -1 "$f")"
   commit_esc="$(printf '%s' "$cab" | grep -oE 'commit [0-9a-f]+' | awk '{print $2}')"
-  limpio="$(printf '%s' "$cab" | grep -oE 'cierre limpio: (sí|si|no)' | sed 's/.*: //')"
+  limpio="$(printf '%s' "$cab" | grep -oE 'cierre limpio: [^[:space:]]+' | sed 's/.*: //')"   # entero: «no-se-pudo-saber» no es «no»
 
   case "$limpio" in
     no) err "el último cierre NO fue limpio — reconstruye del git diff antes de creerle al estado"; return 1 ;;
@@ -454,25 +454,30 @@ from collections import Counter
 
 viejo, nuevo, bit, hoy, dry = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] == "1"
 
+def abrir(p, modo="r"):      # un byte que no es UTF-8 se conserva tal cual
+    return open(p, modo, encoding="utf-8", errors="surrogateescape", newline="\n")
+
 def lineas(p):
-    with open(p, encoding="utf-8") as fh:
+    with abrir(p) as fh:
         return [l.rstrip("\n") for l in fh]
 
 def norm(l):
     return l.strip()
 
-# Contenido real: se ignoran líneas vacías, separadores y el título de nivel 1.
-# El H1 es la etiqueta del documento, nunca información — y archivarlo metería
-# un encabezado de nivel 1 en medio de la bitácora y le rompería la estructura.
+# Contenido real: se ignoran líneas vacías, separadores y el título del documento, que es
+# solo la PRIMERA línea. Las demás que empiezan con «# » son comentarios dentro de un bloque
+# de código, y un «<!-- … -->» puede ser una nota: no verse no es no decir nada (2026-12-28:
+# se perdían, y como la verificación usaba este mismo filtro, afirmaba «cero pérdida»).
 def sustantiva(l):
     n = norm(l)
-    if not n or set(n) == {"-"} or n.startswith("<!--"):
-        return False
-    if n.startswith("# ") and not n.startswith("## "):
-        return False
-    return True
+    return bool(n) and set(n) != {"-"}
 
-v, n = lineas(viejo), lineas(nuevo)
+def sin_titulo(ls):
+    i = next((i for i, l in enumerate(ls) if norm(l)), None)
+    return ls[:i] + ls[i + 1:] if i is not None and norm(ls[i]).startswith("# ") else ls
+
+entero = lineas(viejo)
+v, n = sin_titulo(entero), sin_titulo(lineas(nuevo))
 # Se trabaja por OCURRENCIAS, no por conjunto: una línea idéntica bajo padres
 # distintos (hijos de listas anidadas, un ítem citado en dos secciones) es
 # información distinta y no se debe colapsar.
@@ -535,17 +540,22 @@ if dry:
     sys.exit(0)
 
 # Respaldo en memoria para revertir si la verificación post-escritura falla.
-respaldo_viejo = "".join(x + "\n" for x in v)
-bit_prev = open(bit, encoding="utf-8").read() if os.path.exists(bit) else None
+respaldo_viejo = "".join(x + "\n" for x in entero)
+bit_prev = abrir(bit).read() if os.path.exists(bit) else None
 
 # Orden a prueba de fallos: primero archivar, después reemplazar.
 os.makedirs(os.path.dirname(bit), exist_ok=True)
 if bit_prev is None:
-    with open(bit, "w", encoding="utf-8") as fh:
+    with abrir(bit, "w") as fh:
         fh.write("# Bitácora\n\nHistoria del proyecto. Se lee al retomar tras un hueco\n"
                  "largo o cuando CONTINUAR.md no basta. Append-only: no se edita.\n")
 
-with open(bit, "a", encoding="utf-8") as fh:
+# Un «# …» o un «<!--» sin cerrar, sueltos en la bitácora, serían un título o esconderían todo lo que sigue: con sangría son texto.
+def legible(l):
+    s = l.lstrip()
+    return "    " + s if s.startswith("# ") or ("<!--" in s and "-->" not in s) else l
+
+with abrir(bit, "a") as fh:
     fh.write(f"\n## {hoy} — rotado desde CONTINUAR.md\n\n")
     ult_seccion, ult_padre = None, None
     for l, seccion, padre in desplazado:
@@ -557,7 +567,7 @@ with open(bit, "a", encoding="utf-8") as fh:
             if padre:
                 fh.write(f"> bajo: {padre}\n")
             ult_padre = padre
-        fh.write(l + "\n")
+        fh.write(legible(l) + "\n")
 
 aplicar(nuevo, viejo)
 
@@ -568,12 +578,12 @@ final = Counter(norm(l) for l in lineas(viejo) if sustantiva(l))
 final += Counter(norm(l) for l in lineas(bit) if sustantiva(l))
 perdidas = {k: old_counts[k] - final[k] for k in old_counts if final[k] < old_counts[k]}
 if perdidas:
-    with open(viejo, "w", encoding="utf-8") as fh:
+    with abrir(viejo, "w") as fh:
         fh.write(respaldo_viejo)
     if bit_prev is None:
         os.remove(bit)
     else:
-        with open(bit, "w", encoding="utf-8") as fh:
+        with abrir(bit, "w") as fh:
             fh.write(bit_prev)
     tot = sum(perdidas.values())
     print(f"✗ ABORTADO: la verificación halló {tot} ocurrencia(s) perdida(s); se revirtió todo.",

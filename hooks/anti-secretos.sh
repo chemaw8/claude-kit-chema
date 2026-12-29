@@ -18,13 +18,13 @@ esac
 # base64 grande (imágenes o fuentes incrustadas en un HTML) traía «aKia» + 16 alfanuméricos y bloqueaba sin razón.
 # «sk-» solo cuenta al inicio de una palabra: «magisk-patched-…» o «risk-assessment-…» seguidos de 20 caracteres o más no son llaves
 # (2026-11-17, dos commits legítimos bloqueados). Tras «=», «:», espacio, comilla, «_» o al inicio del renglón sí.
-# También tras un salto escapado («\n», «\r», «\t») o un byte de URL («%3D»): ahí el carácter previo es alfanumérico
+# También tras un salto escapado («\n», «\r», «\t»), un byte de URL («%3D»), un color de terminal («[32m») o un «\u0022» de JSON: ahí el carácter previo es alfanumérico
 # y puede ir una llave real (un .env dentro de una cadena JSON, una URL codificada). Council del PR #112.
 patron_i='(api[_-]?key|secret[_-]?key|secret[_-]?access[_-]?key|private[_-]?key|db_pass|smtp_pass|mysql_pass|secret|token|passw(or)?d)["'"'"']?[[:space:]]*[:=][[:space:]]*(["'"'"']?)([A-Za-z0-9_/+.-]{12,})'
 # 2026-12-28: solo se conocía «ghp_», y GitHub hoy da «github_pat_» y otras cuatro; se agregan también las de GitLab, Slack, npm, Google, Stripe, SendGrid,
 # las temporales de AWS y los nombres SECRET_KEY, PRIVATE_KEY y DB_PASS. En 77 repositorios los formatos nuevos no marcan nada, y los nombres, 10 renglones
 # más (de 97 a 107). Se midieron y quedaron fuera por ruidosos: direcciones con usuario:clave@ (6 repos), JWT y «Bearer …».
-patron='AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9]|\\[nrt]|%[0-9A-Fa-f]{2})(ASIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{20,}|npm_[A-Za-z0-9]{36}|AIza[A-Za-z0-9_-]{35}|[sr]k_live_[A-Za-z0-9]{16,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{50,}|-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----'
+patron='AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9]|\\[nrt]|%[0-9A-Fa-f]{2}|\[[0-9;]*m|\\u[0-9A-Fa-f]{4})(ASIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{20,}|npm_[A-Za-z0-9]{36}|AIza[A-Za-z0-9_-]{35}|[sr]k_live_[A-Za-z0-9]{16,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{50,}|-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----'
 # ¿Qué repo y qué incluye el commit? El hook corre ANTES del comando: lo que `-a`/`--all` (también en
 # grupos como `-am`) o un `git add` del mismo comando vayan a meter todavía no está en el índice, y con
 # `git -C <ruta>` el repo no es el directorio actual. Si python3 falla: escanear de más, en el actual.
@@ -117,8 +117,9 @@ revisar_coincidencias() { # <archivo con líneas candidatas>; nunca eximir un re
   # no es «sin coincidencias»: bloquea.
   local cand g1 g2
   cand=$(mktemp) || bloquear_es "no se pudo crear un temporal"
-  grep -aiE "$patron_i" -- "$1" > "$cand" 2>/dev/null; g1=$?
-  grep -aE "$patron" -- "$1" >> "$cand" 2>/dev/null; g2=$?
+  # LC_ALL=C en todos los grep: en UTF-8, un byte inválido (texto de Windows) no cuenta como carácter, y la llave pegada a él se volvía invisible.
+  LC_ALL=C grep -aiE "$patron_i" -- "$1" > "$cand" 2>/dev/null; g1=$?
+  LC_ALL=C grep -aE "$patron" -- "$1" >> "$cand" 2>/dev/null; g2=$?
   if [ "$g1" -gt 1 ] || [ "$g2" -gt 1 ]; then rm -f "$cand"; bloquear_es "grep falló al revisar el diff"; fi
   if [ ! -s "$cand" ]; then rm -f "$cand"; return 0; fi
   python3 - "$patron_i" "$patron" "$cand" 2>/dev/null <<'PY'
@@ -210,7 +211,7 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
   incompleta=0
   pasada() { # <opciones de grep> <patrón>
     local antes; antes=$(wc -c < "$en_carpeta")
-    $tope grep "$1" --exclude-dir=.git "$2" . 2>/dev/null | head -c 1000000 >> "$en_carpeta"
+    LC_ALL=C $tope grep "$1" --exclude-dir=.git "$2" . 2>/dev/null | head -c 1000000 >> "$en_carpeta"
     # 124 = venció. Que se llenó el megabyte se ve por el tamaño, no por el 141 de SIGPIPE: donde esa señal viene ignorada (GitHub Actions) grep sale con 2.
     if [ "${PIPESTATUS[0]}" -eq 124 ] || [ $(($(wc -c < "$en_carpeta") - antes)) -ge 1000000 ]; then incompleta=1; fi
   }
@@ -221,18 +222,19 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
   exit 0
 fi
 diff=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$diff"' EXIT
-git diff --cached 2>/dev/null > "$diff" || bloquear_es "no se pudo leer el diff preparado"
+ver="--no-color --no-ext-diff --no-textconv"                       # con color o con un diff externo los renglones no empiezan con «+» y no se veía nada
+git diff --cached $ver 2>/dev/null > "$diff" || bloquear_es "no se pudo leer el diff preparado"
 if [ "$amplio" != 0 ]; then
-  git diff 2>/dev/null >> "$diff" || bloquear_es "no se pudo leer el diff sin preparar"
+  git diff $ver 2>/dev/null >> "$diff" || bloquear_es "no se pudo leer el diff sin preparar"
   # Archivos nuevos: un grep por tanda (xargs), sin límite de tamaño; -I salta los binarios. Se guardan solo
   # las líneas candidatas, no los nombres, para evaluar cada valor. Se mira la SALIDA: grep da 2 con un
   # enlace roto aunque halle algo, y xargs 123 si una tanda no halló nada; antes eso apagaba la detección.
   hallados=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$diff" "$hallados"' EXIT
-  git ls-files -z --others --exclude-standard 2>/dev/null | xargs -0 -r grep -IhiE "$patron_i" -- > "$hallados" 2>/dev/null
-  git ls-files -z --others --exclude-standard 2>/dev/null | xargs -0 -r grep -IhE "$patron" -- >> "$hallados" 2>/dev/null
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhiE "$patron_i" -- > "$hallados" 2>/dev/null
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhE "$patron" -- >> "$hallados" 2>/dev/null
   revisar_coincidencias "$hallados"
 fi
 agregadas=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$diff" "${hallados:-}" "$agregadas"' EXIT
-grep -aE '^\+' -- "$diff" > "$agregadas"; [ $? -le 1 ] || bloquear_es "no se pudo leer el diff"   # 1 = sin líneas nuevas
+LC_ALL=C grep -aE '^\+' -- "$diff" > "$agregadas"; [ $? -le 1 ] || bloquear_es "no se pudo leer el diff"   # 1 = sin líneas nuevas
 revisar_coincidencias "$agregadas"
 exit 0

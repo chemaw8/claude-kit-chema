@@ -384,7 +384,7 @@ exec "{real}" "$@"
     def test_dice_lo_que_git_no_guarda(self):
         r = self.repo("ignora"); self.commit(r, ".gitignore", "docs/\n"); self.terminar(r, "uno"); rc, f = self.terminar(r, "dos")   # al rotar, lo viejo va a una bitácora que git ignora
         self.assertEqual((rc, f[0]["estado"], f[0]["atender"]), (1, "github", True)); self.assertEqual(f[0]["ignorados"], ["docs/bitacora.md"])
-        rc, t = self.correr("estado", "--repo", r, tabla=True); self.assertIn("docs/bitacora.md está en .gitignore: vive solo", t, "también lo dice quien pregunte después"); self.assertNotIn("Todo a salvo", t)
+        rc, t = self.correr("estado", "--repo", r, tabla=True); self.assertIn("docs/bitacora.md: git no lo guarda, vive solo en este disco", t, "también lo dice quien pregunte después"); self.assertNotIn("Todo a salvo", t)
         r = self.repo("sucio"); self.assertIn("Todo a salvo: 1 de 1", self.correr("estado", "--repo", r, tabla=True)[1]); self.escribir(r, "b.txt", "x"); rc, t = self.correr("estado", "--repo", r, tabla=True)
         self.assertEqual(rc, 0); self.assertIn("Lo que tiene commit está a salvo: 1 de 1 comprobados contra el servidor. Solo en este disco: 1 archivo(s) sin commit.", t)
         r = self.repo("indice-roto"); pathlib.Path(r, ".git", "index").write_bytes(b"basura"); rc, f = self.correr("estado", "--repo", r); self.assertEqual((rc, f[0]["estado"]), (3, "sin-comprobar"))
@@ -570,6 +570,118 @@ class SextaRonda(Base):
     def test_no_subir_puesto_en_una_sola_copia_de_trabajo(self):
         r = self.repo("wt"); w = os.path.join(self.t, "repos", "wt-b"); self.git(r, "config", "extensions.worktreeConfig", "true"); self.git(r, "worktree", "add", "-q", "-b", "b", w)
         self.git(w, "config", "--worktree", "kit-chema.subir", "false"); self.commit(w); antes = self.refs("wt"); self.correr("respaldar", "--repo", r); self.assertEqual(self.refs("wt"), antes)
+
+
+class OctavaRonda(Base):
+    """Ataque completo a la versión ya instalada, con dos familias de modelo. Repone la tercera ronda, cuyo informe se leyó antes de que terminara de escribirse."""
+    SK = "sk-" + "A1b2C3d4E5f6G7h8I9j0K1l2M3"
+
+    def crudo(self, r, archivo, datos): pathlib.Path(r, archivo).write_bytes(datos); self.git(r, "add", "-A"); self.git(r, "commit", "-qm", archivo); return self.git(r, "rev-parse", "HEAD")
+
+    def avisos(self):
+        ruta = os.path.join(self.t, "avisos"); t = pathlib.Path(ruta).read_text() if os.path.exists(ruta) else ""
+        if t: os.remove(ruta)
+        return t
+
+    # ── que no salga lo que no debe
+    def test_una_llave_pegada_a_un_byte_raro(self):
+        casos = {"cp1252": b"clave: \x93%s\x94\r\n", "terminal": b"\x1b[32m%s\x1b[0m\n", "json": b'{"a":"\\u0022%s"}\n'}
+        for n, forma in casos.items():
+            with self.subTest(n):
+                r = self.repo(n); antes = self.refs(n); self.crudo(r, "nota.txt", forma % self.SK.encode()); rc, f = self.correr("respaldar", "--repo", r)
+                self.assertEqual((rc, self.refs(n)), (1, antes)); self.assertIn("parece traer una clave", f[0]["razon"])
+        r = self.repo("utf16"); antes = self.refs("utf16"); self.crudo(r, "nota.txt", b"\xff\xfe" + (self.SK + "\r\n").encode("utf-16-le")); self.assertEqual((self.correr("respaldar", "--repo", r)[0], self.refs("utf16")), (1, antes))
+
+    def test_en_segundo_plano_solo_sube_lo_que_se_cerro(self):
+        self.env["SELLO_REVISOR"] = """echo '{"resumen":"ok","hallazgos":[],"previos":[],"no_verificable":[]}'"""
+        SegundaRonda.ejecutable(self, "git", f'#!/bin/sh\ncase " $* " in *" ls-remote "*) sleep 1.5;; esac\nexec {shutil.which("git")} "$@"\n')   # la ventana en que otro commit se cuela
+        SegundaRonda.ejecutable(self, "notify-send", f'#!/bin/sh\necho "$@" >> "{self.t}/avisos"\n')
+        for n, orden in (("rama", ("switch", "-qc", "otra")), ("commit", None)):
+            with self.subTest(n):
+                r = self.repo(n); self.git(r, "push", "-q", "origin", "main:otra"); self.git(r, "config", "kit-chema.gate", "true"); self.git(r, "config", "kit-chema.pruebas", "true"); antes = self.refs(n)
+                rc, f = self.terminar(r); self.assertEqual(f[0]["estado"], "revision"); h = self.git(r, "rev-parse", "HEAD")
+                if orden: self.git(r, *orden)
+                nuevo = self.commit(r, "a-medias.py"); t = ""
+                for _ in range(150):
+                    t += self.avisos()
+                    if t: break
+                    time.sleep(0.2)
+                hoy = self.refs(n); self.assertEqual({k: hoy[k] for k in antes}, antes, "no sube nada que no se cerró"); self.assertIn("después del cierre", t); self.assertIn(nuevo, hoy.values(), "pero lo nuevo sí queda respaldado")
+
+    def test_lo_purgado_tampoco_vuelve_desde_una_rama_que_salio_de_en_medio(self):
+        r = self.repo("purga3"); base = self.git(r, "rev-parse", "HEAD"); self.git(r, "push", "-q", "origin", "main:y"); self.commit(r, "nomina.csv", "privado\n"); medio = self.commit(r, "b"); self.commit(r, "c"); self.git(r, "push", "-q")
+        self.git(r, "switch", "-qc", "y", medio); self.commit(r, "mio"); self.git(self.bare("purga3"), "update-ref", "refs/heads/main", base); antes = self.refs("purga3")
+        for orden in (lambda: self.correr("respaldar", "--repo", r), lambda: self.terminar(r)):
+            rc, f = orden(); self.assertEqual((rc, self.refs("purga3")), (1, antes)); self.assertIn("ya no tiene", f[0]["razon"])
+
+    def test_marcas_puestas_en_una_sola_copia_de_trabajo(self):
+        for clave, valor in (("kit-chema.respaldo", "false"), ("kit-chema.gate", "true")):
+            with self.subTest(clave):
+                n = clave[-4:]; r = self.repo(n); w = os.path.join(self.t, "repos", n + "-b"); self.git(r, "push", "-q", "origin", "main:lado"); self.git(r, "config", "extensions.worktreeConfig", "true")
+                self.git(r, "worktree", "add", "-q", "-b", "lado", w); self.git(w, "config", "--worktree", clave, valor); self.git(r, "config", "kit-chema.pruebas", "false"); h = self.commit(w); antes = self.refs(n)["refs/heads/lado"]
+                self.correr("terminar", r, "--borrador", "-", "--repo", r, "--repo", w, "--esperar", entrada=BORRADOR.format("x")); hoy = self.refs(n)
+                if clave.endswith("gate"): self.assertEqual(hoy["refs/heads/lado"], antes, "con pruebas rojas no sube, sin importar qué copia se mire primero")
+                else: self.commit(w); self.correr("respaldar", "--repo", r, "--repo", w); self.assertFalse([k for k in self.refs(n) if "respaldo" in k])
+
+    def test_el_transporte_se_pregunta_tambien_a_git_ssh(self):
+        otro = SegundaRonda.ejecutable(self, "ssh-otro", "#!/bin/sh\necho hostname otra-parte.example\n"); r = self.repo("transporte"); self.git(r, "remote", "set-url", "origin", "git@github.com:yo/transporte.git"); m = SegundaRonda.modulo(self)
+        os.environ["GIT_SSH"] = otro
+        try: self.assertEqual(m.Deposito(r)._donde[0], None)
+        finally: del os.environ["GIT_SSH"]
+
+    # ── que no se pierda trabajo
+    def test_papeleo_que_falta_en_el_disco_no_se_guarda_como_borrado(self):
+        r = self.repo("faltan"); self.escribir(r, "docs/bitacora.md", "historia\n" * 30); self.commit(r, "DECISIONES.md", "d\n" * 5); self.escribir(r, "CONTINUAR.md", "# C\n\n## Dónde vamos\nviejo\n"); self.git(r, "add", "-A"); self.git(r, "commit", "-qm", "p")
+        for falta in ("docs/bitacora.md", "DECISIONES.md", "CONTINUAR.md"):
+            os.remove(os.path.join(r, falta)); h = self.git(r, "rev-parse", "HEAD"); rc, _ = self.terminar(r); self.assertEqual((rc, self.git(r, "rev-parse", "HEAD")), (2, h), falta); self.assertIn(falta, self.salida); self.git(r, "checkout", "-q", "--", falta)
+        self.assertEqual(self.git(r, "status", "--porcelain"), "")
+
+    def test_la_rotacion_no_pierde_comentarios(self):
+        r = self.repo("coment"); viejo = "# CONTINUAR — x\n\n## Cómo retomar\n```bash\n# OJO: con --seed 42 o diverge\npython x\n```\n<!-- PENDIENTE: llamar al proveedor -->\n<!-- nota\nabierta\n-->\n"
+        self.escribir(r, "CONTINUAR.md", viejo); self.terminar(r); b = pathlib.Path(r, "docs", "bitacora.md").read_text()
+        for x in ("# OJO: con --seed 42 o diverge", "<!-- PENDIENTE: llamar al proveedor -->", "<!-- nota", "abierta", "-->"): self.assertIn(x, b)
+        self.assertNotIn("# CONTINUAR — x", b, "el título sí se queda fuera"); self.assertNotRegex(b.split("\n", 1)[1], r"(?m)^ {0,3}(# |<!--(?!.*-->))", "nada de títulos ni comentarios abiertos que escondan el resto")
+
+    def test_un_gancho_que_deja_algo_corriendo_no_cuelga_el_cierre(self):
+        r = self.repo("fondo"); g = os.path.join(r, ".git", "hooks", "post-commit"); self.escribir(r, ".git/hooks/post-commit", "#!/bin/sh\nsleep 45 &\n"); os.chmod(g, 0o755); t = time.monotonic(); rc, f = self.terminar(r)
+        self.assertEqual((rc, f[0]["estado"]), (0, "github")); self.assertLess(time.monotonic() - t, 30)
+
+    def test_no_cierra_fuera_de_una_rama(self):
+        r = self.repo("fuera"); self.git(r, "switch", "-q", "--detach"); h = self.git(r, "rev-parse", "HEAD"); rc, _ = self.terminar(r)
+        self.assertEqual((rc, self.git(r, "rev-parse", "HEAD"), self.git(r, "status", "--porcelain")), (2, h, "")); self.assertIn("git switch", self.salida)
+
+    # ── que no diga «a salvo» sin estarlo
+    def test_papeleo_que_git_no_guarda(self):
+        r = self.repo("enlace"); os.symlink(os.path.join(self.t, "repos"), os.path.join(self.t, "atajo")); rc, f = self.correr("terminar", os.path.join(self.t, "atajo", "enlace"), "--borrador", "-", entrada=BORRADOR.format("x"))
+        self.assertEqual((rc, self.git(r, "status", "--porcelain"), self.git(self.bare("enlace"), "log", "-1", "--format=%s", "main")), (0, "", f"Cierre {HOY}: x"), "por un enlace se guarda igual")
+        r = self.repo("cont-fuera"); self.escribir(self.t, "fuera.md", "# x\n"); os.symlink(os.path.join(self.t, "fuera.md"), os.path.join(r, "CONTINUAR.md")); self.git(r, "add", "-A"); self.git(r, "commit", "-qm", "e")
+        rc, f = self.terminar(r, "NUEVO"); self.assertEqual((rc, f[0]["ignorados"]), (1, ["CONTINUAR.md"]))
+        r = self.repo("docs-fuera"); os.mkdir(os.path.join(self.t, "docs-de-otro")); os.symlink(os.path.join(self.t, "docs-de-otro"), os.path.join(r, "docs")); self.escribir(r, "CONTINUAR.md", "# C\n\n## Dónde vamos\nviejo\n"); self.git(r, "add", "-A"); self.git(r, "commit", "-qm", "e")
+        rc, f = self.terminar(r); self.assertEqual((rc, f[0]["ignorados"]), (1, ["docs/bitacora.md"])); self.assertIn("viejo", pathlib.Path(self.t, "docs-de-otro", "bitacora.md").read_text())
+        r = self.repo("no-se-ve"); self.terminar(r, "uno"); self.git(r, "update-index", "--skip-worktree", "CONTINUAR.md"); rc, f = self.terminar(r, "dos"); self.assertEqual((rc, f[0]["ignorados"]), (1, ["CONTINUAR.md"]))
+
+    def test_al_salir_avisa_una_vez_al_dia_si_no_pudo_comprobar(self):
+        SegundaRonda.ejecutable(self, "notify-send", f'#!/bin/sh\necho "$@" >> "{self.t}/avisos"\n'); r = self.repo("mudo"); self.commit(r); s = Salir.sesion(self, r); gh = pathlib.Path(self.t, "bin", "gh"); bueno = gh.read_text()
+        gh.write_text("#!/bin/sh\nexit 4\n"); self.correr("salir", "--sesion", s); t = self.avisos(); self.assertIn("mudo", t); self.assertIn("gh auth status", t)
+        self.correr("salir", "--sesion", s); self.assertEqual(self.avisos(), "", "una vez al día"); gh.write_text(bueno)
+        shutil.rmtree(os.path.join(self.t, "estado")); os.rename(self.bare("mudo"), os.path.join(self.t, "x")); self.correr("salir", "--sesion", s); self.assertIn("mudo", self.avisos())
+
+    def test_una_copia_de_trabajo_borrada_a_mano_no_apaga_el_respaldo(self):
+        r = self.repo("borrada"); w = os.path.join(self.t, "repos", "borrada-b"); self.git(r, "config", "extensions.worktreeConfig", "true"); self.git(r, "worktree", "add", "-q", "-b", "w", w); shutil.rmtree(w); h = self.commit(r)
+        self.assertEqual((self.correr("respaldar", "--repo", r)[0], self.refs("borrada")["refs/respaldo/m1/main"]), (0, h))
+
+    # ── que uno no detenga a los demás, y que la razón sirva
+    def test_candado_tomado_archivado_y_razones(self):
+        import fcntl
+        r, sano = self.repo("tomado"), self.repo("sano"); self.commit(r); h = self.commit(sano); os.makedirs(os.path.join(r, ".git", "kit-chema")); m = SegundaRonda.modulo(self); m.ESPERA = 1
+        with open(os.path.join(r, ".git", "kit-chema", "cierre.lock"), "w") as f:
+            fcntl.flock(f, fcntl.LOCK_EX); t = time.monotonic()
+            with self.assertRaises(RuntimeError): m.candado(os.path.join(r, ".git")).__enter__()
+            self.assertLess(time.monotonic() - t, 10)
+        a = self.repo("archivado"); self.gh["repos/yo/archivado"]["archived"] = True; antes = self.refs("archivado"); self.commit(a); rc, f = self.correr("respaldar", "--repo", a); self.assertEqual(self.refs("archivado"), antes); self.assertIn("archivado", f[0]["razon"])
+        p = subprocess.CompletedProcess([], 128, "", "ssh: Could not resolve hostname github.com: Name or service not known\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n")
+        self.assertIn("Could not resolve hostname", m.que_dijo(p))
+        self.git(None, "config", "--global", "log.showSignature", "true"); self.assertEqual(self.terminar(sano)[0], 0)
 
 
 class PrimeraCorridaReal(Base):

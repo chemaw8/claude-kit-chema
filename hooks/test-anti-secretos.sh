@@ -139,6 +139,18 @@ for nombre in SECRET_""KEY aws_secret_access_""key PRIVATE_""KEY DB_""PASS; do
   nuevo_repo; printf '%s=%s\n' "$nombre" "$nueva" > "$t/r/.env"
   espera 2 "git add -A && git commit -m x" "nombre que anuncia una clave: $nombre"
 done
+# Un byte que no es UTF-8 antes de la llave (texto de Windows), un color de terminal o una comilla escapada de JSON la escondían.
+for antes in '\223' '\033[32m' '\\u0022'; do
+  nuevo_repo; printf "clave: ${antes}%s\n" "sk-""proj-abcdefghijklmnopqrstuvwx" > "$t/r/w.txt"
+  espera 2 "git add -A && git commit -m x" "llave nueva tras «$antes»"
+  git -C "$t/r" add -A; espera 2 "git commit -m x" "llave preparada tras «$antes»"
+done
+# La configuración de quien hace el commit no puede dejar ciego al gancho.
+for par in "color.ui always" "diff.external /bin/true" "color.diff always"; do
+  nuevo_repo; git -C "$t/r" config ${par% *} "${par#* }"; printf 'k=%s\n' "$SECRETO" >> "$t/r/a.txt"; git -C "$t/r" add a.txt
+  espera 2 "git commit -m x" "secreto preparado con $par"
+  nuevo_repo; git -C "$t/r" config ${par% *} "${par#* }"; printf 'k=%s\n' "$SECRETO" >> "$t/r/a.txt"; espera 2 "git commit -am x" "secreto sin preparar con $par"
+done
 nuevo_repo; printf 'first_pass = calcular_primera_vuelta(x)\nkey = secretaria_general\n' > "$t/r/c.py"
 espera 0 "git add -A && git commit -m x" "«first_pass» y «key» solos no anuncian una clave"
 # un temporal que no se puede crear bloquea (falla cerrado), no deja pasar el commit sin revisar.
