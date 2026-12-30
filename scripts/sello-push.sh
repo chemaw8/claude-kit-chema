@@ -28,7 +28,8 @@
 # (sustituye las pruebas), SELLO_SIN_TIMEOUT=1 (simula que no hay coreutils timeout).
 set -uo pipefail
 # Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false
+_n="${GIT_CONFIG_COUNT:-0}"; case "$_n" in *[!0-9]*) _n=0 ;; esac; _n=$((10#$_n))          # se suma a lo que ya traiga el entorno
+export "GIT_CONFIG_COUNT=$((_n + 1))" "GIT_CONFIG_KEY_$_n=core.fsmonitor" "GIT_CONFIG_VALUE_$_n=false"
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CMD="${1:-}"
 err() { echo "✗ $*" >&2; }

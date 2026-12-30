@@ -33,4 +33,11 @@ for x in "anclar $t/p" "reconciliar $t/p"; do
 done
 # Y que nadie lo vuelva a escribir sin -I, con el orden o los espacios que sean.
 if grep -nE '(^|[^[:alnum:]_/-])python3[[:space:]]+(-[A-HJ-Za-z]+[[:space:]]+)*(-c|-m|-)([[:space:]]|$)' hooks/*.sh scripts/*.sh instalar.sh entorno/*.sh | grep -vE '^(hooks|scripts|entorno)/test-|^[^:]+:[0-9]+:[[:space:]]*#'; then echo "FALLA: arriba, python3 sin -I"; mal=1; fi
+# Lo que ya traía el entorno (un proxy, una credencial de empresa) sigue ahí: lo del kit se suma.
+for f in $(grep -lE 'GIT_CONFIG_COUNT=' hooks/*.sh scripts/*.sh | grep -v test-); do
+  for n in "" 0 2 x; do
+    r=$(export GIT_CONFIG_COUNT="$n" GIT_CONFIG_KEY_0=a.uno GIT_CONFIG_VALUE_0=1 GIT_CONFIG_KEY_1=a.dos GIT_CONFIG_VALUE_1=2; eval "$(grep -E '^(_n=|export "GIT_CONFIG_COUNT)' "$f")"; echo "$(git config a.uno)$(git config a.dos)$(git config core.fsmonitor)")
+    case "$n:$r" in 2:12false|0:false|:false|x:false) ;; *) echo "FALLA: $f pierde la configuración de git del entorno («$n» → «$r»)"; mal=1 ;; esac
+  done
+done
 [ "$mal" = 0 ] && echo "ningún gancho corre código de la carpeta del proyecto"; exit "$mal"

@@ -12,7 +12,8 @@
 # Opt-in: KIT_BACKSTOP=s ./instalar.sh. Idea: backstop de firstmate (cosecha 2026-09-06).
 set -uo pipefail
 # Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false
+_n="${GIT_CONFIG_COUNT:-0}"; case "$_n" in *[!0-9]*) _n=0 ;; esac; _n=$((10#$_n))          # se suma a lo que ya traiga el entorno
+export "GIT_CONFIG_COUNT=$((_n + 1))" "GIT_CONFIG_KEY_$_n=core.fsmonitor" "GIT_CONFIG_VALUE_$_n=false"
 ROTAR="${BACKSTOP_ROTAR:-$HOME/.claude/scripts/rotar-continuar.sh}"
 MARCAS="${BACKSTOP_MARCAS:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/kit-chema-backstop}"
 MIN_ESCRITURAS="${BACKSTOP_MIN:-3}"

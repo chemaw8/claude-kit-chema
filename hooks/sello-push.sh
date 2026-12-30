@@ -15,7 +15,8 @@
 # sin la llave, sale 0 sin tocar nada. Diseño: claude-entorno/specs/002-gate-de-push/.
 set -uo pipefail
 # Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false
+_n="${GIT_CONFIG_COUNT:-0}"; case "$_n" in *[!0-9]*) _n=0 ;; esac; _n=$((10#$_n))          # se suma a lo que ya traiga el entorno
+export "GIT_CONFIG_COUNT=$((_n + 1))" "GIT_CONFIG_KEY_$_n=core.fsmonitor" "GIT_CONFIG_VALUE_$_n=false"
 input=""; while IFS= read -r linea || [ -n "$linea" ]; do input+="$linea"$'\n'; done   # solo builtins: sirve aunque falte el PATH
 # Prefiltro barato: sin "git…push" ni "sello-push" en el comando no arranca python (~3 ms).
 case "$input" in *git*push*|*sello-push*) ;; *) exit 0 ;; esac
