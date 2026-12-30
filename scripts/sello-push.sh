@@ -20,7 +20,7 @@
 #
 # Config por repo (git config): kit-chema.pruebas ("bash verificar.sh" si existe),
 # kit-chema.pruebas-papeleo (opcional: con qué comprobar un cambio que SOLO toca CONTINUAR.md, DECISIONES.md o docs/bitacora.md, en
-# la carpeta que sea, o la CLAUDE.md de la raíz; sin ella corre la suite entera, porque hay suites que sí revisan el papeleo),
+# la carpeta que sea, o la CLAUDE.md o AGENTS.md de la raíz; sin ella corre la suite entera, porque hay suites que sí revisan el papeleo),
 # kit-chema.revisor (opus), kit-chema.base (rama base). Variables: KIT_GATE_LEDGER,
 # SELLO_TOPE_USD (3; revisiones reales de ~1,600 líneas han costado hasta 1.57), SELLO_PRUEBAS_SEG (600, pruebas),
 # SELLO_REVISOR_SEG (900, revisor: una revisión real ya tardó 632 s; por eso revisar va en background), SELLO_DEBUG=1 (imprime la invocación).
@@ -171,7 +171,7 @@ for bloque in (git("worktree", "list", "--porcelain") or "").split("\n\n"):     
     sh(["git", "-C", REPO, "worktree", "remove", "--force", ruta]); shutil.rmtree(ruta, ignore_errors=True)
     if os.path.exists(marca): os.remove(marca)
 pruebas_cmd = E.get("PRUEBAS_CMD") or ""
-PAPELEO = re.compile(r"CLAUDE\.md|(?:.*/)?(?:(?:CONTINUAR|DECISIONES)\.md|docs/bitacora\.md)")   # una CLAUDE.md de subcarpeta puede ser el producto
+PAPELEO = re.compile(r"(?:CLAUDE|AGENTS)\.md|(?:.*/)?(?:(?:CONTINUAR|DECISIONES)\.md|docs/bitacora\.md)")   # una CLAUDE.md de subcarpeta puede ser el producto
 tocados = [x for x in (git("diff", "--name-only", "--no-renames", "-z", mb, head) or "").split("\0") if x]
 alcance = "papeleo" if E.get("PRUEBAS_PAPELEO") and tocados and all(PAPELEO.fullmatch(x) for x in tocados) else "todo"
 if alcance == "papeleo": pruebas_cmd = E["PRUEBAS_PAPELEO"]
@@ -226,7 +226,9 @@ if len(diff_full.encode()) > LIM:
     diff_txt, truncado = "".join(acc), True
 else: diff_txt = diff_full
 ficha, ficha_txt = "repo", ""
-if os.path.isfile(os.path.join(REPO, "CLAUDE.md")): ficha_txt = open(os.path.join(REPO, "CLAUDE.md"), errors="replace").read()[:8192]
+# La del commit que se revisa, no la del disco: lo local sin subir no sale hacia el revisor.
+fichas = [r.stdout.strip() for r in (sh(["git", "-C", REPO, "show", f"{head}:{n}"]) for n in ("CLAUDE.md", "AGENTS.md")) if r.returncode == 0 and r.stdout.strip()]
+if fichas: ficha_txt = "\n\n".join(f for f in fichas if f != "@AGENTS.md")[:8192]
 else:
     partes = [f"--- {n} ---\n" + open(os.path.join(REPO, n), errors="replace").read() for n in ("README.md", "GOBERNANZA.md") if os.path.isfile(os.path.join(REPO, n))]
     ficha, ficha_txt = ("sustituto", "\n".join(partes)[:8192]) if partes else ("ninguna", "(el repo no tiene CLAUDE.md ni README.md)")
@@ -662,6 +664,10 @@ cmd_autotest() {
   [ $rc -eq 0 ] && [ "$c" = suite ] || fallo "con un archivo que no es papeleo debió correr la suite entera (rc=$rc, corrió '$c')"
   git -C "$P" push -q origin main 2>/dev/null; mkdir -p "$P/nucleo"; echo z > "$P/nucleo/CLAUDE.md"; revisa_papel "ficha de subcarpeta"   # lo anterior ya está en la base: solo cuenta este archivo
   [ $rc -eq 0 ] && [ "$c" = suite ] || fallo "una CLAUDE.md que no es la de la raíz debió correr la suite entera (rc=$rc, corrió '$c')"
+  git -C "$P" push -q origin main 2>/dev/null; printf '@AGENTS.md\n' > "$P/CLAUDE.md"; echo 'la ficha vive aquí' > "$P/AGENTS.md"; revisa_papel "ficha en AGENTS.md"
+  [ $rc -eq 0 ] && [ "$c" = papeleo ] || fallo "la ficha en AGENTS.md de la raíz también es papeleo (rc=$rc, corrió '$c')"
+  echo 'nota local que nadie subió' > "$P/AGENTS.md"; echo b > "$P/b"; git -C "$P" add b; git -C "$P" commit -qm b; rm -f "$t/pedido"
+  out=$(SELLO_REVISOR="cat > '$t/pedido'; cat '$t/aprobado.json'" cmd_revisar "$P" 2>&1); grep -q 'la ficha vive aquí' "$t/pedido" && ! grep -q 'nota local' "$t/pedido" || fallo "al revisor le llega la ficha del commit, no la del disco"
   # 15 llave y ledger parseable
   cmd_llave desactivar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate 2>/dev/null)" != true ] || fallo "desactivar no quitó la llave"
   cmd_llave activar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate)" = true ] || fallo "activar no puso la llave"

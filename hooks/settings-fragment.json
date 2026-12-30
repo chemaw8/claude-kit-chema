@@ -28,7 +28,8 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/sello-push.sh",
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }

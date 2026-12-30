@@ -37,7 +37,7 @@ Solo donde haya algo. No preguntes por lo que no cambió.
 
 | Si en la sesión… | Entonces |
 |---|---|
-| cambió el stack, un comando o apareció una trampa | actualiza `CLAUDE.md` (la ficha) |
+| cambió el stack, un comando o apareció una trampa | actualiza la ficha: `AGENTS.md` si existe, si no `CLAUDE.md` |
 | hubo una decisión cara o difícil de revertir | entrada en `DECISIONES.md`: fecha, razones y alternativas descartadas |
 | se aprendió algo que sirve **fuera** de este proyecto | nota en el vault (abajo) |
 
@@ -81,7 +81,7 @@ y la línea `Vault: actualizado`; si no hubo nota, escribe tú `Vault: sin cambi
 
 - **El siguiente paso se puede ejecutar.** "Continuar el análisis" no pasa; "correr
   `scripts/03-modelo.py` y comparar el R² contra el corte de junio" sí.
-- **No repitas hechos estables** (repo, stack, qué es el proyecto): van en `CLAUDE.md`.
+- **No repitas hechos estables** (repo, stack, qué es el proyecto): van en la ficha.
 - **Condición, no conteo.** "Termina con código 0 y sin fallos", no "18/18": agregar una
   prueba no cambia la condición. Si hay un fallo real, repórtalo.
 - **Es una foto de hoy**, no un sedimento. Lo que ya no hace falta para el siguiente paso

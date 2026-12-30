@@ -72,7 +72,9 @@ misma línea se rechaza; `--all`/`--mirror` también (una rama a la vez); `--dry
 está en el remoto o tiene sello. Escape explícito del usuario: `KIT_SELLO=omitir git
 push …` pasa y queda anotado. El hook falla abierto ante error propio (exit 0, evento
 `error-hook`); si el **revisor** no responde no hay sello y el push sigue bloqueado: un
-gate que se abre al cortar la red no es gate. Cada decisión va a un ledger JSONL
+gate que se abre al cortar la red no es gate. Si el hook ni siquiera arranca o vence su
+plazo, Claude Code bloquea (`onFailure: "block"`, igual que en anti-secretos); por eso, para
+quitarlo, borra primero su entrada de `settings.json`: sin el archivo se bloquea todo `Bash`. Cada decisión va a un ledger JSONL
 (`~/.claude/kit-chema/gate.jsonl`) del que `sello-push.sh metricas` saca la línea
 `Gate: pushes N · con hallazgo X% · …` para el reporte semanal. Qué NO cubre: pushes
 desde la terminal, scripts que envuelven el push o `gh pr create` que empuja (se miden

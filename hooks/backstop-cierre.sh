@@ -53,7 +53,7 @@ for line in sys.stdin:
             if not p.startswith(raiz+"/"): continue
             b=os.path.basename(p)
             if b=="CONTINUAR.md": ultimo_cont=idx
-            elif b not in PAPELEO: trabajo.append(idx)
+            elif b not in PAPELEO and p != raiz+"/AGENTS.md": trabajo.append(idx)
         elif name=="Bash" and ROTA.search(i.get("command") or "") and "--dry-run" not in (i.get("command") or ""):
             ultimo_cont=idx; rotado=True       # /cierre reemplaza CONTINUAR.md con `rotar`, no con Edit
         elif name=="Bash" and re.search(r"\bgit\b.*\bcommit\b", i.get("command") or ""):
@@ -99,7 +99,7 @@ fi
 # reconciliar (sin ancla, ancla fuera del historial). Solo el 1 bloquea, y la razón
 # cita el motivo que dio el helper. BACKSTOP_RECONCILIAR inyecta el veredicto en la prueba.
 if [ -n "${BACKSTOP_RECONCILIAR:-}" ]; then motivo=$(bash -c "$BACKSTOP_RECONCILIAR" 2>&1); rc=$?
-else motivo=$(bash "$ROTAR" reconciliar "$cwd" 2>&1); rc=$?; fi
+else motivo=$(ROTAR_SIN_FICHA=1 bash "$ROTAR" reconciliar "$cwd" 2>&1); rc=$?; fi
 [ "$rc" -eq 1 ] || exit 0
 motivo=$(printf '%s\n' "$motivo" | grep -m1 '✗' | sed 's/^[^✗]*✗ *//' | cut -c1-160)
 

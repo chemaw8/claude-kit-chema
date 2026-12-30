@@ -1,6 +1,26 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`/proyecto-init`: la ficha la leen todos los programas** (2026-12-29). Si hay `AGENTS.md` y `CLAUDE.md`, Claude Code lee solo `CLAUDE.md`; pi y Codex, solo `AGENTS.md`.
+  Con un `AGENTS.md` de por medio, la ficha va dentro de él y `CLAUDE.md` queda en `@AGENTS.md`; sin él, todo sigue igual. Comprobado en Claude Code 2.1.332 con una palabra clave
+  en `AGENTS.md`: solo, la lee; con un `CLAUDE.md` al lado, no; con el import, sí. Dos reglas más: solo lo que no se deduce del código, y órdenes directas.
+- **`/cierre` reconoce la ficha en `AGENTS.md`**: la guarda con el resto del papeleo, `reconciliar` no la
+  toma por trabajo sin cerrar, el aviso de cierre tampoco, y el revisor del sello la lee. Antes solo
+  conocían `CLAUDE.md`, y con la ficha en `AGENTS.md` cada ajuste contaba como trabajo pendiente. Un `AGENTS.md`
+  de subcarpeta sí cuenta: puede ser el producto.
+- **Council de tres familias (2026-12-29): aprobado con cambios**, ya hechos. En otro perfil (`CLAUDE_DIR`) los
+  hooks se registran con su ruta real, porque una que no existe dejaba sin Bash; los avisos de ficha tienen 4 s y el
+  aviso de cierre no los calcula; al revisor del sello le llega la ficha del commit, no la del disco.
+- **`rotar-continuar.sh reconciliar` avisa si la ficha cita algo que ya no existe** (rutas, `npm run X`, `make X`) o si hay `AGENTS.md` y `CLAUDE.md` sin importarse. Solo avisa: no
+  cambia el veredicto ni el código de salida. Medido en 71 fichas reales: la primera versión daba 65 referencias y 1 era real; la que queda da 3 avisos (1 referencia y 2 de
+  fichas sin importar), los 3 reales. Como son pocos, se repitió sobre 623 versiones pasadas: 7 avisos distintos, 5 reales; los 2 falsos son carpetas privadas que solo faltan en un
+  clon. A cambio calla a propósito: un nombre suelto o una ruta de una carpeta que aquí no existe solo cuenta si git recuerda haberla borrado.
+- **El gancho `sello-push` falla cerrado si no arranca o vence su plazo** (`onFailure: "block"`, como `anti-secretos`). Probado en Claude Code 2.1.332 con un push de juguete: con un
+  gancho que sale 1, que no existe o que se cuelga, el push subía; con la opción, no. En un repo sin la llave el push pasa igual que antes. Una instalación previa lo recibe con
+  `KIT_GATE=s ./instalar.sh`. Un error interno del gancho sigue dejando pasar y queda anotado (`error-hook`), por diseño.
+- **kit-finanzas, kit-presentaciones y kit-analisis-datos: una comprobación concreta cada una, pagada con errores típicos repetidos.** El Excel con fórmulas se recalcula y se fuerza (plazo, supuesto
+  extremo, celda rota en una copia); las cifras del deck se listan desde el archivo final y se cotejan entre láminas y con su gráfica; los datos empiezan por un inventario (hojas
+  ocultas, imágenes, notas) y cierran comparando cada pregunta con su respuesta. Tokens (aprox., o200k): 1,745 → 1,748, 1,435 → 1,416 y 2,010 → 1,993. El efecto en el kit no se ha medido.
 - **`/cierre` comprueba contra el servidor y, si lo autorizas, sube** (`scripts/cierre.py`, `specs/002-cierre-comprobado/`; sustituye al PR 133). Medido en una instalación: de 34
   cierres, 30 dejaron commits sin subir diez minutos después y 15 de esos no lo dijeron. Lo mecánico lo hace el programa y el modelo escribe solo lo que git no sabe.
   - **Sin autorizar nada, de la máquina no sale nada**: el cierre guarda igual y dice qué falta por subir. `git config --global kit-chema.subir true` lo enciende (o en un solo repo).

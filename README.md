@@ -179,6 +179,7 @@ respaldado aparte, en el mismo repositorio privado. Nunca sube solo a uno públi
 se apoyan en `scripts/rotar-continuar.sh`, que garantiza —y verifica— que al archivar el detalle viejo no se pierda ninguna línea, y que además
 responde solo: `reconciliar <proyecto>` contesta **fresco** (0), **rancio** (1), **sin
 CONTINUAR** (2) o **no se puede reconciliar** (3, p. ej. el cierre se ancló en otra rama).
+También avisa si la ficha cita rutas u órdenes que ya no existen.
 Con eso un panel o un hook puede preguntar por el estado de un proyecto sin leerlo.
 
 ¿No usas terminal? Ve directo a la sección de claude.ai web más abajo.

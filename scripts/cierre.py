@@ -22,7 +22,7 @@ AQUI = os.path.dirname(os.path.realpath(__file__))
 HOOKS = os.path.join(os.path.dirname(AQUI), "hooks")
 ROTAR = os.path.join(AQUI, "rotar-continuar.sh")
 SELLO = os.path.join(AQUI, "sello-push.sh")
-PAPELEO = ("CONTINUAR.md", "CLAUDE.md", "DECISIONES.md", "docs/bitacora.md")
+PAPELEO = ("CONTINUAR.md", "CLAUDE.md", "AGENTS.md", "DECISIONES.md", "docs/bitacora.md")
 ESTADO_LOCAL = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "kit-chema")
 RETIRADO = "trae commits que el servidor tuvo y ya no tiene (¿una purga, un rebase?): si pueden volver, sube tú esa rama (git push); si no, quítalos del historial"
 ARCHIVADO = "está archivado en GitHub y ya no acepta cambios: desarchívalo o muévelo"
@@ -987,7 +987,7 @@ def terminar(args):
     filas = atender(copias, respaldar=True, subir=pedidas, esperar=args.esperar)
     fuera = sin_git(raiz, papeleo) if raiz else []
     for f in filas:                                                # si el estado o la bitácora recién escritos no viajan, decir «a salvo» sería falso
-        if fuera and f["repo"] == raiz: f.update(atender=f["atender"] or bool({papeleo[0], papeleo[3]} & set(fuera)), ignorados=fuera)
+        if fuera and f["repo"] == raiz: f.update(atender=f["atender"] or bool({papeleo[PAPELEO.index(p)] for p in ("CONTINUAR.md", "docs/bitacora.md")} & set(fuera)), ignorados=fuera)
     if not raiz: filas.insert(0, fila_suelta(proyecto, "solo-aqui", "no es un repositorio git"))
     return filas, notas
 
