@@ -2,8 +2,10 @@
 # Hook PreToolUse (Bash) del Kit Chema: bloquea git commit si el diff
 # staged contiene patrones de credenciales. Exit 2 = bloquear (stderr al modelo).
 set -uo pipefail
+# Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.fsmonitor GIT_CONFIG_VALUE_0=false
 input=$(cat)
-cmd=$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null || echo "")
+cmd=$(printf '%s' "$input" | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("tool_input",{}).get("command",""))' 2>/dev/null || echo "")
 # Si python3 falla o no está disponible, usar el JSON crudo como comando: esto cierra el fallo-abierto (mejor un falso positivo que dejar de escanear).
 if [ -z "$cmd" ] && [ -n "$input" ]; then
   cmd="$input"
@@ -28,7 +30,7 @@ patron='AKIA[0-9A-Z]{16}|(^|[^A-Za-z0-9]|\\[nrt]|%[0-9A-Fa-f]{2}|\[[0-9;]*m|\\u[
 # ¿Qué repo y qué incluye el commit? El hook corre ANTES del comando: lo que `-a`/`--all` (también en
 # grupos como `-am`) o un `git add` del mismo comando vayan a meter todavía no está en el índice, y con
 # `git -C <ruta>` el repo no es el directorio actual. Si python3 falla: escanear de más, en el actual.
-analisis=$(printf '%s' "$cmd" | python3 -c '
+analisis=$(printf '%s' "$cmd" | python3 -I -c '
 import os, re, shlex, sys
 c = sys.stdin.read()
 try:   # punctuation_chars separa `;`, `&&`, `|`, `(` y `)` aunque vengan pegados (`cd r;`, `(cd x`)
@@ -122,7 +124,7 @@ revisar_coincidencias() { # <archivo con líneas candidatas>; nunca eximir un re
   LC_ALL=C grep -aE "$patron" -- "$1" >> "$cand" 2>/dev/null; g2=$?
   if [ "$g1" -gt 1 ] || [ "$g2" -gt 1 ]; then rm -f "$cand"; bloquear_es "grep falló al revisar el diff"; fi
   if [ ! -s "$cand" ]; then rm -f "$cand"; return 0; fi
-  python3 - "$patron_i" "$patron" "$cand" 2>/dev/null <<'PY'
+  python3 -I - "$patron_i" "$patron" "$cand" 2>/dev/null <<'PY'
 import re, sys
 # Misma detección que grep; grupos 3 y 4: comilla y comienzo del valor. No cambia el umbral de 12.
 asignacion = re.compile(sys.argv[1].replace("[[:space:]]", r"\s"), re.I | re.A)

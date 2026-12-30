@@ -40,4 +40,4 @@ salida=$(
 # con este hook va aparte, con gate de disparo (DECISIONES 2026-09-25).
 [ -n "$salida" ] || exit 0
 
-printf '%s' "$salida" | python3 -c 'import json, sys; texto = sys.stdin.read(); print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": texto}}, ensure_ascii=False))'
+printf '%s' "$salida" | python3 -I -c 'import json, sys; texto = sys.stdin.read(); print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": texto}}, ensure_ascii=False))'

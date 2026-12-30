@@ -1,6 +1,11 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **Los ganchos ya no ejecutan código de la carpeta del proyecto** (2026-12-30). Corren parados en el repo que se abra, y `python3 -c` busca ahí sus módulos: con un `json.py` en la raíz,
+  tres ganchos de este kit lo corrían con los permisos del dueño en cada orden, y también el sello al revisar. Bastaba abrir un repo ajeno que lo trajera. Ahora todo Python en línea va con
+  `-I`; `scripts/test-aislados.sh` lo comprueba en cada gancho y no deja que vuelva a escribirse sin él. Tampoco corren ya el `core.fsmonitor` que traiga el repo.
+  Council de tres familias: aprobado con cambios, ya hechos (la primera prueba salía verde en macOS sin probar nada). **Actualiza con `./instalar.sh`.**
+- **`sello-push.sh revisar` dice cuál prueba falló** y deja la salida completa en `.git/kit-chema/pruebas-rojas-<commit>.txt` (0600; se borra al pasar o a los 7 días). Enseñaba las últimas 40 líneas, que con pruebas en paralelo eran de las que pasaron.
 - **`/proyecto-init`: la ficha la leen todos los programas** (2026-12-29). Si hay `AGENTS.md` y `CLAUDE.md`, Claude Code lee solo `CLAUDE.md`; pi y Codex, solo `AGENTS.md`.
   Con un `AGENTS.md` de por medio, la ficha va dentro de él y `CLAUDE.md` queda en `@AGENTS.md`; sin él, todo sigue igual. Comprobado en Claude Code 2.1.332 con una palabra clave
   en `AGENTS.md`: solo, la lee; con un `CLAUDE.md` al lado, no; con el import, sí. Dos reglas más: solo lo que no se deduce del código, y órdenes directas.

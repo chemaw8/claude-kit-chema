@@ -218,7 +218,7 @@ validar_clon() {
   arreglos[$paso]="$reintento"
 }
 claude_autenticado() {
-  claude auth status --json 2>/dev/null | python3 -c \
+  claude auth status --json 2>/dev/null | python3 -I -c \
     'import json,sys; sys.exit(0 if json.load(sys.stdin).get("loggedIn") is True else 1)' >/dev/null 2>&1
 }
 
