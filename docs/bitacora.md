@@ -848,3 +848,17 @@ v1.38.0 más `/ambicioso` como borrador en `main` (PR 135, council de tres famil
 
 «Última decisión relevante»:
 Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`
+
+## 2026-12-29 — rotado desde CONTINUAR.md
+
+«Dónde vamos»:
+v1.38.0 más `/cierre` con programa (#138) y «atacar antes de la primera corrida real» en prueba (#139), en `main` e instalados en laptop y escritorio.
+
+«Siguiente paso»:
+- [ ] **Usar la regla de atacar en dos proyectos más** que publiquen, borren o corran solos, y anotar en `DECISIONES.md` si encontró algo que las pruebas no vieran; terminado =
+
+«Última decisión relevante»:
+Vault: actualizado `temas/Revisión cruzada entre familias de modelos — qué encuentra y cuánto cuesta.md`
+
+«Detalle vivo»:
+- `test_economia.py` (LibreOffice) falló intermitente 3 veces el 2026-11-26; ahora perfil propio y diagnóstico. Si vuelve, guardar su salida.
