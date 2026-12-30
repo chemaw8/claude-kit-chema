@@ -25,6 +25,9 @@
 #
 # Diseño: docs/superpowers/specs/2026-08-26-comandos-ficha-design.md
 set -uo pipefail
+# Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
+_n="${GIT_CONFIG_COUNT:-0}"; case "$_n" in *[!0-9]*) _n=0 ;; esac; _n=$((10#$_n))          # se suma a lo que ya traiga el entorno
+export "GIT_CONFIG_COUNT=$((_n + 1))" "GIT_CONFIG_KEY_$_n=core.fsmonitor" "GIT_CONFIG_VALUE_$_n=false"
 
 DRY=0
 args=()
@@ -134,7 +137,7 @@ sin_ignorados() {
   if ! command -v python3 >/dev/null 2>&1; then
     tr '\0' '\n' | sed -n 1p; return
   fi
-  python3 -c '
+  python3 -I -c '
 import subprocess, sys
 rutas = [r for r in sys.stdin.buffer.read().split(b"\0") if r]
 fuera = rutas
@@ -167,7 +170,7 @@ cmd_anclar() {
 avisos_ficha() {
   [ -n "${ROTAR_SIN_FICHA:-}" ] && return 0          # el backstop solo usa el código de salida, y tiene 10 s para todo
   command -v python3 >/dev/null 2>&1 || return 0
-  python3 - "$1" <<'PY' >&2 2>/dev/null || echo "⚠ ficha: no se pudo revisar (se acabó el tiempo o falló la lectura)" >&2
+  python3 -I - "$1" <<'PY' >&2 2>/dev/null || echo "⚠ ficha: no se pudo revisar (se acabó el tiempo o falló la lectura)" >&2
 import json, os, re, subprocess, sys, time
 sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
 raiz, TOPE = sys.argv[1], 10
@@ -434,7 +437,7 @@ cmd_vault() {
   local p="${1:-.}" f="${1:-.}/CONTINUAR.md" v="${KIT_VAULT:-$HOME/vault}"
   [ -f "$f" ] || { err "no hay CONTINUAR.md en $p"; return 2; }
   [ -d "$v/.git" ] || { err "no hay vault con git en $v: no se puede comprobar"; return 3; }
-  python3 - "$f" "$v" "$p" <<'PY'
+  python3 -I - "$f" "$v" "$p" <<'PY'
 import os, re, subprocess, sys
 # Un error interno (CONTINUAR no UTF-8, git ausente) es «no se pudo comprobar» (3), nunca
 # «no cumple» (1): el backstop bloquea con 1 y citaría una razón falsa.
@@ -511,7 +514,7 @@ cmd_contrato() {
   # lo ve. Se revisa SOLO "Cómo retomar" — no "Siguiente paso", donde es normal
   # nombrar un archivo que aún no existe porque el paso es crearlo — y solo
   # extensiones de código/doc, no de datos (un .csv suele ser una salida futura).
-  python3 - "$f" "${1:-.}" <<'PY' || faltan=1
+  python3 -I - "$f" "${1:-.}" <<'PY' || faltan=1
 import re, sys, os
 doc, raiz = sys.argv[1], sys.argv[2]
 texto = open(doc, encoding="utf-8").read()
@@ -592,7 +595,7 @@ cmd_rotar() {
     err "no se pudo crear $viejo; el borrador sigue en $nuevo"; return 1
   fi
 
-  python3 - "$viejo" "$nuevo" "$bit" "$HOY" "$DRY" <<'PY'
+  python3 -I - "$viejo" "$nuevo" "$bit" "$HOY" "$DRY" <<'PY'
 import sys, os, shutil
 from collections import Counter
 

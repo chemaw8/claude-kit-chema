@@ -98,7 +98,7 @@ done
 # 4. Hooks. Fusiona en $DIR/settings.json solo los eventos indicados del
 # fragmento, sin pisar hooks que ya tengas y sin duplicar si ya están.
 fusionar_hooks() { # fusionar_hooks <evento> [evento...]
-  python3 - "$DIR/settings.json" "$KIT/hooks/settings-fragment.json" "$@" <<'PY'
+  python3 -I - "$DIR/settings.json" "$KIT/hooks/settings-fragment.json" "$@" <<'PY'
 import json, sys, os, shlex
 destino, fragmento = sys.argv[1], sys.argv[2]
 solo = set(sys.argv[3:])  # eventos a fusionar; si va vacío, se fusionan todos
@@ -147,7 +147,7 @@ PY
 # description y el agente ya no sabe cuándo usarlas (2026-11-24: 26-35 skills sin description; kit-entregables cargó
 # 9/15 en el disparo real, 13/15 con 0.02). Se sube a 0.02 solo si no hay valor o es menor; KIT_LISTA=n lo omite.
 if [ "${KIT_LISTA:-s}" != "n" ] && command -v python3 >/dev/null 2>&1; then
-  python3 - "$DIR/settings.json" <<'PY'
+  python3 -I - "$DIR/settings.json" <<'PY'
 import json, os, sys
 p = sys.argv[1]
 s = json.load(open(p)) if os.path.exists(p) else {}

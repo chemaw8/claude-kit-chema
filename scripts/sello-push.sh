@@ -27,6 +27,9 @@
 # Solo para pruebas: SELLO_REVISOR (sustituye el comando claude -p), SELLO_TRAS_FIJAR (corre tras fijar HEAD), SELLO_PRUEBAS
 # (sustituye las pruebas), SELLO_SIN_TIMEOUT=1 (simula que no hay coreutils timeout).
 set -uo pipefail
+# Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
+_n="${GIT_CONFIG_COUNT:-0}"; case "$_n" in *[!0-9]*) _n=0 ;; esac; _n=$((10#$_n))          # se suma a lo que ya traiga el entorno
+export "GIT_CONFIG_COUNT=$((_n + 1))" "GIT_CONFIG_KEY_$_n=core.fsmonitor" "GIT_CONFIG_VALUE_$_n=false"
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CMD="${1:-}"
 err() { echo "✗ $*" >&2; }
@@ -62,7 +65,7 @@ cmd_revisar() {
   REPO="$repo" HEAD_FIJO="$head0" BASE_ARG="$base" PRUEBAS_CMD="$pruebas" PRUEBAS_PAPELEO="$papeleo" MODELO="$(git -C "$repo" config --get kit-chema.revisor 2>/dev/null || echo opus)" \
   LEDGER="$(ledger_path)" PROMPT="$PROMPT" ESQUEMA="$ESQUEMA" TOPE="${SELLO_TOPE_USD:-3}" SEG="${SELLO_PRUEBAS_SEG:-600}" REV_SEG="${SELLO_REVISOR_SEG:-900}" \
   SIN_TIMEOUT="${SELLO_SIN_TIMEOUT:-}" REVISOR_CMD="${SELLO_REVISOR:-}" DEBUG="${SELLO_DEBUG:-}" CLI_VERSION="$cli" \
-  python3 - <<'PY'
+  python3 -I - <<'PY'
 import json, os, re, subprocess, sys, tempfile, shutil, hashlib, datetime, time, shlex
 E = os.environ; REPO = E["REPO"]; LEDGER = E["LEDGER"]
 MODELO = E.get("MODELO") or "opus"; SEG = int(E.get("SEG") or 600); REV_SEG = int(E.get("REV_SEG") or 900)
@@ -188,10 +191,23 @@ try:
     if pruebas_cmd:
         con_timeout = bool(shutil.which("timeout")) and not E.get("SIN_TIMEOUT")
         argv = (["timeout", str(SEG)] if con_timeout else []) + ["bash", "-c", pruebas_cmd]
-        try: rp = sh(argv, cwd=wt, timeout=SEG + 30)
-        except subprocess.TimeoutExpired: rp = None
+        dijo = ""
+        try: rp = sh(argv, cwd=wt, timeout=SEG + 30); dijo = (rp.stdout or "") + (rp.stderr or "")
+        except subprocess.TimeoutExpired as e:
+            rp = None; dijo = "".join(x.decode(errors="replace") if isinstance(x, bytes) else x or "" for x in (e.stdout, e.stderr)) + "\ntiempo agotado"
         rc_p = rp.returncode if rp else 124
-        cola = "\n".join((((rp.stdout or "") + (rp.stderr or "")) if rp else "tiempo agotado").splitlines()[-40:])
+        todo = dijo.splitlines(); cola = "\n".join(todo[-40:])
+        registro = os.path.join(common, "kit-chema", f"pruebas-rojas-{head[:12]}.txt")          # una por commit: dos revisiones a la vez no se pisan
+        try:                                                                     # es ayuda para quien arregla: si no se puede guardar, el sello sigue
+            for x in os.listdir(os.path.dirname(registro)):
+                y = os.path.join(os.path.dirname(registro), x)
+                if x.startswith("pruebas-rojas-") and (y == registro or time.time() - os.path.getmtime(y) > 7 * 86400): os.remove(y)
+            if rc_p != 0:                                                        # 0600: lo que imprime una prueba puede traer datos
+                with os.fdopen(os.open(registro, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f: f.write("\n".join(todo) + "\n")
+        except OSError as e: registro = f"no se pudo guardar: {e.strerror}"
+        if rc_p != 0:                                                            # la cola casi nunca dice cuál: con pruebas en paralelo, lo último que se ve pasó
+            rojas = [l.strip()[:200] for l in todo if re.search(r"✗|\b(FAIL(ED)?|FALLA)\b|^ERROR: |^not ok|AssertionError|panicked at", l)][:12]
+            print("\n".join([*(["Lo que falló:", *("  " + x for x in rojas)] if rojas else []), f"Salida completa: {registro}", ""]))
         pruebas = "ok" if rc_p == 0 else f"rc {rc_p}"; pruebas_timeout = "si" if con_timeout else "no"
     else:
         rc_p, cola, pruebas, pruebas_timeout = 0, "(sin pruebas configuradas)", "sin-pruebas", "-"
@@ -337,7 +353,7 @@ PY
 cmd_saltar() {
   local n="${1:-}" razon="${2:-}" repo; repo="$(repo_de "${3:-.}")" || { err "saltar: aquí no hay un repo git"; return 2; }
   [[ "$n" =~ ^[0-9]+$ ]] && [ -n "$razon" ] || { err "uso: saltar <n> \"<razón>\" [repo] — solo con la palabra del usuario"; return 2; }
-  REPO="$repo" N="$n" RAZON="$razon" LEDGER="$(ledger_path)" python3 - <<'PY'
+  REPO="$repo" N="$n" RAZON="$razon" LEDGER="$(ledger_path)" python3 -I - <<'PY'
 import json, os, subprocess, sys, datetime
 E = os.environ; repo = E["REPO"]
 g = lambda *a: subprocess.run(["git", "-C", repo, *a], capture_output=True, text=True).stdout.strip()
@@ -384,7 +400,7 @@ cmd_estado() {
   if [ -f "$sello" ]; then
     echo "sello de HEAD ${head:0:7}: $(grep -E '^(veredicto|bloquea|saltados|fecha|modelo)=' "$sello" | tr '\n' ' ')"
   else echo "HEAD ${head:0:7}: sin sello (corre: sello-push.sh revisar)"; fi
-  if [ "$contra" -eq 1 ]; then REPO="$repo" LEDGER="$(ledger_path)" python3 - <<'PY'
+  if [ "$contra" -eq 1 ]; then REPO="$repo" LEDGER="$(ledger_path)" python3 -I - <<'PY'
 import json, os, subprocess, sys
 E = os.environ; repo = E["REPO"]
 def g(*a, timeout=None):
@@ -423,7 +439,7 @@ cmd_metricas() {
   repo_rem="${repo_arg:-$(repo_de . 2>/dev/null)}"          # el cwd solo sirve para "sin sello en remoto"; el FILTRO solo con repo explícito
   [ -n "$repo_rem" ] && [ "$(git -C "$repo_rem" config --bool --get kit-chema.gate 2>/dev/null)" = true ] && remoto="$(cmd_estado "$repo_rem" --contra-remoto 2>/dev/null | grep -o 'sin sello en remoto: [^ ]*' | awk '{print $NF}')"
   [ -n "$repo_arg" ] && ident="$(git -C "$repo_arg" config --get remote.origin.url 2>/dev/null || git -C "$repo_arg" rev-parse --show-toplevel 2>/dev/null)"
-  DIAS="$dias" LEDGER="$(ledger_path)" REMOTO="${remoto:-?}" REPO_FILTRO="$ident" python3 - <<'PY'
+  DIAS="$dias" LEDGER="$(ledger_path)" REMOTO="${remoto:-?}" REPO_FILTRO="$ident" python3 -I - <<'PY'
 import json, os, sys, datetime, statistics, math
 from collections import defaultdict
 E = os.environ; dias = int(E["DIAS"]); corte = (datetime.datetime.now() - datetime.timedelta(days=dias)).isoformat(timespec="seconds")
@@ -489,7 +505,7 @@ cmd_autotest() {
   local sin_hook=0; [ -f "$AQUI/../hooks/sello-push.sh" ] || { sin_hook=1; echo "  info  sin hooks/sello-push.sh junto al helper (instalación sin KIT_GATE=s): se omiten las comprobaciones del hook"; }
   hook_espera() { [ "$sin_hook" -eq 1 ] && return 0; ev | bash "$AQUI/../hooks/sello-push.sh" >/dev/null 2>&1; [ $? -eq "$1" ] || fallo "$2"; }
   local f=0 R="$t/repo"
-  hash_de() { python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
+  hash_de() { python3 -I -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"; }
   local REAL="$HOME/.claude/kit-chema/gate.jsonl" centinela="ausente"; [ -f "$REAL" ] && centinela="$(hash_de "$REAL")"   # el ledger real no debe cambiar ni aparecer
   fallo() { err "autotest: $*"; f=1; }
   git init -q --bare "$t/remoto.git"; git init -q -b main "$R"; printf '# demo\n' > "$R/README.md"; printf 'x=1\n' > "$R/a.txt"
@@ -558,6 +574,8 @@ cmd_autotest() {
   out=$(SELLO_PRUEBAS='echo falla; exit 1' SELLO_REVISOR="echo x >> '$t/llamadas'; cat '$t/aprobado.json'" cmd_revisar "$R" 2>&1); rc=$?
   [ $rc -eq 1 ] && grep -q '^bloquea=1$' "$SELLOS/$B" && grep -q '^pruebas=rc 1$' "$SELLOS/$B" && [ ! -f "$t/llamadas" ] || fallo "pruebas rojas: rc=$rc, revisor llamado=$([ -f "$t/llamadas" ] && echo sí || echo no)"
   grep -q '"revisor": "no-invocado"' "$KIT_GATE_LEDGER" || fallo "la revisión con pruebas rojas no quedó como no-invocado"
+  out=$(SELLO_PRUEBAS='echo "  FALLA  la_que_es"; seq 100; echo "ValueError: la causa"; exit 1' cmd_revisar "$R" 2>&1)
+  grep -q 'FALLA  la_que_es' <<< "$out" && grep -q 'la causa' <<< "$out" && [ "$(cat "$R"/.git/kit-chema/pruebas-rojas-*.txt | wc -l | tr -d ' ')" = 102 ] || fallo "con pruebas rojas no dijo cuál falló, o no guardó la salida completa"
   cmd_saltar 1 "x" "$R" >/dev/null 2>&1 && fallo "saltar el hallazgo sintético de pruebas rojas debió fallar"
   # 7 worktree huérfano se limpia
   git -C "$R" worktree add -q "$t/huerfano" -b huer 2>/dev/null; rm -rf "$t/huerfano"
@@ -597,7 +615,7 @@ cmd_autotest() {
   SELLO_PRUEBAS='exit 0' SELLO_REVISOR="cat > '$t/captura2'; cat '$t/aprobado.json'" cmd_revisar "$R" >/dev/null 2>&1
   grep -q '"H1"' "$t/captura2" || fallo "el paquete no trae el hallazgo previo H1 de la misma rama"
   # 11 diff > 200 KB → truncado + bloqueante D1
-  python3 -c "open('$R/grande.txt','w').write(''.join(f'linea {i} ' + 'x'*80 + '\n' for i in range(3000)))"; git -C "$R" add grande.txt; git -C "$R" commit -qm grande
+  python3 -I -c "open('$R/grande.txt','w').write(''.join(f'linea {i} ' + 'x'*80 + '\n' for i in range(3000)))"; git -C "$R" add grande.txt; git -C "$R" commit -qm grande
   local G; G=$(git -C "$R" rev-parse HEAD)
   out=$(SELLO_PRUEBAS='exit 0' SELLO_REVISOR="cat '$t/aprobado.json'" cmd_revisar "$R" 2>&1); rc=$?
   [ $rc -eq 1 ] && grep -q '^truncado=1$' "$SELLOS/$G" && grep -q '"D1"' "$SELLOS/$G" || fallo "diff > 200 KB debió truncar y bloquear con D1 (rc=$rc)"
@@ -671,7 +689,7 @@ cmd_autotest() {
   # 15 llave y ledger parseable
   cmd_llave desactivar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate 2>/dev/null)" != true ] || fallo "desactivar no quitó la llave"
   cmd_llave activar "$R" >/dev/null && [ "$(git -C "$R" config --bool --get kit-chema.gate)" = true ] || fallo "activar no puso la llave"
-  python3 -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$KIT_GATE_LEDGER" || fallo "el ledger tiene líneas ilegibles"
+  python3 -I -c 'import json,sys; [json.loads(l) for l in open(sys.argv[1])]' "$KIT_GATE_LEDGER" || fallo "el ledger tiene líneas ilegibles"
   export PATH="$PATH_ORIG"
   if [ "$centinela" = ausente ]; then [ -f "$REAL" ] && fallo "el autotest CREÓ el ledger real ($REAL)"; else [ "$(hash_de "$REAL")" != "$centinela" ] && fallo "el autotest tocó el ledger real ($REAL)"; fi
   [ "$f" -eq 0 ] && ok "autotest: revisar (aprobado, bloqueado, evidencia, revisor caído, pruebas rojas, worktree, sin timeout, sin cambios, previos, diff grande, invocación), saltar, estado --contra-remoto, metricas y llaves funcionan"

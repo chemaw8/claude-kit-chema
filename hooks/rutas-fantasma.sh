@@ -17,7 +17,7 @@ hit=0
 for p in $PREFIJOS; do case "$input" in *"$p"*) hit=1 ;; esac; done
 case "$input" in *'"file_path":"/"'*|*'"file_path": "/"'*) hit=1 ;; esac
 [ "$hit" -eq 0 ] && exit 0
-leer=$(printf '%s' "$input" | python3 -c '
+leer=$(printf '%s' "$input" | python3 -I -c '
 import json,sys
 d=json.load(sys.stdin)
 print(d.get("tool_input",{}).get("file_path","") or "")

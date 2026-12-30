@@ -14,6 +14,9 @@
 # abierto ante error propio: exit 0 y evento `error-hook` si puede escribirlo. En repos
 # sin la llave, sale 0 sin tocar nada. Diseño: claude-entorno/specs/002-gate-de-push/.
 set -uo pipefail
+# Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
+_n="${GIT_CONFIG_COUNT:-0}"; case "$_n" in *[!0-9]*) _n=0 ;; esac; _n=$((10#$_n))          # se suma a lo que ya traiga el entorno
+export "GIT_CONFIG_COUNT=$((_n + 1))" "GIT_CONFIG_KEY_$_n=core.fsmonitor" "GIT_CONFIG_VALUE_$_n=false"
 input=""; while IFS= read -r linea || [ -n "$linea" ]; do input+="$linea"$'\n'; done   # solo builtins: sirve aunque falte el PATH
 # Prefiltro barato: sin "git…push" ni "sello-push" en el comando no arranca python (~3 ms).
 case "$input" in *git*push*|*sello-push*) ;; *) exit 0 ;; esac
@@ -22,7 +25,7 @@ export KIT_GATE_LEDGER="${KIT_GATE_LEDGER:-$HOME/.claude/kit-chema/gate.jsonl}"
 error_hook() { local d="${KIT_GATE_LEDGER%/*}" ts; ts=$(printf '%(%FT%T)T' -1 2>/dev/null) || ts=$(date +%FT%T 2>/dev/null) || ts=""; [ -d "$d" ] || mkdir -p "$d" 2>/dev/null || true; [ -d "$d" ] && printf '{"ts":"%s","evento":"error-hook","motivo":"%s"}\n' "$ts" "$1" >> "$KIT_GATE_LEDGER" 2>/dev/null; exit 0; }   # bash 3.2 (macOS) no tiene %(…)T
 command -v python3 >/dev/null 2>&1 || error_hook "sin-python3"
 command -v git >/dev/null 2>&1 || error_hook "sin-git"
-INPUT="$input" python3 - <<'PY'
+INPUT="$input" python3 -I - <<'PY'
 import json, os, re, shlex, subprocess, sys, datetime
 
 MUEVEN_HEAD = {"commit", "rebase", "merge", "reset", "cherry-pick", "checkout", "switch", "pull", "revert", "am"}

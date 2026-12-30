@@ -11,11 +11,14 @@
 # (código 3: sin ancla, ancla fuera del historial), o algo falla: deja pasar.
 # Opt-in: KIT_BACKSTOP=s ./instalar.sh. Idea: backstop de firstmate (cosecha 2026-09-06).
 set -uo pipefail
+# Sin esto, `git status` corre el programa que diga `core.fsmonitor` en la configuración del repo, y ese repo lo pudo preparar otro.
+_n="${GIT_CONFIG_COUNT:-0}"; case "$_n" in *[!0-9]*) _n=0 ;; esac; _n=$((10#$_n))          # se suma a lo que ya traiga el entorno
+export "GIT_CONFIG_COUNT=$((_n + 1))" "GIT_CONFIG_KEY_$_n=core.fsmonitor" "GIT_CONFIG_VALUE_$_n=false"
 ROTAR="${BACKSTOP_ROTAR:-$HOME/.claude/scripts/rotar-continuar.sh}"
 MARCAS="${BACKSTOP_MARCAS:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/kit-chema-backstop}"
 MIN_ESCRITURAS="${BACKSTOP_MIN:-3}"
 input=$(cat)
-leer=$(printf '%s' "$input" | python3 -c '
+leer=$(printf '%s' "$input" | python3 -I -c '
 import json,sys
 d=json.load(sys.stdin)
 print(d.get("session_id","") or "")
@@ -33,7 +36,7 @@ tr=$(sed -n 3p <<<"$leer"); activo=$(sed -n 4p <<<"$leer")
 # bitácora) o `git … commit`. Cerrado = se escribió CONTINUAR.md y después no hubo
 # más trabajo real (papeleo y commit de cierre no cuentan). Solo lee las líneas con
 # tool_use. Imprime: escrituras_posteriores, commits, cerrado, idx_ultimo_continuar.
-res=$(grep -F '"tool_use"' "$tr" 2>/dev/null | python3 -c '
+res=$(grep -F '"tool_use"' "$tr" 2>/dev/null | python3 -I -c '
 import json,sys,os,re
 raiz=sys.argv[1].rstrip("/")
 PAPELEO={"CONTINUAR.md","DECISIONES.md","CLAUDE.md","bitacora.md"}
@@ -85,12 +88,12 @@ if [ "$cerrado" = "1" ]; then
   mkdir -p "$MARCAS" 2>/dev/null || exit 0
   marca="$MARCAS/${sid:-sin-sesion}.vault"
   if [ -f "$marca" ] && [ "$(cat "$marca" 2>/dev/null)" = "${ultimo_cont:--1}" ]; then
-    python3 -c 'import json,sys; print(json.dumps({"systemMessage": sys.argv[1]}, ensure_ascii=False))' \
+    python3 -I -c 'import json,sys; print(json.dumps({"systemMessage": sys.argv[1]}, ensure_ascii=False))' \
       "Kit Chema: el cierre de '$proy' sigue sin resolver el vault (ya se avisó una vez): ${vmot:-falta la línea Vault}."
     exit 0
   fi
   printf '%s' "${ultimo_cont:--1}" > "$marca" 2>/dev/null || exit 0
-  python3 -c 'import json,sys; print(json.dumps({"decision":"block","reason": sys.argv[1]}, ensure_ascii=False))' \
+  python3 -I -c 'import json,sys; print(json.dumps({"decision":"block","reason": sys.argv[1]}, ensure_ascii=False))' \
     "Kit Chema: el cierre de '$proy' no resolvió el vault: ${vmot:-falta la línea Vault en CONTINUAR.md}. Decide si lo aprendido sirve fuera de este proyecto: si sí, escribe la nota (al final, con fecha), commitéala en ~/vault y pon «Vault: actualizado \`ruta/nota.md\`»; si no, pon «Vault: sin cambios — <razón>». Si el usuario prefiere dejarlo así, dilo y termina."
   exit 0
 fi
@@ -113,12 +116,12 @@ if [ -f "$marca" ]; then
   guardado=$(cat "$marca" 2>/dev/null); guardado=${guardado:--1}
   if [ "${ultimo_cont:--1}" -gt "$guardado" ] 2>/dev/null; then rm -f "$marca"
   else
-    python3 -c 'import json,sys; print(json.dumps({"systemMessage": sys.argv[1]}, ensure_ascii=False))' \
+    python3 -I -c 'import json,sys; print(json.dumps({"systemMessage": sys.argv[1]}, ensure_ascii=False))' \
       "Kit Chema: '$proy' sigue con trabajo sin cerrar en esta sesión (ya se avisó una vez). Antes de dejarlo, corre /cierre."
     exit 0
   fi
 fi
 printf '%s' "${ultimo_cont:--1}" > "$marca" 2>/dev/null || exit 0
-python3 -c 'import json,sys; print(json.dumps({"decision":"block","reason": sys.argv[1]}, ensure_ascii=False))' \
+python3 -I -c 'import json,sys; print(json.dumps({"decision":"block","reason": sys.argv[1]}, ensure_ascii=False))' \
   "Kit Chema: en esta sesión hay $n escritura(s) y $commits commit(s) en el proyecto '$proy' después de la última actualización de CONTINUAR.md, y reconciliar dice: ${motivo:-el estado quedó rancio}. Si estás a mitad de la tarea, continúa. Si vas a terminar: corre /cierre o actualiza CONTINUAR.md antes. Si el usuario prefiere dejarlo así, dilo y termina."
 exit 0
