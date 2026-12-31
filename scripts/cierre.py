@@ -1016,7 +1016,7 @@ def de_la_sesion(archivo):
                 if orden[2]: volver = f"cd {desde_casa(d['cwd'])} && {shlex.join(orden)}"
             m = d.get("message") if isinstance(d.get("message"), dict) else {}
             hijos = m["details"].get("results") if isinstance(m.get("details"), dict) else None
-            for u in [d.get("usage"), m.get("usage"), *(h.get("usage") for h in hijos or [] if isinstance(h, dict))]:
+            for u in [d.get("usage"), m.get("usage"), *(h.get("usage") for h in (hijos if isinstance(hijos, list) else []) if isinstance(h, dict))]:
                 c = u.get("cost") if isinstance(u, dict) else None
                 c = c.get("total") if isinstance(c, dict) else c
                 if isinstance(c, (int, float)): usd += c; hay = True
@@ -1114,7 +1114,9 @@ def main():
     if args.json: print(json.dumps(filas, ensure_ascii=False, indent=1))
     else:
         pintar(filas, notas)
-        if args.orden == "terminar": para_el_reporte(args, filas, notas)
+        if args.orden == "terminar":
+            try: para_el_reporte(args, filas, notas)
+            except Exception as e: print(f"  (no pude armar el resto de estos datos: {type(e).__name__}: {e})")   # el cierre ya está hecho: contarlo no puede tumbarlo
     return codigo(filas)
 
 

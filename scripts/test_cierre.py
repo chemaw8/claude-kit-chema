@@ -949,7 +949,7 @@ class Reporte(Base):
         r = self.repo("p"); casa = self.env["HOME"]
         u = lambda c: {"usage": {"cost": {"total": c}}}
         f = self.sesion({"type": "session", "id": "abc-1", "cwd": os.path.join(casa, "mis cosas")}, "{rota", {"type": "message", "message": {"role": "assistant", **u(1.25)}},
-                        {"type": "message", "message": {"role": "toolResult", "details": {"results": [{"usage": {"cost": 0.5}}, None]}}}, {"type": "compaction", **u(0.25)})
+                        {"type": "message", "message": {"role": "toolResult", "details": {"results": [{"usage": {"cost": 0.5}}, None]}}}, {"type": "compaction", **u(0.25)}, {"message": {"details": {"results": 5}, "usage": {"cost": "x"}}})
         self.correr("terminar", r, "--borrador", "-", "--repo", r, "--sesion", f, entrada=BORRADOR.format("listo"), tabla=True)
         self.assertEqual(self.linea("GitHub"), "GitHub: subido, rama main")
         self.assertEqual(self.linea("Notas"), "Notas: ninguna")
