@@ -17,7 +17,7 @@ que terminan a las 08:00 locales. El acumulado es la suma de ambas lecturas.
 
 Se supone que se vació el recipiente tras cada lectura. Se requieren dos fechas
 distintas sin faltantes; un día ausente no equivale a cero. Ejecuta las tres
-[órdenes de inicio](README.md#cómo-correr) con Python 3.11.
+[órdenes de inicio](../README.md#cómo-correr) con Python 3.11.
 
 ## Prueba y límites
 

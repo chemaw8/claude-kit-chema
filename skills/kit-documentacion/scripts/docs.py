@@ -43,8 +43,10 @@ CONTEXTO = re.compile(r'(^|/)(?:specs|archivo|ejemplos|examples|commands|skills|
                       r'|memor(?:y|ias?)|councils?|actas?|historial|informes?|auditorias?|entregables|notas)(?:/|$)|/(?:plan|tasks|backlog|pendientes)\.md$|(?:^|[/_-])\d{4}-\d{2}(?:-\d{2})?[^/]*$', re.I)
 MUESTRAS = {'raw', 'fixtures', 'evidencia', 'plantillas', 'templates'}
 AJENO = re.compile(r'(^|/)(?:[^/]*terceros|third[-_]?party|externals?)/', re.I)          # documentación de otros: no se juzga
-SECCION = re.compile(r'\b(c[oó]mo (?:correr|ejecutar|probar|usar|verificar)|pruebas|tests?|usage|uso|quickstart|ejecuci[oó]n)\b', re.I)
-ORDEN = re.compile(r'^(?:\$\s*)?(?:python[\d.]*|bash|sh|node|ruby|npm|pnpm|yarn|bun|make|uv|cargo|docker|go|pip3?|pytest|npx)\s+|^\./\S+')
+SECCION = re.compile(r'\b(?:instal\w*|inicio|iniciar|empezar|comenzar|primeros pasos|correr|ejecu\w*|uso|usar\w*|pruebas?|probar|verificar|desarroll\w*|'
+                     r'set[ -]?up|getting started|quick[ -]?start|start\w*|run(?:ning)?|use|using|usage|test(?:s|ing)?|develop\w*)\b', re.I)
+SALIDA = re.compile(r'\b(?:genera(?:d[oa]s?)?|crea|queda en|salidas?|output|build)\b', re.I)
+ORDEN = re.compile(r'^(?:\$\s*)?(?:make$|(?:python[\d.]*|bash|sh|node|ruby|npm|pnpm|yarn|bun|make|git|uv|cargo|docker|go|pip3?|pytest|npx)\s+|\./\S+)')
 TITULO = re.compile(r'^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$')
 INLINE = re.compile(r'(`+)(.+?)\1')
 ENLACE = re.compile(r'''(?<!\\)\[[^\]]*\]\(\s*(<[^>]+>|(?:[^()\s]|\([^()]*\))+)(?:\s+["'][^"']*["'])?\s*\)|^ {0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)|<(?:a|img)\b[^>]*?\b(?:href|src)=["']([^"']+)["']''', re.I)
@@ -216,6 +218,9 @@ class Revision:
     def __init__(self, raiz):
         self.raiz = raiz
         self.archivos = inventario(raiz)
+        seguidas = git(raiz, 'ls-files', '-z')
+        self.seguidas = set(seguidas.split('\0')) if seguidas is not None else None
+        self.ordenes = Counter()
         self.hallazgos, self.tareas, self.pendientes = [], [], []
         # Solo si la carpeta es una colección de repos: junto a otra cosa (Descargas, /tmp) los nombres no dicen nada.
         self.vecinos = vecinos(raiz)
@@ -240,9 +245,30 @@ class Revision:
                 self.python = tomllib.loads(self.leer(Path('pyproject.toml'))).get('project', {})
             except ValueError:
                 self.anota('pyproject.toml', 1, 'manifiesto', 'TOML inválido; verifica la versión a mano', 'mirar')
-        self.metas = set()
-        for m in re.findall(r'^([\w.-]+(?: +[\w.-]+)*):(?!=)', self.leer(Path('Makefile')), re.M):
-            self.metas.update(t for t in m.split() if not t.startswith(('.', '_')))
+        self.makefile = next((Path(n) for n in ('GNUmakefile', 'makefile', 'Makefile') if (raiz / n).is_file()), None)
+        self.metas, self.incompleto = set(), False
+        if self.makefile:
+            self.leer_metas()
+
+    def leer_metas(self):
+        raiz, pendientes, vistos = self.raiz, {self.makefile}, set()
+        while pendientes:
+            archivo = pendientes.pop()
+            vistos.add(archivo)
+            try:
+                if not (raiz / archivo).is_file() or not (raiz / archivo).resolve().is_relative_to(raiz):
+                    self.incompleto = True
+                    continue
+                reglas = self.leer(archivo).replace('\\\n', ' ')
+            except OSError:
+                self.incompleto = True
+                continue
+            for linea in reglas.splitlines():
+                l = linea.partition('#')[0].lstrip(' ')
+                if re.match(r'(?:-?include|sinclude)\s', l):
+                    pendientes.update(Path(n) for n in l.split()[1:] if Path(n) not in vistos)
+                elif m := re.match(r'([\w./% -]+?)\s*:(?!=)(.*)', l):
+                    self.metas.update((m[2] if m[1] == '.PHONY' else m[1]).split())
 
     def leer(self, doc):
         p = self.raiz / doc
@@ -253,7 +279,12 @@ class Revision:
     def anota(self, doc, i, regla, mensaje, nivel='FALLA'):
         self.hallazgos.append(dict(nivel=nivel, archivo=str(doc), linea=i, regla=regla, mensaje=mensaje))
 
-    def enlace(self, doc, i, url):
+    def local(self, doc, i, p, regla):
+        ruta = p.relative_to(self.raiz)
+        if self.seguidas is not None and str(ruta) not in self.seguidas and p.is_file():
+            self.anota(doc, i, regla, f'{ruta}: existe aquí, pero no está en git: quien clone no lo tendrá', 'mirar')
+
+    def enlace(self, doc, i, url, salida):
         if re.match(r'^(?:[a-zA-Z][\w+.-]*:|/|~|\$)', url):
             return
         ruta, _, ancla = url.partition('#')
@@ -265,18 +296,21 @@ class Revision:
             return
         destino = p.relative_to(self.raiz)
         if not p.exists():
-            self.pendientes.append((destino, doc, i, 'enlace', f'{ruta}: no existe desde {doc.parent}'))
-        else:
-            if doc != destino:
-                self.entrantes.add(destino)
-            if ancla and destino in self.anclas and unquote(ancla) not in self.anclas[destino]:
-                self.anota(doc, i, 'ancla', f'#{ancla}: no hay ese encabezado en {destino}')
+            if not salida:
+                self.pendientes.append((destino, doc, i, 'enlace', f'{ruta}: no existe desde {doc.parent}'))
+            return
+        if doc != destino:
+            self.entrantes.add(destino)
+            if not salida:
+                self.local(doc, i, p, 'enlace')
+        if ancla and destino in self.anclas and unquote(ancla) not in self.anclas[destino]:
+            self.anota(doc, i, 'ancla', f'#{ancla}: no hay ese encabezado en {destino}')
 
     def ruta(self, doc, i, ruta, orden=False):
         ruta = re.sub(r'(?::\d+(?:-\d+)?|#[\w-]+)$', '', ruta)
         if not re.fullmatch(r'[\w./ -]+', ruta) or ruta.startswith(('/', '-')) or GENERADO.search(ruta):
             return
-        if not orden and not (Path(ruta).suffix[1:] in CODIGO + ['md', 'toml', 'yaml', 'yml', 'json', 'ipynb']):
+        if '.git' in Path(ruta).parts or (re.fullmatch(r'\.\w+', ruta) and re.search(r'\b(los|extensi[oó]n) `\.', self.renglon, re.I)):
             return
         if not orden and ' ' in ruta and ('/' not in ruta or ' ' in ruta.split('/')[0]):
             return
@@ -284,22 +318,30 @@ class Revision:
             return
         for base in (self.raiz, self.raiz / doc.parent):
             p = (base / ruta).resolve()
-            if not p.is_relative_to(self.raiz) or p.exists():
+            if not p.is_relative_to(self.raiz):
                 return
-        # «En pi-harness: `pruebas/x.py`» habla del proyecto de al lado.
+            if p.exists():
+                self.local(doc, i, p, 'orden' if orden else 'ruta')
+                return True
+        # Una cita puede hablar del proyecto de al lado.
         if any((v / ruta).exists() for v in self.vecinos if v.name in self.renglon):
             return
         self.pendientes.append((Path(ruta), doc, i, 'orden' if orden else 'ruta', f'{ruta}: falta el archivo'))
+        return True
 
     def faltantes(self):
         if not self.pendientes:
             return
         rutas = {str(p) for p, *_ in self.pendientes}
+        rutas.update(str(doc.parent / p) for p, doc, _, regla, _ in self.pendientes if regla != 'enlace')
         ignoradas = set((git(self.raiz, 'check-ignore', '-z', '--stdin', entrada='\0'.join(rutas) + '\0') or '').split('\0'))
         # Un nombre suelto puede ser un producto, no una fuente: exigir evidencia en Git.
         borradas = None
         for p, doc, i, regla, mensaje in self.pendientes:
-            if str(p) in ignoradas:
+            if str(p) in ignoradas or (regla != 'enlace' and str(doc.parent / p) in ignoradas):
+                self.anota(doc, i, regla, f'{p}: no existe y git lo ignora', 'mirar')
+                continue
+            if regla == 'ruta' and p.suffix[1:] not in CODIGO + ['md', 'toml', 'yaml', 'yml', 'json', 'ipynb']:
                 continue
             nivel = 'FALLA'
             if regla != 'enlace':
@@ -319,36 +361,66 @@ class Revision:
                         nivel = 'mirar'
             self.anota(doc, i, regla, mensaje, nivel)
 
-    def orden(self, doc, i, s):
+    def orden(self, doc, i, s, shell=False):
         s = s.strip().removeprefix('$ ').strip()
-        if not ORDEN.match(s):
+        if not s or s.startswith('#') or not (shell or ORDEN.match(s)):
             return
         try:
             a = shlex.split(s, comments=True)
         except ValueError:
-            return
-        if not a:
-            return
+            a = []
         if a[:2] == ['uv', 'run']:
             a = a[2:]
+        self.ordenes[bool(self.comprobar(doc, i, a))] += 1
+
+    def modulo(self, doc, i, nombre):
+        def existe(p):
+            return p.exists() or p.with_suffix('.py').is_file()
+
+        partes = nombre.split('.')
+        if not existe(self.raiz / partes[0]):
+            return
+        if not existe(self.raiz.joinpath(*partes)):
+            self.anota(doc, i, 'orden', f'python -m {nombre}: no existe el módulo local')
+        return True
+
+    def comprobar(self, doc, i, a):
         if not a:
             return
+        if a[0] == 'make' and all(re.fullmatch(r'[\w./][\w./-]*', t) for t in a[1:]):
+            if not self.makefile:
+                self.anota(doc, i, 'orden', 'make: falta el Makefile')
+                return True
+            comprobada = True
+            for t in a[1:]:
+                if t in self.metas:
+                    continue
+                if self.incompleto or any(re.fullmatch(re.escape(m).replace('%', '.+', 1), t if '/' in m else Path(t).name)
+                                          for m in self.metas if '%' in m):
+                    comprobada = False
+                else:
+                    self.anota(doc, i, 'orden', f'make {t}: no hay esa meta en {self.makefile}')
+            return comprobada
         if a[0].startswith('./'):
-            self.ruta(doc, i, a[0], True)
-        elif re.fullmatch(r'python[\d.]*|bash|sh|node|ruby', a[0]):
-            for arg in a[1:]:
+            return self.ruta(doc, i, a[0], True)
+        if re.fullmatch(r'python[\d.]*|bash|sh|node|ruby', a[0]):
+            for j, arg in enumerate(a[1:], 2):
+                if a[j-2] in ('-W', '-X') and a[0].startswith('python'):
+                    continue
+                if arg == '-m' and a[0].startswith('python') and j < len(a) and re.fullmatch(r'\w+(?:\.\w+)*', a[j]):
+                    return self.modulo(doc, i, a[j])
                 if arg in ('-c', '-m', '-e'):
-                    break
+                    return
                 if not arg.startswith('-'):
-                    self.ruta(doc, i, arg, True)
-                    break
+                    return self.ruta(doc, i, arg, True)
         elif a[0] in ('npm', 'pnpm', 'yarn', 'bun') and len(a) > 1:
             nombre = a[2] if len(a) > 2 and a[1] in ('run', 'run-script') else a[1] if a[1] in ('test', 'start') else ''
-            if nombre and re.fullmatch(r'[\w][\w.:-]*', nombre) and nombre not in self.scripts:
-                if nombre == 'start' and Path('server.js') in self.archivos:
-                    return
+            if nombre and re.fullmatch(r'[\w][\w.:-]*', nombre):
+                if nombre in self.scripts or (nombre == 'start' and Path('server.js') in self.archivos):
+                    return True
                 ambiguo = CONTEXTO.search(str(doc)) or any(p.parent != Path('.') and p.name == 'package.json' for p in self.archivos)
                 self.anota(doc, i, 'orden', f'{a[0]} {nombre}: no hay ese script en package.json de raíz', 'mirar' if ambiguo else 'FALLA')
+                return not ambiguo
 
     def ficha(self, doc, texto, lineas):
         if len(lineas) > 40 or len(texto) > 6000:
@@ -449,15 +521,16 @@ class Revision:
                 b = por_inicio[i]
                 if b.lenguaje in ('sh', 'bash', 'shell', 'console', ''):
                     for j, s in enumerate(b.texto.splitlines(), i + 1):
-                        self.orden(doc, j, s)
+                        self.orden(doc, j, s, b.lenguaje in ('sh', 'bash', 'shell'))
             if not l:
                 continue
             sin_codigo = INLINE.sub('<>', l)
             if ejemplos:
                 continue
+            salida = SALIDA.search(sin_codigo) or (i > 1 and SALIDA.search(INLINE.sub('', lineas[i-2])))
             for enlace in ENLACE.finditer(sin_codigo):
                 if not EJEMPLO.search(sin_codigo[:enlace.start()]):
-                    self.enlace(doc, i, next(t for t in enlace.groups() if t).strip('<>'))
+                    self.enlace(doc, i, next(t for t in enlace.groups() if t).strip('<>'), salida)
             if nombre in ('changelog.md', 'decisiones.md', 'bitacora.md'):
                 continue
             marcador = PLANTILLA.search(sin_codigo.strip().replace('**', ''))
@@ -468,14 +541,14 @@ class Revision:
                     continue
                 if seccion:
                     self.orden(doc, i, c[2])
-                if not (seccion and ORDEN.match(c[2])):
+                if not salida and not (seccion and ORDEN.match(c[2])):
                     self.ruta(doc, i, c[2])
 
     def publicas(self, texto):
         ordenes = [(str(p), p.name) for p in sorted(self.archivos)
                    if (p.parent == Path('bin') or (p.parent == Path('scripts') and p.suffix[1:] in CODIGO))
                    and not p.name.startswith(('_', 'test_', 'test-')) and (self.raiz / p).is_file()]
-        ordenes += [('Makefile', 'make ' + t) for t in sorted(self.metas)]
+        ordenes += [(self.makefile, 'make ' + t) for t in sorted(self.metas) if re.fullmatch(r'[\w-][\w.-]*', t) and not t.startswith('_')]
         ordenes += [('package.json', n) for n in sorted(self.scripts)]
         ordenes += [('pyproject.toml', n) for n in self.python.get('scripts', {})]
         binarios = self.paquete.get('bin', {})
@@ -516,8 +589,14 @@ class Revision:
         grupos = Counter((h['nivel'], h['regla']) for h in self.hallazgos)
         resta = sum(min(3, n) * (30 if r == 'readme' else pesos[k]) for (k, r), n in grupos.items())
         conteo = Counter(h['nivel'] for h in self.hallazgos)
+        n, m, k = self.ordenes[True], self.ordenes[False], len(self.tareas) if correr else 0
+        cobertura = ('1 orden revisada' if n == 1 else f'{n} órdenes revisadas') + f', {m} que no sé comprobar; '
+        cobertura += '1 bloque ejecutado' if k == 1 else f'{k} bloques ejecutados'
+        if correr and not k:
+            cobertura += '. No hay bloques de shell marcados: coloca <!-- docs:correr --> arriba del bloque.'
         return dict(puntaje=max(0, 100-resta), fallas=conteo['FALLA'], avisos=conteo['aviso'],
-                    mirar=conteo['mirar'], hallazgos=self.hallazgos)
+                    mirar=conteo['mirar'], hallazgos=self.hallazgos, cobertura=cobertura,
+                    ordenes_revisadas=n, ordenes_sin_comprobar=m, bloques_ejecutados=k)
 
 
 def main():
@@ -552,6 +631,7 @@ def main():
             print('{nivel} {archivo}:{linea} · {mensaje}'.format(**h))
         if len(resultado['hallazgos']) > sum(vistos.values()):
             print('… más en --json')
+        print(resultado['cobertura'])
     return int(bool(resultado['fallas']))
 
 

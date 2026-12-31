@@ -88,6 +88,65 @@ python ajeno.py
 ''')
         self.assertCountEqual(self.revisa(), ['orden'] * 4)
 
+    def test_titulos_de_ordenes(self):
+        titulos = ('Instalación', '(B) Instalación con git clone', 'Inicio rápido', 'Getting started',
+                   'Quick start', 'Installation', 'Setup', 'Usage', 'Desarrollo', 'Pruebas', 'Empezar',
+                   'Primeros pasos', 'Instalar en Linux', 'Correr', 'Usar', 'Probar', 'Desarrollar',
+                   'Run locally', 'Using the CLI', 'Testing', 'Development')
+        self.escribe('README.md', BASE + ''.join(f'## {t}\n```sh\nbash falta.sh\n```\n' for t in titulos))
+        self.assertEqual(self.revisa(), ['orden'] * len(titulos))
+
+    def test_make_sin_archivo(self):
+        self.escribe('README.md', BASE + '`make` y `make prueba`')
+        self.assertEqual(self.revisa(), ['orden', 'orden'])
+        self.assertIn('Makefile', self.h[0]['mensaje'])
+
+    def test_metas_de_make(self):
+        self.escribe('reglas.mk', 'remota:\n')
+        self.escribe('Makefile', 'include reglas.mk\n.PHONY: limpia\nuno dos: tres\nobj/%.o: %.c\n')
+        self.escribe('README.md', BASE + '`make` `make uno dos` `make limpia` `make obj/a.o` '
+                     '`make remota` `make inexistente` `make tres`')
+        self.assertEqual(self.revisa(), ['orden'] * 2)
+        self.assertIn('inexistente', self.h[0]['mensaje'])
+        self.assertIn('tres', self.h[1]['mensaje'])
+        self.escribe('Makefile', '-include pendiente.mk\n')
+        self.assertEqual(self.revisa(), [])
+
+    def test_modulos_locales(self):
+        self.escribe('mapa/cli.py')
+        self.escribe('plano.py')
+        self.escribe('README.md', BASE + '`python -m mapa.cli` `python -m ajeno.cli` `python -m plano`\n'
+                     '`python3 -I -m mapa.no.existe` `uv run python -m plano.falta`')
+        self.assertEqual(self.revisa(), ['orden'] * 2)
+        self.assertIn('mapa.no.existe', self.h[0]['mensaje'])
+        self.assertIn('plano.falta', self.h[1]['mensaje'])
+
+    def test_modulos_con_opciones(self):
+        self.escribe('README.md', BASE + '`python3 -B -W ignore -m unittest`')
+        self.assertEqual(self.revisa(), [])
+
+    def test_cobertura(self):
+        self.escribe('app.py')
+        self.escribe('README.md', BASE + '`python app.py` `bash falta.sh` `python -m externo`\n'
+                     '<!-- docs:correr -->\n```sh\nprintf hola\n```\n')
+        self.assertEqual(self.revisa(), ['orden'])
+        self.assertEqual(self.datos.get('bloques_ejecutados'), 0)
+        self.assertEqual(self.revisa('--correr'), ['orden'])
+        self.assertEqual(self.datos['ordenes_revisadas'], 2)
+        self.assertEqual(self.datos['ordenes_sin_comprobar'], 2)
+        self.assertEqual(self.datos['bloques_ejecutados'], 1)
+        resumen = '2 órdenes revisadas, 2 que no sé comprobar; 1 bloque ejecutado'
+        self.assertEqual(self.datos['cobertura'], resumen)
+        self.assertTrue(self.cli('--correr').stdout.rstrip().endswith(resumen))
+
+    def test_correr_sin_marca(self):
+        self.escribe('README.md', BASE + '```sh\nexit 7\n```')
+        self.assertEqual(self.revisa('--correr'), [])
+        self.assertEqual(self.datos['puntaje'], 100)
+        for salida in (self.cli('--correr').stdout, self.datos.get('cobertura', '')):
+            self.assertIn('0 bloques ejecutados', salida)
+            self.assertIn('<!-- docs:correr -->', salida)
+
     def test_rutas(self):
         self.escribe('src/actual.py')
         self.escribe('README.md', BASE + '''Lee `src/viejo.py:17`.
@@ -115,6 +174,51 @@ La salida es `src/datos.json`. [Salida](dist/index.html)
         self.escribe('CONTINUAR.md', 'Estado al 2001-10-01\n## Siguiente paso\n- [ ] Cerrar la prueba.')
         self.assertEqual(self.revisa(), ['ruta'])
         self.assertEqual({x['regla'] for x in self.h}, {'ruta', 'estado'})
+
+    def test_archivos_solo_locales(self):
+        subprocess.run(['git', 'init', '-q'], cwd=self.repo, check=True)
+        self.escribe('.gitignore', 'src/local*\n')
+        self.escribe('src/seguido.py')
+        self.escribe('README.md', BASE + '[uno](src/local.py) y `src/nuevo.py`.\n'
+                     '[dos](src/seguido.py) y `src/seguido.py`.\n')
+        subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True)
+        self.escribe('src/local.py')
+        self.escribe('src/nuevo.py')
+        self.assertEqual(self.revisa(), [])
+        self.assertEqual(self.datos['mirar'], 2)
+        for h in self.h:
+            self.assertIn('existe aquí, pero no está en git: quien clone no lo tendrá', h['mensaje'])
+
+    def test_ignorados_ausentes_y_salidas(self):
+        subprocess.run(['git', 'init', '-q'], cwd=self.repo, check=True)
+        self.escribe('.gitignore', 'src/*.py\n')
+        self.escribe('src/local.py')
+        self.escribe('README.md', BASE + '[uno](src/a.py) y `src/b.py`.\n'
+                     'Se crea al correr:\n[local](src/local.py) y `src/c.py`.\n'
+                     '`src/d.py` queda en la carpeta de salida.\nOutput:\n[otro](src/e.py)\n')
+        self.assertEqual(self.revisa(), [])
+        self.assertEqual([(x['linea'], x['nivel']) for x in self.h], [(7, 'mirar')] * 2)
+
+    def test_salidas_no_dejan_huerfanos(self):
+        self.escribe('docs/uso.md', 'Manual de pruebas.')
+        self.escribe('README.md', BASE + '[Manual](docs/uso.md) con la salida esperada.')
+        self.assertEqual(self.revisa(), [])
+        self.assertEqual(self.h, [])
+
+    def test_no_confunde_extensiones_ni_metadatos_de_git_con_archivos_del_proyecto(self):
+        subprocess.run(['git', 'init', '-q'], cwd=self.repo, check=True)
+        self.escribe('.gitignore', '*.log\n')
+        self.escribe('README.md', BASE + 'La extensión `.log` y los ajustes de `.git/config`.')
+        self.assertEqual(self.revisa(), [])
+        self.assertEqual(self.datos['mirar'], 0)
+
+    def test_citas_sin_extension_y_relativas(self):
+        subprocess.run(['git', 'init', '-q'], cwd=self.repo, check=True)
+        self.escribe('.gitignore', '/docs/local.py\n')
+        self.escribe('docs/uso.md', 'Lee `local.py` y `bin/hacer`.')
+        self.escribe('bin/hacer')
+        self.assertEqual(self.revisa(), [])
+        self.assertEqual(self.datos['mirar'], 2)
 
     def test_ficha(self):
         self.escribe('CLAUDE.md', '@AGENTS.md\n')
@@ -287,10 +391,13 @@ bash scripts/falta.sh
         self.assertEqual(self.revisa(), [])
 
     def test_plantillas(self):
+        subprocess.run(['git', 'init', '-q'], cwd=self.repo, check=True)
         for nombre in ('README', 'ARQUITECTURA', 'ANALISIS', 'REFERENCIA'):
             texto = (SCRIPT.parent.parent / 'plantillas' / (nombre + '.md')).read_text()
-            self.escribe(nombre + '.md', texto)
-        self.assertEqual(self.revisa().count('marcador'), 4)
+            self.escribe(('' if nombre == 'README' else 'docs/') + nombre + '.md', texto)
+        subprocess.run(['git', 'add', '.'], cwd=self.repo, check=True)
+        self.assertEqual(self.revisa(), ['marcador'] * 4)
+        self.assertFalse(any(x['regla'] in ('enlace', 'ancla', 'huerfano') for x in self.h))
 
     def test_lo_que_cuenta_un_momento_no_es_falla(self):
         for doc in ('memory/proyecto-x.md', 'docs/councils/acta.md', 'docs/informes/ventas.md', 'docs/2026-09-11-auditoria.md', 'docs/backlog.md'):

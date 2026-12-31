@@ -26,5 +26,5 @@ incluida la prueba de días duplicados, sin fallos ni errores y con código 0.
 
 ## Dónde está lo demás
 
-[Opciones de la terminal](REFERENCIA.md) · [Recorrido de una lectura](ARQUITECTURA.md) ·
-[Prueba del cálculo](ANALISIS.md)
+[Opciones de la terminal](docs/REFERENCIA.md) · [Recorrido de una lectura](docs/ARQUITECTURA.md) ·
+[Prueba del cálculo](docs/ANALISIS.md)
