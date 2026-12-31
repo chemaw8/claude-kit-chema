@@ -17,7 +17,7 @@ python3 scripts/docs.py revisar .            # --json para trabajarlo; --explica
 
 **FALLA** es algo falso o roto: enlace, ruta u orden que no existe, README que no dice qué es. Se corrige siempre.
 **Aviso** es costumbre: arréglalo o déjalo a propósito. **Mirar** lo decide una persona. Un 100 quiere decir que no encontró
-nada falso, no que la documentación esté bien; al final dice cuántas órdenes revisó y cuáles no supo comprobar.
+nada falso, no que la documentación esté bien; al final dice cuántas órdenes revisó y cuántas no supo comprobar.
 
 ## 2. Averigua antes de escribir
 
