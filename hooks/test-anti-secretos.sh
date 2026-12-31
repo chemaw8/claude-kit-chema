@@ -363,5 +363,14 @@ afuera 2 "git init && git add . && git commit -m x" "con demasiados renglones qu
 [ $((SECONDS - inicio)) -lt 9 ] || fallo "con demasiados renglones que evaluar tardó $((SECONDS - inicio)) s"
 (trap '' PIPE; afuera 2 "git init && git add . && git commit -m x" "lo mismo donde SIGPIPE viene ignorado" "$t/suelta/casa/proyecto"; exit "$f") || f=1
 
+# Temporales: ninguno queda, ni al pasar ni al bloquear; lo que dejó una revisión a la que mataron lo quita la siguiente, y lo de una en curso no se toca.
+nuevo_repo; mkdir "$t/tmp"; export TMPDIR="$t/tmp"
+espera 0 "git commit -m x" "un commit limpio pasa"; printf 'k=%s\n' "$SECRETO" > "$t/r/nuevo.txt"; espera 2 "git add -A && git commit -m x" "y uno con llave no"
+[ -z "$(ls -A "$TMPDIR")" ] || fallo "quedaron temporales: $(ls "$TMPDIR")"
+mkdir "$TMPDIR/kit-secretos.viejo" "$TMPDIR/kit-secretos.encurso" "$TMPDIR/ajeno"; touch -d '10 minutes ago' "$TMPDIR/kit-secretos.viejo" "$TMPDIR/ajeno" 2>/dev/null || touch -A -001000 "$TMPDIR/kit-secretos.viejo" "$TMPDIR/ajeno"
+espera 2 "git add -A && git commit -m x" "sigue bloqueando"
+[ "$(ls "$TMPDIR" | tr '\n' ' ')" = "ajeno kit-secretos.encurso " ] || fallo "el barrido de temporales dejó: $(ls "$TMPDIR" | tr '\n' ' ')"
+unset TMPDIR
+
 [ "$f" -eq 0 ] && echo "TODO OK"
 exit "$f"
