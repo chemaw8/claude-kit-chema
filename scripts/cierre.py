@@ -992,6 +992,74 @@ def terminar(args):
     return filas, notas
 
 
+# ── lo que la persona pregunta después de cerrar ───────────────────────────
+EN_SU_CASA = '"$HOME"'                                             # la casa de quien reciba el guion, no la de aquí
+
+
+def desde_casa(ruta, casa="~"):
+    """La ruta lista para pegarse en una terminal: `~` solo se expande fuera de las comillas."""
+    r = os.path.relpath(ruta, os.path.expanduser("~"))
+    return casa if r == "." else shlex.quote(ruta) if r.startswith("..") else f"{casa}/{shlex.quote(r)}"
+
+
+def de_la_sesion(archivo):
+    """(USD anotados o None, orden que reabre esa conversación o None). pi anota lo que costó cada respuesta, también las de sus subagentes; Claude Code no."""
+    usd, hay, volver = 0.0, False, None
+    with open(archivo, encoding="utf-8", errors="replace") as f:
+        for l in f:
+            if volver and '"usage"' not in l: continue
+            try: d = json.loads(l)
+            except ValueError: continue
+            if not isinstance(d, dict): continue
+            if not volver and d.get("cwd"):                        # desde otra carpeta, ninguno de los dos la encuentra
+                orden = ["pi", "--session", d.get("id")] if d.get("type") == "session" else ["claude", "--resume", d.get("sessionId")]
+                if orden[2]: volver = f"cd {desde_casa(d['cwd'])} && {shlex.join(orden)}"
+            m = d.get("message") if isinstance(d.get("message"), dict) else {}
+            hijos = m["details"].get("results") if isinstance(m.get("details"), dict) else None
+            for u in [d.get("usage"), m.get("usage"), *(h.get("usage") for h in hijos or [] if isinstance(h, dict))]:
+                c = u.get("cost") if isinstance(u, dict) else None
+                c = c.get("total") if isinstance(c, dict) else c
+                if isinstance(c, (int, float)): usd += c; hay = True
+    return usd if hay else None, volver
+
+
+def cuantos(n, uno, varios): return f"{n} {uno if int(n) == 1 else varios}"
+
+
+def en_la_otra(copias):
+    """{copia: cómo está en la otra computadora}, si la persona dijo cuál es: git config --global kit-chema.otra <nombre de ssh>. Se le pregunta a ella; nada se supone."""
+    otra = correr(["git", "config", "--global", "--get", "kit-chema.otra"]).stdout.strip()
+    if not otra or otra.startswith("-") or not copias: return otra, {}
+    guion = "".join(f'cd {desde_casa(c, EN_SU_CASA)} 2>/dev/null && echo "$(git rev-parse HEAD) $(git status --porcelain | wc -l)" || echo no\n' for c in copias)
+    p = correr(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=4", otra, "sh", "-s"], entrada=guion, plazo=20)
+    dijo = renglones(p.stdout)
+    if p.returncode or len(dijo) != len(copias): return otra, {c: "no contestó" for c in copias}
+    como = {}
+    for c, l in zip(copias, dijo):
+        h, _, n = l.partition(" "); n = n.strip()
+        if h == "no": como[c] = "no tiene este proyecto"; continue
+        atras = git(c, "rev-list", "--count", f"{h}..HEAD") if git(c, "merge-base", "--is-ancestor", h, "HEAD") is not None else None
+        como[c] = ("lo tiene igual" if atras == "0" else f"va {cuantos(atras, 'cambio', 'cambios')} atrás" if atras else "tiene cambios que aquí no están") + (f", con {cuantos(n, 'archivo', 'archivos')} sin guardar allá" if n not in ("", "0") else "")
+    return otra, como
+
+
+def para_el_reporte(args, filas, notas):
+    """Lo que siempre se pregunta después, ya contestado: en 1,918 mensajes de una persona, 69 eran «¿quedó en GitHub, en el vault?», 64 «¿y ahora qué?» y 32 «¿y en la otra computadora?»."""
+    raiz = copia_de(os.path.realpath(os.path.expanduser(args.proyecto)))
+    mia = next((f for f in filas if f["repo"] == raiz), filas[0])
+    sin_repo = mia["estado"] == "solo-aqui" and ("no tiene repositorio" in mia["razon"] or "no es un repositorio" in mia["razon"])
+    print("\nPara el reporte:")
+    print("  GitHub: " + {"github": f"subido, rama {mia['rama']}", "revision": "a salvo, en revisión: si pasa, sube sola", "respaldo": f"a salvo, sin subir a su rama: {mia['razon']}",
+                          "sin-comprobar": f"sin comprobar: {mia['razon']}"}.get(mia["estado"], f"NO, vive solo en esta computadora: {mia['razon']}" + (". ¿Lo creo privado? Contesta sí" if sin_repo else "")))
+    print("  Notas: " + ("; ".join(f"{n} ({cuantos(len(l), 'línea nueva', 'líneas nuevas')})" for n, l in notas) or "ninguna"))
+    sesion = args.sesion or sesion_actual()
+    usd, volver = de_la_sesion(sesion) if sesion and os.path.isfile(sesion) else (None, None)
+    if usd is not None: print(f"  Costo: {usd:.2f} USD a precio de lista en toda la conversación, sin contar este mensaje; con un plan no es un cobro")
+    if volver: print(f"  Para volver: {volver}")
+    otra, como = en_la_otra([raiz] if raiz else [])
+    if como: print(f"  {otra}: {como[raiz]}" + (f". ¿La pongo al día? Contesta sí (ssh {otra} {shlex.quote(f'git -C {desde_casa(raiz)} pull --ff-only')})" if como[raiz].startswith("va ") and mia["estado"] == "github" and "sin guardar" not in como[raiz] else ""))
+
+
 def avisar(titulo, texto, urgente=True):
     """True si de verdad salió."""
     return bool(shutil.which("notify-send")) and correr(["notify-send", "-a", "Kit Chema", "-u", "critical" if urgente else "normal", titulo, texto], plazo=10).returncode == 0
@@ -1044,7 +1112,9 @@ def main():
     except Alto as e:
         print(f"✗ {e}", file=sys.stderr); return 2
     if args.json: print(json.dumps(filas, ensure_ascii=False, indent=1))
-    else: pintar(filas, notas)
+    else:
+        pintar(filas, notas)
+        if args.orden == "terminar": para_el_reporte(args, filas, notas)
     return codigo(filas)
 
 

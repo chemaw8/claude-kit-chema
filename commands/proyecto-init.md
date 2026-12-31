@@ -1,5 +1,5 @@
 ---
-description: 'Crea la ficha de este proyecto: un CLAUDE.md corto y estable (qué es, stack, cómo correr, trampas, confidencialidad) más .claude/settings.json con permisos, y deja CONTINUAR.md en formato de reanudación. Úsalo una vez por proyecto, al entrar a uno que todavía no tiene ficha.'
+description: 'Crea la ficha de este proyecto: un CLAUDE.md corto y estable (qué es, stack, cómo correr, trampas, confidencialidad) más .claude/settings.json con permisos, y deja CONTINUAR.md en formato de reanudación. Con un encargo al lado, además lo hace en ese mismo turno. Úsalo una vez por proyecto, al empezar uno o al entrar a uno que todavía no tiene ficha.'
 ---
 
 Le das a este proyecto su ficha: lo que Claude necesita saber siempre, para no
@@ -10,7 +10,7 @@ El helper `rotar-continuar.sh` está en
 `${CLAUDE_PLUGIN_ROOT}/scripts/rotar-continuar.sh` o, sin plugin, en
 `~/.claude/scripts/rotar-continuar.sh`. Llámalo `ROTAR`.
 
-Antes de arrancar, dimensiona: si el proyecto es muy chico (un script de un
+Antes de arrancar sin encargo, dimensiona: si el proyecto es muy chico (un script de un
 uso, una exploración puntual), **pregunta al usuario** si quiere la estructura
 completa o la mínima (ficha + CONTINUAR); nunca lo decidas en silencio. La
 estructura completa y la capa `specs/NNN-nombre/` por feature están en
@@ -26,6 +26,28 @@ estructura completa y la capa `specs/NNN-nombre/` por feature están en
 
 Si ya hay ficha, no la pises: ofrece revisarla. Si está en `CLAUDE.md` y también hay
 `AGENTS.md`, propón moverla y enseña el cambio de los dos archivos antes de hacerlo.
+
+## 0. Si trae un encargo, el encargo es lo principal
+
+Casi siempre llega con el trabajo escrito al lado («una página para una cafetería, con su menú»).
+Entonces la ficha es el primer paso y no la entrega: haz las dos cosas en este turno.
+
+- **No pidas permiso para la ficha ni la estructura si la carpeta es nueva**: no hay nada que
+  pisar. Los pasos 4 y 5 (enseñar y esperar) valen si ya había ficha, `settings.json`, trabajo de
+  alguien o una señal del paso 2. En una carpeta nueva `settings.json` tampoco hace falta: se crea
+  cuando haya algo que proteger.
+- **Dónde:** si te abrieron en la carpeta personal, crea una de nombre corto y sin acentos junto a
+  los demás proyectos de la persona, y dila. Estructura mínima, salvo que el trabajo vaya a durar semanas.
+- **Lo que falte decidir:** toma la opción más simple que se pueda cambiar después, dila en un
+  renglón y sigue. Pregunta antes de empezar solo si equivocarse costaría dinero, publicaría algo
+  o tocaría datos de alguien.
+- **Los datos que no te dieron** (nombre, productos, precios): invéntalos y márcalos como ejemplo.
+- **Haz el encargo completo**, pruébalo como lo usaría una persona y guárdalo en git.
+
+El reporte empieza por lo que ya puede abrir y cómo. Luego, qué decidiste por ella y qué falta; de
+la ficha, un renglón. Al final: «¿Lo subo a GitHub en privado? Contesta sí».
+
+Sin encargo, sigue los pasos de abajo tal cual.
 
 ## 1. Lee lo que ya existe
 
@@ -132,7 +154,9 @@ Tras la aprobación:
    <proyecto>`. De los avisos «ficha:» del segundo, corrige los ciertos y di cuáles no lo son.
 4. Revisa que `.gitignore` no excluya `CLAUDE.md` ni `AGENTS.md`: algunos frameworks
    los generan y los ignoran, y entonces la ficha no se versiona ni viaja.
-5. Commitea. Si el proyecto no tiene remoto y debería tenerlo, dilo.
+5. Si no hay `README.md`, escríbelo para quien llega sin contexto, en una pantalla: qué es y para
+   quién, qué archivo abrir, cómo se corre y cómo se sabe que quedó bien, y con qué tener cuidado.
+6. Commitea. Si el proyecto no tiene remoto y debería tenerlo, dilo.
 
 ## 7. Reporta
 

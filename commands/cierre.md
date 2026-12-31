@@ -38,6 +38,7 @@ Solo donde haya algo. No preguntes por lo que no cambió.
 | Si en la sesión… | Entonces |
 |---|---|
 | cambió el stack, un comando o apareció una trampa | actualiza la ficha: `AGENTS.md` si existe, si no `CLAUDE.md` |
+| cambió qué es, qué archivo se abre o cómo se corre, o no hay `README.md` | `README.md`, para quien llega sin contexto y en una pantalla: qué es y para quién, qué abrir, cómo se corre y se comprueba, con qué tener cuidado |
 | hubo una decisión cara o difícil de revertir | entrada en `DECISIONES.md`: fecha, razones y alternativas descartadas |
 | se aprendió algo que sirve **fuera** de este proyecto | nota en el vault (abajo) |
 
@@ -111,7 +112,19 @@ sube solo: eso va por PR.
 
 ## 5. Reporta
 
-Primero, en una línea, si todo quedó a salvo o qué no. Luego la tabla del programa tal cual,
-con las líneas que agregaste a cada nota, y en dos o tres líneas qué quedó hecho, qué sigue
-y qué borraste. Un `SOLO AQUÍ` o `SIN COMPROBAR` se dice siempre, con su razón. Si la
-revisión bloqueó algo, di qué encontró; no la repitas hasta que apruebe.
+La persona lee solo este mensaje, y estas son las cosas que siempre pregunta después. El programa
+ya contestó casi todas en «Para el reporte»: usa sus datos, no tu memoria. En este orden, y siempre
+todas, aunque la respuesta sea «no»:
+
+1. **En una línea, si todo quedó a salvo o qué no.** Un `SOLO AQUÍ` o `SIN COMPROBAR` se dice siempre, con su razón.
+2. **Qué quedó hecho**: dos o tres renglones si ya lo contaste; si nadie se lo ha dicho, por partes, qué pasaba y qué cambió. **Y qué
+   sigue**, en una frase que se te pueda contestar con «sí».
+3. Un renglón por cada una:
+   - **GitHub:** lo que dijo el programa, en llano. Si no tiene repositorio, la pregunta: «¿Lo creo privado? Contesta sí» (con el sí: `gh repo create <nombre> --private --source <ruta> --push`).
+   - **Notas:** cuál y, en una frase, qué se anotó. Si no hubo, «ninguna» y por qué.
+   - **Archivos:** la ruta completa de lo que la persona abriría o mandaría, hasta cinco. El código no; la carpeta sí.
+   - **Costo**, **Para volver** y **la otra computadora**: tal cual, si el programa los dio.
+
+La tabla de repositorios se copia solo si algo no quedó a salvo. Lo que borraste se dice si alguien podría extrañarlo. Nada de
+cómo funciona el cierre por dentro (ramas de respaldo, encabezados, compuertas). Si la revisión bloqueó algo, di qué encontró; no
+la repitas hasta que apruebe. Si nada cambió desde el cierre anterior, dilo en un renglón y da los del punto 3.

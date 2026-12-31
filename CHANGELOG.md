@@ -1,6 +1,15 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`/cierre` contesta lo que la persona siempre pregunta después** (2026-12-31). En 1,918 mensajes de un usuario, 69 eran «¿quedó en GitHub, en el vault?», 64 «¿y ahora qué?» y 32 «¿y la otra
+  computadora?»; de seis cierres revisados, ninguno decía cuánto costó, cómo volver ni si la otra máquina lo tenía. Ahora `cierre.py terminar` lo imprime en «Para el reporte» y el comando lo copia: GitHub en
+  llano (sin repositorio, ofrece crearlo y basta un «sí»), notas, costo (con subagentes; Claude Code no lo anota y entonces no se dice), la orden que reabre esa conversación y, si pusiste
+  `git config --global kit-chema.otra <nombre de ssh>`, cómo está el proyecto en tu otra computadora: se lo pregunta a ella (0.2 s) y ofrece ponerla al día. Con el modelo de verdad: 3 de 3 cierres lo dijeron todo.
+- **`/proyecto-init` con un encargo al lado hace el encargo en ese turno.** 26 de 26 usos reales lo traían, y el comando se quedaba en proponer la ficha: la página pedida llegaba al segundo o tercer mensaje. En carpeta nueva
+  ya no pide permiso para la ficha; donde había trabajo, todo sigue igual. Probado: un mensaje, 4.5 min, página y cartel probados en el navegador.
+- **`/proyecto-init` y `/cierre` dejan un `README.md`** para quien llega sin contexto. De 103 proyectos revisados, 49 no tenían o no decían qué eran.
+- `/ambicioso` enseña su meta antes de empezar y la contesta al final. `/por-que` resume su cobertura en un renglón. `/crear-verificacion` abre con lo que gana la persona. `/init-contexto` se ofrece a llenar las plantillas.
+  `/revisar-salud` busca el historial donde vive hoy.
 - **Los ganchos ya no ejecutan los módulos de Python de la carpeta del proyecto** (2026-12-30). Corren parados en el repo que se abra, y `python3 -c` busca ahí sus módulos: con un `json.py` en la raíz,
   tres ganchos de este kit lo corrían con los permisos del dueño en cada orden, y también el sello al revisar. Bastaba abrir un repo ajeno que lo trajera. Ahora todo Python en línea va con
   `-I`; `scripts/test-aislados.sh` lo comprueba en cada gancho y no deja que vuelva a escribirse sin él. Tampoco corren ya el `core.fsmonitor` que traiga el repo.

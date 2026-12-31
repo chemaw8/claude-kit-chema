@@ -930,5 +930,62 @@ class Notas(Base):
             self.assertEqual((self.cerrar()[0], self.git(self.p, "rev-parse", "HEAD"), self.git(self.p, "status", "--porcelain")), (2, h, ""))
 
 
+class Reporte(Base):
+    """Lo que siempre se pregunta después de cerrar lo contesta el programa, no la memoria del modelo."""
+    def linea(self, empieza): return next((l.strip() for l in self.salida.split("Para el reporte:")[-1].split("\n") if l.strip().startswith(empieza)), "")
+
+    def sesion(self, *renglones):
+        f = os.path.join(self.t, "s.jsonl")
+        with open(f, "w") as h: h.write("\n".join(x if isinstance(x, str) else json.dumps(x) for x in renglones) + "\n")
+        return f
+
+    def otra(self, casa):
+        """Una «otra computadora»: el mismo guion, con otra casa."""
+        ssh = os.path.join(self.t, "bin", "ssh")
+        with open(ssh, "w") as f: f.write(f'#!/bin/sh\nHOME={shlex.quote(casa)} exec sh -s\n')
+        os.chmod(ssh, 0o755); self.git(None, "config", "--global", "kit-chema.otra", "la-otra")
+
+    def test_dice_donde_quedo_cuanto_costo_y_como_volver(self):
+        r = self.repo("p"); casa = self.env["HOME"]
+        u = lambda c: {"usage": {"cost": {"total": c}}}
+        f = self.sesion({"type": "session", "id": "abc-1", "cwd": os.path.join(casa, "mis cosas")}, "{rota", {"type": "message", "message": {"role": "assistant", **u(1.25)}},
+                        {"type": "message", "message": {"role": "toolResult", "details": {"results": [{"usage": {"cost": 0.5}}, None]}}}, {"type": "compaction", **u(0.25)})
+        self.correr("terminar", r, "--borrador", "-", "--repo", r, "--sesion", f, entrada=BORRADOR.format("listo"), tabla=True)
+        self.assertEqual(self.linea("GitHub"), "GitHub: subido, rama main")
+        self.assertEqual(self.linea("Notas"), "Notas: ninguna")
+        self.assertIn("2.00 USD", self.linea("Costo"))              # lo suyo, lo de sus subagentes y lo de compactar
+        self.assertEqual(self.linea("Para volver"), "Para volver: cd ~/'mis cosas' && pi --session abc-1")
+
+    def test_claude_code_no_anota_costos_y_no_se_inventan(self):
+        r = self.repo("p"); f = self.sesion({"type": "user", "cwd": "/tmp", "sessionId": "zz-9", "message": {"role": "user", "content": "hola"}})
+        self.correr("terminar", r, "--borrador", "-", "--repo", r, "--sesion", f, entrada=BORRADOR.format("listo"), tabla=True)
+        self.assertEqual((self.linea("Costo"), self.linea("Para volver")), ("", "Para volver: cd /tmp && claude --resume zz-9"))
+
+    def test_sin_repositorio_en_github_lo_ofrece(self):
+        r = os.path.join(self.t, "repos", "solo"); self.git(None, "init", "-q", r); self.commit(r)
+        self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("listo"), tabla=True)
+        self.assertRegex(self.linea("GitHub"), r"NO, vive solo en esta computadora: .*¿Lo creo privado\? Contesta sí")
+
+    def test_le_pregunta_a_la_otra_computadora(self):
+        r = self.repo("p"); casa = os.path.join(self.t, "otra"); os.mkdir(casa)
+        cerrar = lambda: self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format(f"va {time.time_ns()}"), tabla=True)
+        cerrar(); self.assertEqual(self.linea("la-otra"), "")       # quien no dijo cuál es no ve nada de esto
+        self.otra(casa)
+        # Las rutas de prueba no cuelgan de la casa: la otra ve la misma carpeta, que ya está igual.
+        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: lo tiene igual")
+        with open(os.path.join(self.t, "bin", "ssh"), "w") as f: f.write("#!/bin/sh\nexit 255\n")
+        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no contestó")
+
+    def test_la_otra_va_atras_o_no_lo_tiene(self):
+        self.env["HOME"] = self.t; self.git(None, "config", "--global", "user.name", "P")     # aquí la carpeta sí cuelga de la casa
+        for k, v in (("user.email", "p@x"), ("init.defaultBranch", "main"), ("kit-chema.subir", "true"), (f"url.file://{self.t}/remotos/.insteadOf", "https://github.com/")): self.git(None, "config", "--global", k, v)
+        r = self.repo("p"); casa = os.path.join(self.t, "otra"); os.makedirs(os.path.join(casa, "repos")); self.otra(casa)
+        cerrar = lambda: self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format(f"va {time.time_ns()}"), tabla=True)
+        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no tiene este proyecto")
+        self.git(None, "clone", "-q", r, os.path.join(casa, "repos", "p")); self.commit(r)
+        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 2 cambios atrás\. ¿La pongo al día\? Contesta sí \(ssh la-otra 'git -C ~/repos/p pull --ff-only'\)")
+        self.escribir(os.path.join(casa, "repos", "p"), "nuevo.txt", "x")
+        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 3 cambios atrás, con 1 archivo sin guardar allá$")   # con trabajo allá no se ofrece
+
 if __name__ == "__main__":
     unittest.main()

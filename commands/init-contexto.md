@@ -43,4 +43,4 @@ done
    debe editar `CONTEXTO-EMPRESA.md` de esa carpeta y, si lo usa,
    `CONTEXTO-PERSONAL.md` con sus datos reales. Un campo vacío es mejor que
    relleno vacuo; la regla de oro es "¿si quito esta línea, Claude cometería un
-   error? si no, sóbrala". La guía para llenarlos está en `COMO-PEDIR.md`.
+   error? si no, sóbrala". Ofrécete a llenarlas tú: con tres preguntas (quién es, para quién trabaja y qué es confidencial) basta.
