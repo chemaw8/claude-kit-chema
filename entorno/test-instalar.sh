@@ -69,6 +69,7 @@ def clonar(repo, destino, privado=False):
             (destino / "scripts/muletillas.sh").write_text(
                 'printf "%s\\n" "$@" > "$HOME/autotest-args"\nexit 7\n')
 if nombre == "sudo":
+    if a == ["-n", "true"]: sys.exit(0)
     if a and a[0] == "-n": a = a[1:]
     if not a or a[0] not in ("pacman", "apt-get", "dnf"):
         sys.exit(88)
@@ -102,9 +103,10 @@ elif nombre == "curl":
         destino.write_text(': > "$HOME/descarga-ejecutada"\n')
         sys.exit(22)
 elif nombre == "node":
-    print(os.environ.get("TEST_NODE", "22.19.0"))
+    print(os.environ.get('TEST_NODE_LOCAL', '22.24.0') if (home / '.local/bin/node').exists() else os.environ.get('TEST_NODE', '22.19.0'))
 elif nombre == "npm":
     if a == ["--version"]: print("10.0.0")
+    elif a == ['i', '-g', '--prefix', str(home / '.local'), 'node@22']: instalar('node')
     elif "@anthropic-ai/claude-code" in a: instalar("claude")
     elif a[:1] == ["rm"] and "@earendil-works/pi-coding-agent" in a:
         if fallo == "npm-rm": sys.exit(1)
@@ -261,12 +263,12 @@ class Instalador(unittest.TestCase):
         self.assertTrue((self.home / ".claude/commands/cierre.md").is_file())
         for a in self.llamadas("sudo"):
             self.assertEqual(a[0], "-n")
-            self.assertIn("apt-get", a)
+            self.assertIn(a[1], ('apt-get', 'true'))
         self.assertFalse((self.home / ".local/bin/pi").exists())
 
     def test_06_fallas_instalacion(self):
         """Una falla de paquetes, descarga, git o kit corta la cadena; la de npm (Claude Code) deja el kit y termina en rojo."""
-        for fallo in ("sudo", "apt-get", "descarga-parcial", "npm", "git", "kit"):
+        for fallo in ("apt-get", "descarga-parcial", "npm", "git", "kit"):
             with self.subTest(fallo=fallo):
                 self.env["TEST_FALLO"] = fallo
                 try:
@@ -425,8 +427,8 @@ class Instalador(unittest.TestCase):
         self.assertFalse(any("@earendil-works/pi-coding-agent@1.11.0" in a for a in self.llamadas("npm")))
 
     def test_12f_node_por_debajo_de_pi(self):
-        """pi 1.11.0 pide Node >= 22.19.0: 22.18.0 se rechaza antes de npm; la frontera 22.19.0 pasa (default)."""
-        self.env["TEST_NODE"] = "22.18.0"
+        """Si el reemplazo tampoco cumple el mínimo, no instala pi."""
+        self.env['TEST_NODE'] = self.env['TEST_NODE_LOCAL'] = '22.18.0'
         salida = self.corre_tty([("Perfil", "colega"), ("pi opcional", "s"), ("Continuar", "s")], rc=1)
         self.assertIn("22.19.0", salida)
         self.assertFalse(any("@earendil-works/pi-coding-agent" in " ".join(a) for a in self.llamadas("npm")))
@@ -527,6 +529,8 @@ class Instalador(unittest.TestCase):
         args = ("--si", "--perfil", "completo", "--entorno", "ejemplo/repo")
         self.corre(*args)
         self.env["TEST_CLAUDE_AUTH"] = "no"
+        self.env['TEST_GH_AUTH'] = 'no'
+        (self.bin / 'gh').unlink()
         self.corre(*args)
         self.assertIn("✗ | Login de Claude Code | Arreglo: claude auth login", self.salida)
         self.assertTrue((self.home / "delegado-args").is_file())
@@ -534,11 +538,11 @@ class Instalador(unittest.TestCase):
         self.assertEqual(int((self.home / "delegado-pid").read_text()), self.pid)
 
     def test_17_node_insuficiente(self):
-        """Node incompatible se reporta antes de instalar paquetes npm."""
-        self.env["TEST_NODE"] = "16"
-        self.corre("--si", rc=1)
-        self.assertIn("node@22", self.salida)
-        self.assertEqual(self.llamadas("npm"), [])
+        """Actualiza Node para el perfil completo y comprueba el nuevo ejecutable."""
+        self.env['TEST_NODE'] = '20.19.2'
+        self.corre('--si', '--perfil', 'completo', '--entorno', 'ejemplo/repo')
+        self.assertIn('node@22', self.llamadas('npm')[0])
+        self.assertEqual(len(self.llamadas('node')), 2)
 
     def test_18_path_otras_shells(self):
         """Persiste PATH en fish y zsh sin duplicar ni borrar contenido."""
@@ -565,13 +569,12 @@ class Instalador(unittest.TestCase):
             (self.bin / gestor).unlink()
 
     def test_20_sudo_ausente(self):
-        """Si falta sudo, muestra el comando para instalarlo como administrador."""
-        (self.bin / "sudo").unlink()
-        self.corre("--si", rc=1)
-        self.assertIn("su -c", self.salida)
-        self.assertTrue(self.llamadas("dpkg"))
-        self.assertEqual(self.llamadas("sudo"), [])
-        self.assertEqual(list(self.home.iterdir()), [])
+        """Usa herramientas disponibles sin elevar privilegios."""
+        (self.bin / 'sudo').unlink()
+        self.corre('--si')
+        self.assertIn('instalación local', self.salida)
+        self.assertFalse(self.llamadas('apt-get'))
+        self.assertTrue((self.home / '.claude/commands/cierre.md').exists())
 
     def test_21_comando_kit_ausente(self):
         """La comprobación final detecta un comando borrado después de instalar."""
@@ -621,7 +624,7 @@ class Instalador(unittest.TestCase):
                 self.assertEqual([a for a in self.llamadas(consulta) if a[0] == opcion], esperadas)
                 self.assertTrue(self.llamadas("sudo"))
                 for a in self.llamadas("sudo"):
-                    self.assertEqual(a[:2], ["-n", gestor])
+                    self.assertIn(a[:2], (['-n', 'true'], ['-n', gestor]))
 
     def test_25_dpkg_residual(self):
         """dpkg -s con rc=0 y solo configuración residual no cuenta como instalado."""
@@ -629,8 +632,8 @@ class Instalador(unittest.TestCase):
         self.corre("--si")
         self.assertNotIn("✗", self.salida)
         self.assertTrue(self.llamadas("dpkg"))
-        self.assertEqual(self.llamadas("sudo")[0], ["-n", "apt-get", "update"])
-        self.assertIn("install", self.llamadas("sudo")[1])
+        self.assertEqual(self.llamadas("sudo")[-2], ["-n", "apt-get", "update"])
+        self.assertIn("install", self.llamadas("sudo")[-1])
 
 suite = unittest.defaultTestLoader.loadTestsFromTestCase(Instalador)
 resultado = unittest.TextTestRunner(verbosity=2).run(suite)

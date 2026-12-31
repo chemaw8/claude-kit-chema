@@ -1,6 +1,7 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **Instalación sin sudo** (2026-12-31). `entorno/instalar.sh` aprovecha las herramientas disponibles, instala Node 22 en `~/.local` si el del sistema no alcanza y solo pide iniciar sesión en GitHub si falta descargar el entorno privado.
 - **Los ganchos ya no ejecutan los módulos de Python de la carpeta del proyecto** (2026-12-30). Corren parados en el repo que se abra, y `python3 -c` busca ahí sus módulos: con un `json.py` en la raíz,
   tres ganchos de este kit lo corrían con los permisos del dueño en cada orden, y también el sello al revisar. Bastaba abrir un repo ajeno que lo trajera. Ahora todo Python en línea va con
   `-I`; `scripts/test-aislados.sh` lo comprueba en cada gancho y no deja que vuelva a escribirse sin él. Tampoco corren ya el `core.fsmonitor` que traiga el repo.
