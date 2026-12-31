@@ -218,3 +218,13 @@ un estimador)». Fila 31 (one-pager) ahora trae la idea: antes el modelo, con ra
 (b31 0/3 en el disparo real). Gate: núcleo 21/21, fronteras 0, PASA. Disparo REAL del subconjunto con las skills de la
 rama (solo reporte): **17/18** — b31 3/3, b48 3/3, b50 3/3, b51 (frontera con finanzas) 3/3, b57 3/3, b58 2/3. kit-calculo
 pasa de 5/9 a 9/9 en los mismos tres casos (11/12 contando el 58) sin robarle el caso de margen a kit-finanzas.
+
+## 2026-12-31 — alta de `kit-documentacion`
+Banco nuevo: filas 68-75 (4 propias, 4 de frontera; del 60 al 67 son de `kit-ux`, que va en su propio PR). La tabla del núcleo gana un renglón, y «documentación» de kit-redaccion pasa a «documentar un proceso».
+Gate con juez Sonnet y 14 skills: **núcleo 21/21 en 12 corridas; la única confusión fue la fila 31, tres veces**. Lo que se vio:
+- La fila 75 («informe de resultados para dirección») tenía mal la etiqueta: ese caso está nombrado en la description de kit-entregables. Se corrigió la etiqueta, no la skill.
+- La fila 25 («Documenta el proceso de cierre mensual») se iba a kit-documentacion en 2 de 6 corridas; una sola corrida no lo enseñaba. Se cerró diciendo en su description que los procesos del negocio son de
+  kit-redaccion.
+- La fila 31 (one-pager para el comité, con un precio por decidir) **titubea sola**: 102 de 120 en `main` y entre 106 y 118 con cualquiera de las redacciones nuevas. En tandas de 40 salió 29 una vez y 40 otra,
+  y parecía culpa de la skill nueva; no lo era. kit-entregables ya dice que ese caso se carga junto con kit-propuestas, y el juez solo puede nombrar una. Por eso una de cada siete corridas del gate sale en rojo.
+- **Antes de culpar a un alta, se mide la misma fila en `main` y con más de cien repeticiones.**

@@ -457,3 +457,11 @@ pedido normal, así que no se puede decir que ganó; cuenta como el primero de l
 
 **Descartado también:** la frase «el código manda sobre el documento» en el núcleo, porque la evidencia está en disputa ([2610.30571](https://arxiv.org/abs/2610.30571) a favor,
 [2612.33355](https://arxiv.org/abs/2612.33355) sin efecto). **No se tocó** el núcleo ni ninguna description. **Se revisa** si en uso real menos de 8 de cada 10 avisos de la ficha son ciertos.
+
+## 2026-12-31 — Alta de `kit-documentacion`
+
+**Por qué kit-documentacion.** De 99 proyectos revisados, muchos no tenían README o citaban archivos que ya no existen, y dos fichas de agente costaban miles de tokens en cada conversación.
+- **Decidido:** medir primero, correr antes de escribir, un solo lugar por dato y probar con un lector sin contexto. Un programa barato encuentra lo falso; el modelo escribe lo mínimo.
+- **Descartado:** cuatro carpetas de Diátaxis o arc42 completo para repos chicos, y publicar una nota promedio que esconda fallas.
+- **Límite:** que un agente entienda el documento no prueba que una persona lo entienda.
+

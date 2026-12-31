@@ -133,5 +133,6 @@ se anota en el CHANGELOG (ver GOBERNANZA.md).
 | Propuesta, decisión o pedir aprobación | kit-propuestas |
 | Números, proyecciones, dinero | kit-finanzas |
 | Automatizar un proceso | kit-automatizacion |
-| Correo, minuta, memo, comunicado, documentación | kit-redaccion |
+| Correo, minuta, memo, comunicado, documentar un proceso | kit-redaccion |
+| Documentar un proyecto o repositorio | kit-documentacion |
 | Repartir trabajo entre varios agentes, barrido amplio, "ultracode" | kit-orquestacion |
