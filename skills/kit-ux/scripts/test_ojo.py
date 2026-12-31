@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cada comprobación de ojo.py contra dos páginas mínimas: una mala, que debe marcar, y una buena, que no. Sin navegador se saltan."""
-import contextlib, io, json, os, re, shutil, sys, tempfile, threading, unittest
+import contextlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
@@ -22,11 +22,14 @@ CASOS = {
     "V-24 ejemplo del campo": ("FALLA", "::placeholder{color:#bbb}", "<label>Folio <input placeholder='A-1'></label>", "::placeholder{color:#666}", "<label>Folio <input placeholder='A-1'></label>"),
     "V-24 sobre imagen": ("mirar", f"div{{background:url({PIXEL})}}", "<div><p>Sobre una foto</div>", "div{background:linear-gradient(#fff,#eee)}", "<div><p>Sobre un degradado donde siempre alcanza</div>"),
     "V-24 solo en oscuro": ("FALLA", "@media(prefers-color-scheme:dark){body{background:#111;color:#eee}p{color:#444}}", "<p>Se pierde de noche", "@media(prefers-color-scheme:dark){body{background:#111;color:#eee}}", "<p>Se lee de noche"),
+    "V-24 oscuro solo desde 768": ("FALLA", "@media(prefers-color-scheme:dark) and (min-width:768px){body{background:#111;color:#eee}p{color:#444}}", "<p>Se pierde de noche", "@media(prefers-color-scheme:dark) and (min-width:768px){body{background:#111;color:#eee}}", "<p>Se lee de noche", {"anchos": (375, 800)}),
     "V-24 apagado no cuenta": (None, "", "", "button:disabled{color:#bbb;background:#eee}", "<button disabled>Apagado</button>"),
     "W-1.4.10": ("FALLA", ".a{width:900px;background:#eee}", "<div class=a>Ancho fijo</div>", ".a{max-width:900px;background:#eee}.s{overflow-x:auto}.s div{width:2000px}", "<div class=a>Ancho</div><div class=s tabindex=0><div>Se desplaza por dentro</div></div>"),
     "W-1.4.10 solo a 320": ("FALLA", ".a{width:310px;background:#eee}", "<div class=a>No cabe con márgenes</div>", ".a{width:280px;background:#eee}", "<div class=a>Cabe</div>", {"anchos": (400,)}),
     "V-46": ("FALLA", "button{width:18px;height:18px;padding:0;border:0;font-size:12px;background:#ddd;color:#000}", "<button>a</button><button>b</button>", "button{width:18px;height:18px;padding:0;border:0;font-size:12px;background:#ddd;color:#000;margin:4px}", "<button>a</button><button>b</button><p>Un <a href='#a'>enlace</a> y <a href='#b'>otro</a> en su párrafo.</p>"),
     "V-46 área agrandada por fuera": (None, "", "", "button{position:relative;width:18px;height:18px;padding:0;border:0;font-size:12px;background:#ddd;color:#000;margin:0 8px 0 0}button::after{content:'';position:absolute;inset:-4px}", "<button>a</button><button>b</button>"),
+    "V-46 para el dedo": ("aviso", "button{display:block;width:200px;height:32px;margin:0 0 4px}", "<button>Uno</button><button>Dos</button>", "button{display:block;width:200px;height:32px;margin:0 0 14px}label{display:block;padding:12px 0}input{width:16px;height:16px;margin:0}", "<button>Uno</button><button>Dos</button><label><input type=checkbox> Con su etiqueta</label><label><input type=checkbox> El blanco es grande</label><p>Un <a href='#a'>enlace</a> y <a href='#b'>otro</a> en su párrafo.</p>", {"anchos": (375,)}),
+    "V-46 el dedo no cuenta en pantalla grande": (None, "", "", "button{display:block;width:200px;height:32px;margin:0 0 4px}", "<button>Uno</button><button>Dos</button>"),
     "V-06": ("FALLA", ".c{height:26px;width:260px;overflow:hidden}", "<div class=c>Cabe justo en este renglón ahora</div>", ".c{min-height:26px;width:260px;overflow:hidden}", "<div class=c>Cabe justo en este renglón ahora</div>"),
     "W-4.1.2": ("FALLA", "", "<button><svg width=24 height=24><path d='M4 4h16v16'/></svg></button>", "", "<button aria-label='Cerrar'><svg width=24 height=24><path d='M4 4h16v16'/></svg></button>"),
     "W-3.3.2": ("FALLA", "", "<input><select><option>Uno</select>", "", "<label>Correo <input></label><label>Plan <select><option>Uno</select></label>"),
@@ -48,6 +51,7 @@ CASOS = {
     "W-1.3.1 salto": ("aviso", "", "<h2>Parte</h2><h4>Detalle</h4>", "", "<h2>Parte</h2><h3>Detalle</h3><h2>Otra</h2>"),
     "V-27": ("aviso", "body{background:#111;color:#eee}p{color:#8a8a8a}", "<p>Gris que pasa WCAG de noche", "body{background:#111;color:#eee}p{color:#ccc}", "<p>Gris más claro"),
     "V-02": ("aviso", "p{font-size:10px}", "<p>Letra chica", "", "<p>Agua: H<sub style='font-size:10px'>2</sub>O"),
+    "V-02 de 12 a 13": ("aviso", "p{font-size:12.5px}", "<p>Letra chica", "p{font-size:13px}", "<p>Letra en el piso"),
     "V-09": ("aviso", "", "".join(f"<p style='font-size:{n}px'>Texto {n}" for n in (12, 13, 14, 15, 17, 18, 19, 21)), "", "".join(f"<p style='font-size:{n}px'>Texto {n}" for n in (12, 14, 20))),
     "V-10 pesos": ("aviso", "", "".join(f"<p style='font-weight:{n}'>Texto" for n in (400, 500, 600, 800)), "", "<p>Texto <b>fuerte</b>"),
     "V-10 delgada": ("aviso", "p{font-weight:300}", "<p>Delgada", "p{font-weight:300;font-size:32px}", "<p>Delgada"),
@@ -56,9 +60,13 @@ CASOS = {
     "V-79": ("aviso", "div{height:60px;margin:8px 0}", "".join(f"<div style='border:1px solid {c}'></div>" for c in ("#ccc", "#ddd", "#bbb", "#aaa")), "div{height:60px;margin:8px 0}", "<div style='border:1px solid #ccc'></div>" * 4),
     "V-31": ("aviso", "div{height:60px;margin:8px 0}", "".join(f"<div style='background:hsl({h} 80% 45%)'></div>" for h in (0, 40, 90, 150, 210, 270, 320)), "div{height:60px;margin:8px 0}", "<div style='background:hsl(210 80% 45%)'></div><div style='background:#eee'></div>"),
     "V-04": ("aviso", "p{max-width:500px;line-height:1.15}", f"<p>{P * 2}", "p{max-width:500px}", f"<p>{P * 2}"),
+    "V-04 lista corta a 1.35": ("aviso", "li{max-width:200px;line-height:1.35}", "<ul><li>Dos renglones apretados en una lista</ul>", "li{max-width:200px;line-height:1.4}h2,td,button{max-width:200px;line-height:1.15}", "<h2>Un título de dos renglones va más junto</h2><ul><li>Dos renglones con aire en una lista</ul><button>Un botón que baja de renglón aquí</button>"),
     "V-07": ("aviso", "", f"<p>{P * 4}", "p{max-width:65ch}", f"<p>{P * 4}", {"anchos": (1400,), "modo": "leer"}),
     "V-17": ("aviso", "p{max-width:300px;text-align:center}", f"<p>{P}", "p{max-width:300px}", f"<p>{P}"),
-    "V-01": ("aviso", "p{font-size:13px;max-width:500px}", f"<p>{P}" * 3, "p{font-size:14px;max-width:500px}", f"<p>{P}" * 3),
+    "V-01": ("aviso", "p{font-size:13px;max-width:500px}", f"<p>{P}" * 3, "p{font-size:16px;max-width:500px}", f"<p>{P}" * 3),
+    "V-01 un solo texto a 15": ("aviso", "p{font-size:15px}", "<p>Un solo texto corto", "td,li{font-size:15px}nav,button,label,.n{font-size:14px}", "<nav><a href='#a'>Un menú con letra de apoyo</a></nav><p>Este es el texto que se lee, a dieciséis.<p class=n>Nota de apoyo<ul><li>Renglón denso<li>Otro renglón denso<li>Y otro más, también a quince</ul><table><tr><td>Una celda densa con bastante texto para que pese en la cuenta</table><button>Guardar todo</button> <label>Etiqueta <input></label>"),
+    "V-01 puros renglones cortos": ("aviso", "li{font-size:14px}", "<ul>" + "<li>Factura 1042" * 5 + "</ul>", "p{font-size:14px}", "<p>3 documentos"),
+    "V-01 en modo leer": ("aviso", "p{font-size:15px}", f"<p>{P}", "", f"<p>{P}", {"modo": "leer"}),
     "V-39": ("aviso", "", "".join(f"<div style='padding:{n}px;margin:{n + 2}px'>Caja</div>" for n in (5, 7, 11, 13, 17, 19)), "", "".join(f"<div style='padding:{n}px'>Caja</div>" for n in (4, 8, 8, 16, 24, 32))),
     "V-41": ("aviso", "p{margin:0 0 16px}h2{margin:0 0 16px}", "<p>Uno<h2>Título</h2><p>Dos", "p{margin:0 0 16px}h2{margin:40px 0 8px}", "<p>Uno<h2>Título</h2><p>Dos"),
     "V-40": ("aviso", ".g>*{display:block;margin-bottom:12px}.g{margin:0}", "<div class=g><b>Nombre</b><span>Ana</span></div>" * 4, ".g>*{display:block;margin-bottom:4px}.g{margin-bottom:24px}", "<div class=g><b>Nombre</b><span>Ana</span></div>" * 4),
@@ -142,6 +150,30 @@ class Paginas(unittest.TestCase):
         with mock.patch.object(self.nav, "espera", lambda x, que, s=8, o=self.nav.espera: o(x, que, .2)): c, _, e = self.corre(cuerpo, "--pasos", str(pasos))
         self.assertEqual(c, 2); self.assertIn("paso 1: no hallé qué picar: .no-hay", e)
 
+    BORRA = "<button onclick=\"if(confirm('¿Borrar todo?'))document.querySelector('#r').textContent='Se borró'\">Borrar</button><p id=r>Sigue ahí</p><script>onbeforeunload=e=>e.preventDefault()</script>"
+    NOCHE = "@media(prefers-color-scheme:dark){body{background:#111;color:#eee}}"
+    def pica(self, *args):
+        """Corre con un paso que pica «Borrar» y dice qué quedó en la página y cuántas veces picó."""
+        f = Path(self.t, "pica.json"); f.write_text('[{"clic": "button"}]')
+        with mock.patch.object(self.nav, "paso", side_effect=self.nav.paso) as p: c, s, _ = self.corre(self.BORRA, "--pasos", str(f), *args, css=self.NOCHE); return c, s, self.nav.js("document.querySelector('#r').textContent"), p.call_count
+
+    def test_los_dialogos_se_cancelan_salvo_que_se_pida(self):
+        c, s, quedo, _ = self.pica(); self.assertEqual((c, quedo), (0, "Sigue ahí")); self.assertRegex(s, r"cancelé .*«¿Borrar todo\?»"); self.assertEqual(self.pica("--acepta-dialogos")[2], "Se borró")
+
+    def test_los_pasos_corren_en_un_solo_tema_salvo_que_se_pidan_los_dos(self):
+        c, s, _, veces = self.pica(); self.assertEqual((c, veces), (0, 1)); self.assertIn("solo claro, el otro no se revisó", s)
+        c, s, _, veces = self.pica("--tema", "ambos"); self.assertEqual((c, veces), (0, 2)); self.assertIn("claro y oscuro", s); self.assertIn("solo oscuro", self.pica("--tema", "oscuro")[1])
+
+    def test_una_pagina_vacia_no_sale_limpia(self):
+        for cuerpo in ("<script>document.body.innerHTML='<div id=raiz></div>'</script>", "<script>document.body.innerHTML='<p style=opacity:0>No se ve</p><button hidden>Ni esto</button>';noExiste()</script>"):
+            c, s, e = self.corre(cuerpo); self.assertEqual((c, s), (2, "")); self.assertIn("no hay contenido que medir: ¿cargó la página?", e)
+        self.assertIn("noExiste", e); tarda = "<script>document.body.innerHTML='';setTimeout(()=>document.body.innerHTML='<h1 id=ya>Ya llegó</h1>',900)</script>"
+        self.assertEqual([self.corre(tarda, *x)[0] for x in ((), ("--espera", "#ya"))], [2, 0]); self.assertEqual(self.corre("<script>document.body.innerHTML='<input aria-label=Busca>'</script>")[0], 0)
+
+    def test_dice_cuantos_y_los_peores(self):
+        _, s, _ = self.corre("<p>Dieciséis letras<p style='font-size:12px'>Doce<p style='font-size:11px'>Once"); self.assertRegex(s, r"V-02 .*«Once»: 2 textos; el menor, 11 px \(también 12 px en p\)"); _, s, _ = self.corre("<p style='font-size:15px'>Un texto a quince"); self.assertIn("15 px en 14 de las 14 letras de texto corrido", s)
+        _, s, _ = self.corre("".join(f"<button style='display:block;height:{h}px'>B{h}</button>" for h in (40, 30, 26, 28, 60)), "--anchos", "375"); self.assertRegex(s, r"V-46 .*: 4 de 5 controles; los peores: «B26» \S+×26, «B28» \S+×28, «B30» \S+×30 →")
+
     def test_reporte_corto_json_completo_solo_y_capturas(self):
         mucho = "".join(f"<p class=c{i} style='color:#ff{i:02d}ff'>Texto {i}</p>" for i in range(60)); c, s, _ = self.corre(mucho); self.assertEqual(c, 1); self.assertLess(len(s.splitlines()), 46); self.assertRegex(s, r"FALLA V-24 .*\(60\)")
         self.assertTrue(all(Path(self.t, "s", x).read_bytes()[:4] == b"\x89PNG" for x in ("800-claro.png", "800-claro-primera.png"))); self.assertGreaterEqual(len(json.loads(Path(self.t, "s", "ojo.json").read_text())["hallazgos"]), 60)
@@ -169,5 +201,24 @@ class SinNavegador(unittest.TestCase):
         for a in (["no-existe.html"], [__file__, "--anchos", "x"], [__file__, "--anchos", "9"], [__file__, "--pasos", "no-hay.json"]):
             with contextlib.redirect_stderr(io.StringIO()): self.assertEqual(ojo.main(a), 2, a)
 
+    def test_solo_con_un_id_que_no_existe_sale_2_y_dice_los_validos(self):
+        e = io.StringIO()
+        with contextlib.redirect_stderr(e): self.assertEqual(ojo.main([__file__, "--solo", "V-24,V-999"]), 2)
+        self.assertRegex(e.getvalue(), r"no existe V-999\. Valen: I-14, .*T-01.*V-02, .*V-24.*W-1\.4\.10")
 
-if __name__ == "__main__": unittest.main()
+    def test_saltarse_las_pruebas_se_dice_y_en_el_CI_falla(self):
+        for f, clase in (("test_ojo.py", "Paginas.test_V_02"), ("test_paleta.py", "Paletas.test_la_muestra_pasa_por_ojo_sin_fallas_ni_avisos")):
+            with tempfile.TemporaryDirectory() as t:
+                for ci in ("", "true"):
+                    r = subprocess.run([sys.executable, "-I", str(Path(__file__).with_name(f)), clase], env={**os.environ, "OJO_NAVEGADOR": "/no/hay", "CI": ci, "TMPDIR": t}, capture_output=True, text=True)
+                    self.assertEqual((r.returncode != 0, "SE SALTA: " in r.stdout), (bool(ci), not ci), f + r.stderr)
+
+
+def termina():
+    """unittest sale en 0 aunque se salte todo: se dice con las palabras que busca verificar.sh."""
+    r = unittest.main(exit=False).result
+    if r.skipped: print(f"SE SALTA: {r.skipped[0][1]}, y lo que abre páginas no se probó")
+    sys.exit(not r.wasSuccessful())
+
+
+if __name__ == "__main__": termina()

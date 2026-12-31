@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import ojo, paleta
+import ojo, paleta, test_ojo
 
 
 def corre(*args):
@@ -48,7 +48,7 @@ class Paletas(unittest.TestCase):
     def test_lo_mal_pedido_sale_2(self):
         for a in (("--tono", 400), ("--tono", 20, "--croma", 2), ("--tono", 20, "--prefijo", "a b")): self.assertEqual(corre(*a)[0], 2)
 
-    @unittest.skipUnless(ojo.navegador() or os.environ.get("CI"), "sin navegador")
+    @unittest.skipUnless(ojo.navegador() or os.environ.get("CI"), "sin Chromium, Chrome, Brave ni Edge")
     def test_la_muestra_pasa_por_ojo_sin_fallas_ni_avisos(self):
         with tempfile.TemporaryDirectory() as t:
             f = Path(t, "p.html"); self.assertEqual(corre("--tono", 30, "--neutro", "calido", "--ver", f)[0], 0); n = ojo.Navegador(ojo.navegador())
@@ -57,4 +57,4 @@ class Paletas(unittest.TestCase):
             self.assertEqual(r.temas, ["claro", "oscuro"]); self.assertEqual([(h["regla"], h["que"], h["mide"]) for h in r.hallazgos.values()], [])
 
 
-if __name__ == "__main__": unittest.main()
+if __name__ == "__main__": test_ojo.termina()

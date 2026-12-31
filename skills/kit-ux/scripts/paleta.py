@@ -133,7 +133,7 @@ def muestra(hoja, p):
 body {{ margin: 0; padding: 32px 16px; font: 16px/1.5 system-ui, sans-serif; background: {v('neutro-1')}; color: {v('neutro-12')} }}
 main {{ max-width: 720px; margin: auto }} h1 {{ margin: 0; font-size: 28px; line-height: 1.2 }} h2 {{ margin: 32px 0 8px; font-size: 16px }}
 .sec {{ color: {v('neutro-11')} }} a {{ color: {v('acento-11')} }}
-.tira {{ display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums }} .tira i {{ display: block; height: 40px; border-radius: 4px }}
+.tira {{ display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums }} .tira i {{ display: block; height: 40px; border-radius: 4px }}
 .fila {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 }} .fila > * {{ font: inherit; height: 44px; padding: 0 16px; border-radius: 6px; box-sizing: border-box; border: 1px solid {v('neutro-8')}; background: {v('neutro-1')}; color: {v('neutro-12')} }}
 .fila .si {{ background: {v('acento-9')}; border-color: {v('acento-9')}; color: {v('acento-sobre')} }} .fila .si:hover {{ background: {v('acento-10')} }} :focus-visible {{ outline: 2px solid {v('acento-8')}; outline-offset: 2px }}
 .nota {{ margin: 8px 0; padding: 8px 12px; border: 1px solid; border-radius: 6px }} .nota b {{ padding: 2px 8px; border-radius: 4px; font-size: 14px }}

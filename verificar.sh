@@ -199,7 +199,7 @@ for t in skills/*/scripts/test_*.py; do
   else
     sal=$(python3 "$t" 2>&1); rc=$?
   fi
-  case "$sal" in *"SE SALTA"*) echo "INFO  $t se saltó: ${sal##*SE SALTA: }";; *) chk "$t pasa" $rc;; esac
+  case "$rc$sal" in 0*"SE SALTA"*) echo "INFO  $t se saltó: ${sal##*SE SALTA: }";; *) chk "$t pasa" $rc;; esac
 done
 
 # hooks.json (vía plugin) y settings-fragment.json (vía instalador) deben declarar

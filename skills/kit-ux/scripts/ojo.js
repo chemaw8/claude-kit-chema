@@ -223,24 +223,33 @@ globalThis.__ojo = (() => {
   }
   const desplaza = e => { for (e = padre(e); e; e = padre(e)) if (/auto|scroll/.test(cs(e).overflowY + cs(e).overflowX)) return e; return null; };
   const enDesplazable = e => { for (let a = padre(e); a && a !== document.body && a !== document.documentElement; a = padre(a)) if (/auto|scroll/.test(cs(a).overflowX)) return true; return false; };
+  /** WCAG pide 24 px (FALLA); en pantalla chica el dedo pide 44, y eso sale en un solo aviso. La separación compensa igual en los dos. */
   function blancos() {
     const cs_ = memo.todos.filter(e => e.matches(CONTROL) && seVe(e) && !apagado(e) && area(recorte(e)) && cs(e).pointerEvents !== 'none').map(e => {
       const ks = [e, ...e.querySelectorAll('*')].filter(x => x === e || cs(e).display === 'inline').map(caja).filter(k => k.w && k.h);
       return { e, ks: /^inline$/.test(cs(e).display) && !e.children.length ? [...e.getClientRects()].map(k => ({ l: k.left + scrollX, t: k.top + scrollY, r: k.right + scrollX, b: k.bottom + scrollY })) : null, k: ks.length ? { l: Math.min(...ks.map(k => k.l)), t: Math.min(...ks.map(k => k.t)), r: Math.max(...ks.map(k => k.r)), b: Math.max(...ks.map(k => k.b)) } : null };
     }).filter(c => c.k && area(cruza(c.k, recorte(c.e))) > 1).map(c => ({ ...c, w: c.k.r - c.k.l, h: c.k.b - c.k.t, x: (c.k.l + c.k.r) / 2, y: (c.k.t + c.k.b) / 2 }));
-    const chico = c => c.w < 23.5 || c.h < 23.5, lejos = (c, o) => Math.min(...(o.ks || [o.k]).map(k => Math.hypot(Math.max(k.l - c.x, 0, c.x - k.r), Math.max(k.t - c.y, 0, c.y - k.b))));          // un enlace en dos renglones no ocupa toda su caja
-    for (const c of cs_.filter(chico)) {
-      const { e } = c; if (e.matches('input[type=checkbox],input[type=radio]') && cs(e).appearance !== 'none' || e.closest('svg')) continue;         // sin tocar por el autor: exento
+    const lejos = (c, o) => Math.min(...(o.ks || [o.k]).map(k => Math.hypot(Math.max(k.l - c.x, 0, c.x - k.r), Math.max(k.t - c.y, 0, c.y - k.b))));          // un enlace en dos renglones no ocupa toda su caja
+    const conEtiqueta = c => {                                          // en una casilla el blanco es también su etiqueta
+      const l = c.e.matches('[type=checkbox],[type=radio]') && c.e.labels?.[0]; if (!l || !seVe(l)) return c;
+      const q = caja(l), k = { l: Math.min(c.k.l, q.l), t: Math.min(c.k.t, q.t), r: Math.max(c.k.r, q.r), b: Math.max(c.k.b, q.b) }; return { ...c, ks: null, k, l, w: k.r - k.l, h: k.b - k.t, x: (k.l + k.r) / 2, y: (k.t + k.b) / 2 };
+    };
+    const malos = [], ya = new Set();
+    for (const lado of innerWidth > 480 ? [24] : [24, 44]) for (const c of lado > 24 ? cs_.map(conEtiqueta) : cs_) {
+      const { e } = c, radio = lado / 2 - .5, chico = c => c.w < lado - .5 || c.h < lado - .5; if (!chico(c) || ya.has(e)) continue;
+      if (lado === 24 && e.matches('input[type=checkbox],input[type=radio]') && cs(e).appearance !== 'none' || e.closest('svg')) continue;         // sin tocar por el autor: exento
       const b = bloque(padre(e)) || e, resto = limpio([...b.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType === 1 && !n.matches(CONTROL) && !n.querySelector(CONTROL) && /^inline/.test(cs(n).display) ? n.textContent : '').join(' '));
       if (/^inline/.test(cs(e).display) && (/[\p{L}\p{N}]{2}/u.test(resto) || b.localName === 'p')) continue;          // va dentro de un renglón o de un párrafo
-      const otros = cs_.filter(o => o !== c && !dentro(o.e, e) && !dentro(e, o.e) && !(o.e.href && o.e.href === e.href) && o.e.control !== e);
+      const otros = cs_.filter(o => o !== c && !dentro(o.e, e) && !dentro(e, o.e) && !(o.e.href && o.e.href === e.href) && o.e.control !== e && !(c.l && dentro(c.l, o.e)));
       if (e.href && cs_.some(o => o.e.href === e.href && !chico(o))) continue;                            // hay otro igual que sí alcanza
-      const v = otros.find(o => lejos(c, o) < 11.5 || chico(o) && Math.hypot(o.x - c.x, o.y - c.y) < 23.5); if (!v) continue;
+      const v = otros.find(o => lejos(c, o) < radio || chico(o) && Math.hypot(o.x - c.x, o.y - c.y) < lado - .5); if (!v) continue;
       scrollTo({ top: c.y - innerHeight / 2, behavior: 'instant' });
       const pega = (dx, dy) => { const p = document.elementFromPoint(c.x + dx - scrollX, c.y + dy - scrollY); return p && (dentro(e, p) || p.closest('label')?.control === e); };
-      if (!pega(0, 0) || [[0, 11.5], [0, -11.5], [11.5, 0], [-11.5, 0]].every(p => pega(...p))) continue;  // tapado, o con el área agrandada por fuera de su caja
-      anota(FALLA, 'V-46', 'blanco de clic chico y pegado a otro', e, `${red(c.w)}×${red(c.h)} px, junto a «${nombre(v.e)}»`, '24×24 px, o 24 px entre centros');
+      if (!pega(0, 0) || [[0, radio], [0, -radio], [radio, 0], [-radio, 0]].every(p => pega(...p))) continue;  // tapado, o con el área agrandada por fuera de su caja
+      ya.add(e); if (lado > 24) malos.push(c); else anota(FALLA, 'V-46', 'blanco de clic chico y pegado a otro', e, `${red(c.w)}×${red(c.h)} px, junto a «${nombre(v.e)}»`, '24×24 px, o 24 px entre centros');
     }
+    malos.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h) || a.w * a.h - b.w * b.h);
+    if (malos.length) anota(AVISO, 'V-46', 'blanco chico para el dedo y pegado a otro', malos[0].e, `${malos.length} de ${cs_.length} controles; los peores: ${malos.slice(0, 3).map(c => `«${corto(nombre(c.e) || sel(c.e), 20)}» ${red(c.w)}×${red(c.h)}`).join(', ')}`, '44×44 px, o 44 px entre centros');
     scrollTo({ top: 0, behavior: 'instant' }); return cs_;
   }
   /** Textos a los que un contenedor con `overflow: hidden` les quita una parte. */
@@ -294,30 +303,44 @@ globalThis.__ojo = (() => {
   }
 
   // ── letra ──
+  const NO_CORRIDO = CODIGO + ',sub,sup,table,button,label,legend,summary,nav,footer,svg,h1,h2,h3,h4,h5,h6,[role=heading],[role=button],[role=tab],[role=menuitem],[role=option]';
   function letra(bloques) {
     const tams = new Map(), pesos = new Map(), fams = new Map(), suma = (m, k, n, e) => { const v = m.get(k) || m.set(k, { n: 0, e }).get(k); v.n += n; };
     const muchos = (m, tope, regla, que, u = '') => { if (m.size > tope) { const o = [...m].sort((a, b) => a[1].n - b[1].n); anota(AVISO, regla, que, o[0][1].e, [...m.keys()].sort((a, b) => a - b || 0).join(', ') + u, `hasta ${tope}; el menos usado es ${o[0][0]}`); } };
+    const chicos = [];
     for (const t of textos) {
       if (t.ve < .5 || t.e.closest('svg') || !/[\p{L}\p{N}]/u.test(t.t)) continue;
       const s = cs(t.e), tam = red(px(s.fontSize)), peso = +s.fontWeight, n = t.t.length;
       if (!t.e.closest(CODIGO + ',sub,sup')) { suma(tams, Math.round(tam), n, t.e); suma(pesos, peso, n, t.e); suma(fams, s.fontFamily.split(',')[0].replace(/["']/g, '').trim(), n, t.e); }
-      if (tam < 11.95 && !t.e.closest('sub,sup,rt')) anota(AVISO, 'V-02', 'letra de menos de 12 px', t.e, `${tam} px`, '12 px o más');
+      if (tam < 12.95 && !t.e.closest('sub,sup,rt')) chicos.push({ e: t.e, tam });
       if (peso < 400 && tam < 24) anota(AVISO, 'V-10', 'letra delgada en tamaño chico', t.e, `peso ${peso} a ${tam} px`, 'peso 400 o más');
       if (t.campo && innerWidth <= 480 && tam < 15.95) anota(AVISO, 'V-98', 'el iPhone hará zoom al tocar este campo', t.e, `${tam} px`, '16 px');
     }
+    chicos.sort((a, b) => a.tam - b.tam); const otros = unicos(chicos.slice(0, 80).map(c => `${c.tam} px en ${sel(c.e)}`)).slice(1, 4);
+    if (chicos.length) anota(AVISO, 'V-02', 'letra de menos de 13 px', chicos[0].e, `${chicos.length} texto${chicos.length > 1 ? 's' : ''}; el menor, ${chicos[0].tam} px${otros.length ? ` (también ${otros.join(', ')})` : ''}`, '14 px para el apoyo; nada por debajo de 13');
     muchos(tams, 7, 'V-09', 'demasiados tamaños de letra', ' px'); muchos(pesos, 3, 'V-10', 'demasiados pesos de letra');
     muchos(new Map([...fams].filter(([f]) => !/mono|code|consol|courier|icon|symbol|awesome/i.test(f))), 2, 'V-15', 'demasiadas familias de letra');
     const tope = modo === 'operar' ? 100 : 85, parrafos = bloques.filter(b => !b.codigo && b.t.length > 100 && b.filas.length > 1 && !b.e.closest('td,th,svg'));
+    const corrido = bloques.filter(b => !b.codigo && b.tam < 24 && (b.e.matches('p,li,dd,blockquote') || b.t.length > 40)).map(b => ({ ...b, ts: b.ts.filter(t => { const a = t.e.closest('a'); return !t.e.closest(NO_CORRIDO) && (!a || a !== b.e && dentro(a, b.e)); }) })).filter(b => b.ts.length);
+    for (const b of [...corrido.filter(b => b.filas.length > 1), ...parrafos.filter(p => p.tam < 24 && !corrido.some(b => b.e === p.e))]) {
+      const paso = mediana(b.filas.slice(1).map((f, i) => (f.t + f.b - b.filas[i].t - b.filas[i].b) / 2)) / b.tam;
+      if (paso > .5 && paso < 1.395 || paso > 1.95 && b.t.length > 100) anota(AVISO, 'V-04', 'interlineado de párrafo fuera de lo cómodo', b.e, `${red(paso, 2)}`, '1.4 a 1.6');
+    }
     for (const b of parrafos) {
-      const paso = mediana(b.filas.slice(1).map((f, i) => (f.t + f.b - b.filas[i].t - b.filas[i].b) / 2)) / b.tam, s = cs(b.e);
-      if (b.tam < 24 && paso > .5 && (paso < 1.295 || paso > 1.95)) anota(AVISO, 'V-04', 'interlineado de párrafo fuera de lo cómodo', b.e, `${red(paso, 2)}`, '1.4 a 1.6 (1.3 en letra grande)');
+      const s = cs(b.e);
       const anchos = b.filas.map(f => f.r - f.l), porRenglon = Math.round(b.t.length * Math.max(...anchos) / anchos.reduce((x, y) => x + y));
       if (porRenglon > tope) anota(AVISO, 'V-07', 'renglón muy largo', b.e, `${porRenglon} caracteres`, `45 a ${tope === 100 ? 100 : 80}`);
       if (s.textAlign === 'justify') anota(AVISO, 'V-17', 'párrafo justificado', b.e, '', 'a la izquierda');
       if (s.textAlign === 'center' && b.filas.length > 3) anota(AVISO, 'V-17', 'párrafo largo centrado', b.e, `${b.filas.length} renglones`, 'a la izquierda; centrado solo hasta 3');
     }
-    const cuerpo = parrafos.length >= 3 && mediana(parrafos.map(b => b.tam)), min = modo === 'operar' ? 14 : 16;
-    if (cuerpo && cuerpo < min - .05) anota(AVISO, 'V-01', 'cuerpo de texto chico', parrafos.find(b => b.tam === cuerpo).e, `${red(cuerpo)} px`, `${min} px en modo ${modo}`);
+    // Uno o dos textos de menos de cuatro palabras («3 documentos») son etiquetas; si no hay más que de esos, deciden cuando son varios.
+    const cuerpo = new Map(), frases = corrido.filter(b => b.t.split(' ').length > 3); let letras = 0;
+    for (const b of frases.length ? frases : corrido) for (const t of b.ts) {
+      const tam = red(px(cs(t.e).fontSize)), n = (t.t.match(/[\p{L}\p{N}]/gu) || []).length; if (tam > 14.9 && tam < 15.95 && b.t.length < 80 && b.e.closest('li')) continue;          // en una lista densa se admiten 15
+      suma(cuerpo, tam, n, t.e); letras += n;
+    }
+    const [tam, v] = [...cuerpo].sort((a, b) => b[1].n - a[1].n)[0] || [];
+    if (tam < 15.95 && (frases.length || letras > 39)) anota(AVISO, 'V-01', 'cuerpo de texto chico', v.e, `${tam} px en ${v.n} de las ${letras} letras de texto corrido`, '16 px; 14 solo para el apoyo');
   }
   function consistencia() {
     const cuenta = (lista, valor) => { const m = new Map(); for (const e of lista) for (const v of [valor(e)].flat()) if (v !== null) { const x = m.get(v) || m.set(v, { n: 0, e }).get(v); x.n++; } return m; };
@@ -425,10 +448,10 @@ globalThis.__ojo = (() => {
     memo.todos = todos(document.body); memo.vistos = memo.todos.filter(e => { const k = e.getBoundingClientRect(); return k.width > 1 && k.height > 1 && seVe(e) && area(cruza(caja(e), recorte(e))) > 1; }); memo.sVistos = new Set(memo.vistos); textos = leeTextos();
   }
   function mide(m, soloColor) {
-    prepara(m); let r = [];
-    if (!soloColor) { const b = porBloque(), c = blancos(); contenido(b); desborde(); letra(b); radios(); alineacion(c); grupos(); tablas(); movimiento(); principales(c); r = plantilla(b); }
+    prepara(m); let r = [], hay = true;
+    if (!soloColor) { const b = porBloque(), c = blancos(); hay = textos.some(t => t.ve > 0) || c.some(({ k }) => k.r > 0 && k.b > 0); contenido(b); desborde(); letra(b); radios(); alineacion(c); grupos(); tablas(); movimiento(); principales(c); r = plantilla(b); }
     consistencia(); if (soloColor) salida = salida.filter(h => h.tema);
-    porPantallas(soloColor); return { hallazgos: salida, plantilla: r };
+    porPantallas(soloColor); return { hallazgos: salida, plantilla: r, hay };
   }
   const soloDesborde = () => { prepara('operar'); desborde(); return salida; };
   const cuadro = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));

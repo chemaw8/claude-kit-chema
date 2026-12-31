@@ -6,10 +6,13 @@
   python3 ojo.py pagina.html --pasos pasos.json   pica, escribe o espera antes de medir
 
 FALLA es norma incumplida o algo roto (sale 1); aviso es convención (no cambia la salida); mirar es lo que un programa no
-decide. Sale 2 si la página no abrió o un paso no se pudo dar, y 3 si no hay navegador. Los ids V- e I- son los de la
-investigación del kit; W- es el criterio de WCAG 2.2, y T- algo técnico.
+decide. Sale 2 si la página no abrió, no trae nada que medir o un paso no se pudo dar, y 3 si no hay navegador. Los ids V- e
+I- son los de la investigación del kit; W- es el criterio de WCAG 2.2, y T- algo técnico.
 
-pasos.json es una lista; cada paso trae una de estas llaves (y corre una vez por tema, porque se recarga):
+Los diálogos de confirmación se cancelan, salvo con --acepta-dialogos. Con --pasos se mide un solo tema (claro), para no
+borrar ni mandar dos veces: con --tema ambos se recarga y los pasos corren otra vez en oscuro.
+
+pasos.json es una lista; cada paso trae una de estas llaves:
   {"clic": "button.abre"}   {"clic": "button", "texto": "Guardar"}   {"escribe": "hola", "en": "#correo"}
   {"tecla": "Enter"}        {"espera": ".dialogo"}                   {"espera": 300}
 """
@@ -38,7 +41,7 @@ def navegador():
 class Navegador:
     """Lo mínimo del protocolo de DevTools sobre un WebSocket hecho con la biblioteca estándar."""
     def __init__(self, ruta):
-        self.perfil = tempfile.mkdtemp(prefix="ojo-perfil-"); self.n = 0; self.b = bytearray(); self.s = None; self.olvida()
+        self.perfil = tempfile.mkdtemp(prefix="ojo-perfil-"); self.n = 0; self.b = bytearray(); self.s = None; self.acepta, self.dialogos = False, []; self.olvida()
         orden = [ruta, "--headless=new", f"--user-data-dir={self.perfil}", "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-gpu",
                  "--disable-background-networking", "--disable-component-update", "--password-store=basic", "--use-mock-keychain", "--force-color-profile=srgb", "--mute-audio", "about:blank"]
         if os.environ.get("CI") or hasattr(os, "geteuid") and os.geteuid() == 0: orden.insert(1, "--no-sandbox")          # en un contenedor la caja de arena no arranca
@@ -107,7 +110,7 @@ class Navegador:
     def _oye(self, que, p):
         """Lo que la página dice sin que se le pregunte: errores, recursos que fallan y diálogos que la detendrían."""
         if que == "Page.loadEventFired": self.cargo = True
-        elif que == "Page.javascriptDialogOpening": self._manda("Page.handleJavaScriptDialog", {"accept": True})
+        elif que == "Page.javascriptDialogOpening": sale = p["type"] == "beforeunload"; self._manda("Page.handleJavaScriptDialog", {"accept": self.acepta or sale}); sale or self.dialogos.append(p["message"])          # si no se le deja salir, la página ya no se puede recargar
         elif que == "Network.requestWillBeSent" and not p["request"]["url"].startswith("data:"): self.vuelan.add(p["requestId"]); self.pedidos[p["requestId"]] = (p["request"]["url"], p.get("type", "")); self.ultimo = time.time()
         elif que in ("Network.loadingFinished", "Network.loadingFailed"):
             self.vuelan.discard(p["requestId"]); self.ultimo = time.time()
@@ -173,9 +176,9 @@ class Navegador:
 
 
 class Revision:
-    def __init__(self, url, nav, carpeta, anchos=(375, 768, 1440), modo="operar", espera=None, pasos=(), solo=()):
+    def __init__(self, url, nav, carpeta, anchos=(375, 768, 1440), modo="operar", espera=None, pasos=(), solo=(), tema=None):
         self.url, self.n, self.carpeta, self.anchos, self.modo, self.espera, self.pasos, self.solo = url, nav, Path(carpeta), sorted(anchos), modo, espera, pasos, set(solo)
-        self.hallazgos, self.senales, self.fotos, self.temas = {}, [], [], []; self.carpeta.mkdir(parents=True, exist_ok=True)
+        self.hallazgos, self.senales, self.fotos, self.temas, self.firmas, self.pide_tema = {}, [], [], [], {}, tema or ("claro" if pasos else "ambos"); nav.dialogos = []; self.carpeta.mkdir(parents=True, exist_ok=True)
 
     def pide(self, *reglas): return not self.solo or bool(self.solo & set(reglas))
 
@@ -185,33 +188,36 @@ class Revision:
             if self.pide(h["regla"]): self.hallazgos.setdefault((h["regla"], h["que"], h["donde"], h["texto"]), {**h, "cuando": []})["cuando"].append(donde)
 
     def corre(self):
-        t0 = time.time(); clara = self.tema("light", None)
-        if not self.n.ojo("sinOscuro()"): self.tema("dark", clara)
+        t0 = time.time(); self.tema("dark" if self.pide_tema == "oscuro" else "light", True)
+        if self.pide_tema == "ambos" and not self.n.ojo("sinOscuro()"): self.tema("dark", False)
         for h in self.hallazgos.values(): h.pop("i", None); h["cuando"] = list(dict.fromkeys(h["cuando"]))
         self.tardo = time.time() - t0; return self
 
-    def tema(self, tema, clara):
+    def tema(self, tema, primero):
         n, nombre = self.n, "claro" if tema == "light" else "oscuro"; n.medios(tema); n.ancho(self.anchos[0], 812); n.abre(self.url)
         if self.espera: n.paso({"espera": int(self.espera) if self.espera.isdigit() else self.espera})
-        if not clara and self.pide("V-96"): self.suma(n.ojo("cls()"), (self.anchos[0], nombre))
+        if primero and self.pide("V-96"): self.suma(n.ojo("cls()"), (self.anchos[0], nombre))
         n.ojo("asienta()"); n.ojo("firmaColor()")
         for i, p in enumerate(self.pasos, 1):
             try: n.paso(p)
             except NoSePudo as e: raise NoSePudo(f"paso {i}: {e}") from None
-        firma = n.ojo("firmaColor()")
-        if firma == clara: return firma                               # no tiene versión oscura: medirla dos veces solo repite
-        self.temas.append(nombre); quejas = list(n.quejas)             # lo que se queje mientras la mido ya no es de la página
+        quejas, anchos, hay = list(n.quejas), [], False                # lo que se queje mientras la mido ya no es de la página
         for w in self.anchos:
-            donde = (w, nombre); self.a(w); self.captura(w, nombre)
-            r = n.ojo(f"mide({json.dumps(self.modo)},{json.dumps(bool(clara))})"); self.senales = self.senales if clara else r["plantilla"]; self.revisa(r["hallazgos"]); self.suma(r["hallazgos"], donde)
-            if not clara and w in (self.anchos[0], self.anchos[-1]): self.nombres(donde); self.suma(n.ojo("soloClic(getEventListeners)", includeCommandLineAPI=True), donde); self.suma(n.ojo("espacia()"), donde)
-        if self.pide("I-14", "I-16", "V-72"): self.foco((self.anchos[-1], nombre))
-        if not clara:
+            donde = (w, nombre); self.a(w); firma = n.ojo("firmaColor()")
+            if firma == self.firmas.setdefault(w, firma) and not primero: continue          # a este ancho no tiene versión oscura: medirla dos veces solo repite
+            anchos.append(w); self.captura(w, nombre)
+            r = n.ojo(f"mide({json.dumps(self.modo)},{json.dumps(not primero)})"); hay = hay or r["hay"]; self.senales = r["plantilla"] if primero else self.senales; self.revisa(r["hallazgos"]); self.suma(r["hallazgos"], donde)
+            if primero and w in (self.anchos[0], self.anchos[-1]): self.nombres(donde); self.suma(n.ojo("soloClic(getEventListeners)", includeCommandLineAPI=True), donde); self.suma(n.ojo("espacia()"), donde)
+        if not anchos: return
+        if not hay: raise NoSePudo("no hay contenido que medir: ¿cargó la página? Si tarda, di qué esperar con --espera." + (f" Se quejó de: {quejas[0][3]} {quejas[0][1]}" if quejas else ""))
+        self.temas.append(nombre)
+        if anchos[-1] != self.anchos[-1]: self.a(anchos[-1])
+        if self.pide("I-14", "I-16", "V-72"): self.foco((anchos[-1], nombre))
+        if primero:
             if self.pide("V-69", "V-70"): self.cursor((self.anchos[-1], nombre))
             n.medios(tema, quieto=True); time.sleep(PAUSA); self.suma(n.ojo("sigueMoviendo()"), (self.anchos[-1], nombre)); n.medios(tema)
             if 320 not in self.anchos: self.a(320); self.suma(n.ojo("soloDesborde()"), (320, nombre))
             self.quejas(quejas)
-        return firma
 
     def a(self, w): self.n.ancho(w, 812 if w < 600 else 1024 if w < 1000 else 900); time.sleep(PAUSA); self.n.ojo("acaba()"); self.n.js("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))")
 
@@ -287,7 +293,7 @@ class Revision:
             grave = casa(url) == casa(self.url) or not url.startswith("http") or clase in ("Stylesheet", "Font"); grave = grave and not (clase in ("Fetch", "XHR") and dice in ("401", "403"))          # así pregunta una página si ya entraste
             que = ("T-01", "error en la consola") if tipo == "consola" else ("T-02", "recurso que no carga")
             suelta = self.url.startswith("file:") and ("origin 'null'" in dice or url.startswith("file:") and "ERR_FAILED" in dice)          # se lo niega el navegador por ser archivo, no la página
-            self.suma([{"clase": "FALLA" if grave and not suelta else "mirar", "regla": que[0], "que": que[1], "donde": (url.split("?")[0].rsplit("/", 1)[-1] or url)[:60], "texto": "", "mide": dice[:140], "debe": "ábrela desde un servidor: python3 -m http.server" * suelta, "url": url}], (self.anchos[-1], "claro"))
+            self.suma([{"clase": "FALLA" if grave and not suelta else "mirar", "regla": que[0], "que": que[1], "donde": (url.split("?")[0].rsplit("/", 1)[-1] or url)[:60], "texto": "", "mide": dice[:140], "debe": "ábrela desde un servidor: python3 -m http.server" * suelta, "url": url}], (self.anchos[-1], self.temas[0]))
 
     # ── reporte ──
     def grupos(self):
@@ -306,7 +312,7 @@ class Revision:
 
     def reporte(self, tope=40):
         g = self.grupos(); cuenta = collections.Counter(h["clase"] for h in self.hallazgos.values()); fallas = [x for x in g if x[0][0] == 0]; otros = [x for x in g if x[0][0]]
-        temas = "claro y oscuro" if len(self.temas) > 1 else "igual en claro y en oscuro (si el tema se cambia con un botón, pícalo con --pasos)"
+        temas = "claro y oscuro" if len(self.temas) > 1 else f"solo {self.temas[0]}, el otro no se revisó (--tema ambos)" if self.pide_tema != "ambos" else "igual en claro y en oscuro (si el tema se cambia con un botón, pícalo con --pasos)"
         r = [f"{self.url} · {', '.join(map(str, self.anchos))} px · {temas} · modo {self.modo} · {self.tardo:.1f} s", f"{cuenta['FALLA']} FALLA · {cuenta['aviso']} avisos · {cuenta['mirar']} por mirar", ""]
         def ejemplos(hs, n):
             m = {}
@@ -319,19 +325,23 @@ class Revision:
         resto = avisos[a:] + mirar[m:]
         if resto: r.append(f"y {len(resto)} más en ojo.json: " + ", ".join(dict.fromkeys(x[0][1] for x in resto)))
         if len(self.senales) > 1 and not self.solo: r.append(f"plantilla: trae {len(self.senales)} de 12 señales de diseño de molde: " + ", ".join(self.senales))
+        if self.n.dialogos: r.append(f"diálogos que {'acepté' if self.n.acepta else 'cancelé (--acepta-dialogos los acepta)'}: " + ", ".join(f"«{x[:60]}»" for x in dict.fromkeys(self.n.dialogos)))
         return "\n".join(r + ["", f"capturas y detalle en {self.carpeta}"])
 
-    def detalle(self): return {"url": self.url, "modo": self.modo, "anchos": self.anchos, "temas": self.temas, "segundos": round(self.tardo, 1), "carpeta": str(self.carpeta), "plantilla": self.senales, "capturas": self.fotos, "hallazgos": sorted(self.hallazgos.values(), key=lambda h: CLASES.index(h["clase"]))}
+    def detalle(self): return {"url": self.url, "modo": self.modo, "anchos": self.anchos, "temas": self.temas, "segundos": round(self.tardo, 1), "carpeta": str(self.carpeta), "plantilla": self.senales, "capturas": self.fotos, "dialogos": self.n.dialogos, "hallazgos": sorted(self.hallazgos.values(), key=lambda h: CLASES.index(h["clase"]))}
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="ojo.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("pagina", help="archivo .html o dirección http(s)"); p.add_argument("--anchos", default="375,768,1440"); p.add_argument("--modo", choices=("operar", "persuadir", "leer"), default="operar", help="herramienta diaria, página pública o lectura larga: cambia el tamaño de letra y el largo de renglón que se piden")
     p.add_argument("--espera", help="selector que debe aparecer, o milisegundos"); p.add_argument("--pasos", help="archivo JSON con lo que hay que hacer antes de medir"); p.add_argument("--salida", help="carpeta de las capturas (si no, una temporal)")
-    p.add_argument("--json", action="store_true", help="el detalle completo en vez del reporte corto"); p.add_argument("--solo", default="", help="ids separados por coma"); a = p.parse_args(argv)
+    p.add_argument("--json", action="store_true", help="el detalle completo en vez del reporte corto"); p.add_argument("--solo", default="", help="ids separados por coma")
+    p.add_argument("--tema", choices=("claro", "oscuro", "ambos"), help="ambos, si no hay --pasos"); p.add_argument("--acepta-dialogos", action="store_true", help="contesta que sí a lo que pregunte la página (por omisión, que no)"); a = p.parse_args(argv)
     try:
         anchos = sorted({int(x) for x in a.anchos.split(",")}); pasos = json.loads(Path(a.pasos).read_text(encoding="utf-8")) if a.pasos else []
         if not all(200 <= w <= 4000 for w in anchos): raise ValueError("los anchos van de 200 a 4000 px")
+        solo = {x.strip().upper() for x in a.solo.split(",") if x.strip()}; validos = {x for f in ("ojo.py", "ojo.js") for x in re.findall(r"[\"']([VITW]-\d[\d.]*)[\"']", Path(__file__).with_name(f).read_text(encoding="utf-8"))}
+        if solo - validos: raise ValueError(f"no existe {', '.join(sorted(solo - validos))}. Valen: {', '.join(sorted(validos, key=lambda x: (x[0], [int(n) for n in re.findall(r'[0-9]+', x)])))}")
     except (ValueError, OSError) as e: print(f"ojo: {e}", file=sys.stderr); return 2
     url = a.pagina
     if not re.match(r"https?://|file://", url):
@@ -341,7 +351,7 @@ def main(argv=None):
     if not ruta: print("ojo: no hallé Chromium, Chrome, Brave ni Edge. Instala uno o di cuál con OJO_NAVEGADOR=/ruta. No se midió nada.", file=sys.stderr); return 3
     nav = None
     try:
-        nav = Navegador(ruta); r = Revision(url, nav, Path(a.salida or tempfile.mkdtemp(prefix="ojo-")).resolve(), anchos, a.modo, a.espera, pasos, filter(None, a.solo.split(","))).corre()
+        nav = Navegador(ruta); nav.acepta = a.acepta_dialogos; r = Revision(url, nav, Path(a.salida or tempfile.mkdtemp(prefix="ojo-")).resolve(), anchos, a.modo, a.espera, pasos, solo, a.tema).corre()
     except (NoSePudo, OSError) as e: print(f"ojo: {e}", file=sys.stderr); return 2
     finally: nav and nav.cierra()
     d = r.detalle(); (r.carpeta / "ojo.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
