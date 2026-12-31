@@ -982,6 +982,8 @@ class Reporte(Base):
         r = self.repo("p"); casa = os.path.join(self.t, "otra"); os.makedirs(os.path.join(casa, "repos")); self.otra(casa)
         cerrar = lambda: self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format(f"va {time.time_ns()}"), tabla=True)
         cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no tiene este proyecto")
+        self.git(None, "init", "-q", casa); os.mkdir(os.path.join(casa, "repos", "p")); self.commit(casa)       # la carpeta está, pero es de un repo de más arriba
+        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no tiene este proyecto"); os.rmdir(os.path.join(casa, "repos", "p"))
         self.git(None, "clone", "-q", r, os.path.join(casa, "repos", "p")); self.commit(r)
         cerrar(); self.assertRegex(self.linea("la-otra"), r"va 2 cambios atrás\. ¿La pongo al día\? Contesta sí \(ssh la-otra 'git -C ~/repos/p pull --ff-only'\)")
         self.escribir(os.path.join(casa, "repos", "p"), "nuevo.txt", "x")

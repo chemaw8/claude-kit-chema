@@ -1030,7 +1030,7 @@ def en_la_otra(copias):
     """{copia: cómo está en la otra computadora}, si la persona dijo cuál es: git config --global kit-chema.otra <nombre de ssh>. Se le pregunta a ella; nada se supone."""
     otra = correr(["git", "config", "--global", "--get", "kit-chema.otra"]).stdout.strip()
     if not otra or otra.startswith("-") or not copias: return otra, {}
-    guion = "".join(f'cd {desde_casa(c, EN_SU_CASA)} 2>/dev/null && echo "$(git rev-parse HEAD) $(git status --porcelain | wc -l)" || echo no\n' for c in copias)
+    guion = "".join(f'cd {desde_casa(c, EN_SU_CASA)} 2>/dev/null && p=$(git rev-parse --show-prefix 2>/dev/null) && [ -z "$p" ] && h=$(git rev-parse -q --verify HEAD) && echo "$h $(git status --porcelain | wc -l)" || echo no\n' for c in copias)   # una carpeta suelta dentro de otro repo no es el proyecto
     p = correr(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=4", otra, "sh", "-s"], entrada=guion, plazo=20)
     dijo = renglones(p.stdout)
     if p.returncode or len(dijo) != len(copias): return otra, {c: "no contestó" for c in copias}
