@@ -252,6 +252,8 @@ main() {
   elif ! sudo -n true </dev/null >/dev/null 2>&1 && ! { [ "$si" -eq 0 ] && command -v sudo >/dev/null && sudo -v; }; then
     printf 'Sin sudo: instalación local en ~/.local. Si faltan herramientas, usa el archivo portátil de tu equipo: bash entorno-<arquitectura>.run --prestada (sustituye <arquitectura>).\n'
     [ "$si" -eq 1 ] || aceptar '¿Continuar con la instalación local?' || error 'Instalación cancelada.'
+    # Si más abajo falta un paquete, el arreglo es autorizar sudo o llevar el portátil; no «vuelve a correr esto».
+    ! command -v sudo >/dev/null 2>&1 || arreglos[sistema]="sudo -v && $reintento"
   else
     arreglos[sistema]="sudo -v && $reintento"
     if [ "$gestor" = apt-get ]; then ejecutar "${privilegio[@]}" apt-get update || error 'Falló la actualización del índice de paquetes.'; fi
@@ -267,8 +269,9 @@ main() {
   { [ "$con_pi" -eq 0 ] && [ "$perfil" != completo ]; } || minimo=22.19.0
   version_node=$(node -p 'process.versions.node') || error 'Node.js no funciona.'
   if ! [[ "$version_node" =~ ^[0-9]+(\.[0-9]+)*$ ]] || ! version_minima "$minimo" "$version_node"; then
-    arreglos[sistema]="$(comando npm i -g --prefix "$HOME/.local" node@22) && $reintento"
-    ejecutar npm i -g --prefix "$HOME/.local" node@22 || error 'Falló la instalación local de Node.js.'
+    arreglos[sistema]="$(comando npm i -g --prefix "$HOME/.local" --allow-scripts=node node@22) && $reintento"
+    # npm 11 o posterior bloquea el instalador del paquete «node», que es el que baja el programa (visto con npm 12.2.3).
+    ejecutar npm i -g --prefix "$HOME/.local" --allow-scripts=node node@22 || error 'Falló la instalación local de Node.js.'
     hash -r
     version_node=$(node -p 'process.versions.node') || error 'Node.js local no funciona.'
     [[ "$version_node" =~ ^[0-9]+(\.[0-9]+)*$ ]] && version_minima "$minimo" "$version_node" || error "Se necesita Node.js $minimo o posterior."

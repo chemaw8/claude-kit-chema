@@ -69,6 +69,7 @@ def clonar(repo, destino, privado=False):
             (destino / "scripts/muletillas.sh").write_text(
                 'printf "%s\\n" "$@" > "$HOME/autotest-args"\nexit 7\n')
 if nombre == "sudo":
+    if fallo == "sudo": sys.exit(1)     # pide contraseña y nadie puede darla
     if a == ["-n", "true"]: sys.exit(0)
     if a and a[0] == "-n": a = a[1:]
     if not a or a[0] not in ("pacman", "apt-get", "dnf"):
@@ -106,7 +107,8 @@ elif nombre == "node":
     print(os.environ.get('TEST_NODE_LOCAL', '22.24.0') if (home / '.local/bin/node').exists() else os.environ.get('TEST_NODE', '22.19.0'))
 elif nombre == "npm":
     if a == ["--version"]: print("10.0.0")
-    elif a == ['i', '-g', '--prefix', str(home / '.local'), 'node@22']: instalar('node')
+    elif a == ['i', '-g', '--prefix', str(home / '.local'), '--allow-scripts=node', 'node@22']: instalar('node')
+    elif 'node@22' in a: pass          # npm 11+: termina bien y no deja el programa
     elif "@anthropic-ai/claude-code" in a: instalar("claude")
     elif a[:1] == ["rm"] and "@earendil-works/pi-coding-agent" in a:
         if fallo == "npm-rm": sys.exit(1)
@@ -278,9 +280,9 @@ class Instalador(unittest.TestCase):
                     self.assertFalse((self.home / "descarga-ejecutada").exists())
                     self.assertFalse((self.home / "delegado-args").exists())
                     self.assertFalse(any(a[:2] == ["repo", "clone"] for a in self.llamadas("gh")))
-                    if fallo in ("sudo", "apt-get"):
+                    if fallo == "apt-get":
                         self.assertEqual(self.llamadas("curl"), [])
-                    if fallo in ("sudo", "apt-get", "descarga-parcial"):
+                    if fallo in ("apt-get", "descarga-parcial"):
                         self.assertEqual(self.llamadas("git"), [])
                     if fallo == "npm":
                         # Claude Code no corta el kit: el kit queda instalado y el asistente termina en rojo
@@ -575,6 +577,18 @@ class Instalador(unittest.TestCase):
         self.assertIn('instalación local', self.salida)
         self.assertFalse(self.llamadas('apt-get'))
         self.assertTrue((self.home / '.claude/commands/cierre.md').exists())
+
+    def test_20b_sudo_con_contrasena(self):
+        """--si y un sudo que pide contraseña: con todo a mano sigue sin él; si falta un programa, dice que se autorice sudo."""
+        self.env['TEST_FALLO'] = 'sudo'
+        self.corre('--si')
+        self.assertIn('instalación local', self.salida)
+        self.assertFalse(self.llamadas('apt-get'))
+        shutil.rmtree(self.home); self.home.mkdir()
+        (self.bin / 'curl').unlink()
+        self.corre('--si', rc=1)
+        self.assertIn('No quedó disponible el comando curl', self.salida)
+        self.assertIn('Arreglo: sudo -v &&', self.salida)
 
     def test_21_comando_kit_ausente(self):
         """La comprobación final detecta un comando borrado después de instalar."""
