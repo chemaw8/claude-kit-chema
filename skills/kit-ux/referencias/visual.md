@@ -38,7 +38,7 @@ con letra chica. (E) `color-scheme: light dark` para que campos y barras del nav
 - Entre grupos ≥ 1.5 veces el espacio de adentro; mejor 2. Con 1.25 la gente ya duda qué va con qué. (E)
 - Un título va más cerca de lo suyo que de lo anterior: arriba el doble que abajo. (C)
 - Agrupa con espacio; luego con fondo; al último con borde. Máximo dos cajas una dentro de otra. (C)
-- **Comprobado con esta skill (2026-12-31):** su primera versión pedía 14–15 px y filas de 32–44, y perdió en lectura contra no usar skill, 12 encargos a 1. Con 16 px y aire, gana 8 a 3.
+- **Visto en esta skill (2026-12-31):** su primera versión pedía 14–15 px y filas de 32–44, y perdió en lectura contra no usar skill, 12 encargos a 1. La segunda pide 16 px y aire, y va 8 a 3. Cambiaron también los encargos y otras reglas: apunta a la letra, no lo prueba.
 - Más denso se logra quitando, no apretando: buscar tarda más con más elementos en total, no con menos aire entre ellos. (E)
 - Radio de adentro = radio de afuera − separación, nunca menos de 0. Dos o tres radios en todo el producto. (C)
 - Sombras: una sola luz; al subir, más lejos y más difusa, menos opaca. En oscuro, superficie más clara. (C)

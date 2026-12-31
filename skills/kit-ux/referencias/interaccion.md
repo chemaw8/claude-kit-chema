@@ -73,7 +73,7 @@ Confirmar todo enseña a no leer. Un aviso flotante lleva una acción como máxi
 
 ## Lo que el programa no ve
 
-Axe y `ojo.py` encuentran cerca de la mitad de las fallas de accesibilidad (57 % en el estudio de Deque, que vende la herramienta). Haz una vez el recorrido completo solo con teclado, amplía al 200 %, y pregúntate si el orden tiene sentido leído en voz alta.
+Un programa ve cerca de la mitad de las fallas de accesibilidad (57 % con axe, según Deque, que lo vende). `ojo.py` tiene menos reglas que axe y su cobertura no se ha medido: supón que ve menos. Haz una vez el recorrido completo solo con teclado, amplía al 200 %, y pregúntate si el orden tiene sentido leído en voz alta.
 
 **Fuentes** (2026-12-31): WCAG 2.2; WAI-ARIA Authoring Practices; Nielsen Norman Group, límites de respuesta; web.dev, INP; GOV.UK Design System, validación y errores; Baymard, formularios de compra; Carbon, movimiento y avisos; Material, blancos táctiles; Viget, esqueletos (74 contra 59 % a
 favor del indicador giratorio); Deque, cobertura automática.

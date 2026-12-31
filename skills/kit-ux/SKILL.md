@@ -29,7 +29,8 @@ propósito y **no te pide apretar ni adornar**: decide cuatro cosas, construye c
 | Primera pantalla | lo que toca hacer ya, abierto | qué es y la primera orden o la respuesta | una idea, una frase y un botón; lo demás, abajo |
 | Falla típica | todo del mismo tamaño y apretado, o media pantalla vacía | texto antes de lo que se vino a buscar | plantilla que sirve para cualquiera, o todo encima |
 
-Menos de 16 px solo en una tabla que de verdad necesita más columnas; nunca menos de 13. Si el proyecto ya tiene identidad,
+Lo que se lee va a 16 px; lo que acompaña a un dato (fecha, nota), a 14; una tabla que de verdad necesita más columnas, a 15.
+Nada baja de 13. Si el proyecto ya tiene identidad,
 esa manda. Si no, sácala del tema: sus materiales, sus documentos, sus palabras. `scripts/paleta.py` da claro y oscuro ya
 comprobados.
 
@@ -70,7 +71,9 @@ siempre. **Aviso** es convención: corrígelo o di por qué no. **Mirar** es lo 
 
 - **Mira las capturas**, primero la de 375 px. ¿Se lee cómodo sin acercarse? ¿En 5 segundos se sabe qué hacer? ¿Qué hay
   grande que no importa, o chico que sí? ¿Qué zona sobra? ¿Podría ser de cualquier otro?
-- Mide también lo que no se ve al abrir (un diálogo, un error, la lista vacía) con `--pasos`.
+- Mide también lo que no se ve al abrir (un diálogo, un error, la lista vacía) con `--pasos`. Los clics son de verdad: en una
+  aplicación con datos usa una copia. Con `--pasos` mide solo en claro (`--tema ambos` los repite en oscuro) y los diálogos se
+  cancelan (`--acepta-dialogos` los acepta).
 - Corrige una vez, vuelve a medir y comprueba que **la función sigue sirviendo**: un arreglo visual rompe cosas. Para ahí.
 
 ## 4. Entrega
@@ -84,12 +87,16 @@ Las reglas con número, su fuente y qué tan firmes son (norma, estudio o costum
 
 A ciegas, tres familias de modelos, doce encargos que quien escribió la skill no conocía, una página por encargo:
 
-| Contra | Sirve mejor para la tarea | Se lee mejor | Carácter propio | Preferida |
-|---|---|---|---|---|
-| El mismo modelo sin skill | **10 a 1** | 8 a 3 | 7 a 4 | 7 a 2 |
-| `frontend-design` | **9 a 2** | **11 a 0** | **0 a 12** | 7 a 4 |
-| `ui-ux-pro-max` | 7 a 4 | 9 a 3 | 7 a 5 | 7 a 4 |
+| Contra | Tarea | Jerarquía | Lectura | Espacio | Celular | Detalle | Carácter | Preferida |
+|---|---|---|---|---|---|---|---|---|
+| Sin skill | **10 a 1** | 7 a 3 | 8 a 3 | 6 a 4 | 8 a 4 | 5 a 5 | 7 a 4 | 7 a 2 |
+| `frontend-design` | **9 a 2** | 7 a 3 | **11 a 0** | 7 a 3 | 8 a 4 | **3 a 7** | **0 a 12** | 7 a 4 |
+| `ui-ux-pro-max` | 7 a 4 | 4 a 4 | 9 a 3 | 8 a 3 | 7 a 5 | **2 a 8** | 7 a 5 | 7 a 4 |
 
-En negritas, lo que no se explica por azar (p < 0.05). La regla escrita antes pedía 9 de 12 en «preferida»: **no se alcanzó**.
-Úsala para herramientas, tableros, formularios y lectura. Si la página vive de su personalidad visual, suma `frontend-design`.
+La regla escrita antes pedía 9 de 12 en «preferida»: **no se alcanzó**. Lo demás es exploratorio: en negritas, p < 0.05 con la prueba que
+se fijó, sin corregir por ser 24 comparaciones; solo el 11 a 0 y el 0 a 12 aguantan esa corrección. Regla, encargos y votos, en
+`docs/pruebas/kit-ux-2026-12-31.md` del repo del kit.
+
+**Dónde pierde:** en acabado fino y en carácter. Úsala para herramientas, tableros, formularios y lectura; antes de entregar, da una
+vuelta solo a los detalles (alineación, bordes, íconos, estados). Si la página vive de su personalidad visual, suma `frontend-design`.
 Los jueces fueron modelos viendo capturas, no personas usándolas.
