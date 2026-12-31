@@ -197,7 +197,7 @@ La salida es `src/datos.json`. [Salida](dist/index.html)
                      'Se crea al correr:\n[local](src/local.py) y `src/c.py`.\n'
                      '`src/d.py` queda en la carpeta de salida.\nOutput:\n[otro](src/e.py)\n')
         self.assertEqual(self.revisa(), [])
-        self.assertEqual([(x['linea'], x['nivel']) for x in self.h], [(7, 'mirar')] * 2)
+        self.assertEqual([(x['linea'], x['nivel'], x['regla']) for x in self.h], [(7, 'mirar', 'enlace')])
 
     def test_salidas_no_dejan_huerfanos(self):
         self.escribe('docs/uso.md', 'Manual de pruebas.')
@@ -218,7 +218,7 @@ La salida es `src/datos.json`. [Salida](dist/index.html)
         self.escribe('docs/uso.md', 'Lee `local.py` y `bin/hacer`.')
         self.escribe('bin/hacer')
         self.assertEqual(self.revisa(), [])
-        self.assertEqual(self.datos['mirar'], 2)
+        self.assertEqual(self.datos['mirar'], 1)          # `local.py`, ignorado y ausente, se crea al usarlo
 
     def test_ficha(self):
         self.escribe('CLAUDE.md', '@AGENTS.md\n')

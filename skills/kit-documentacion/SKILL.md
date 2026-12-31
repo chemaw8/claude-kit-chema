@@ -16,13 +16,16 @@ python3 scripts/docs.py revisar .            # --json para trabajarlo; --explica
 ```
 
 **FALLA** es algo falso o roto: enlace, ruta u orden que no existe, README que no dice qué es. Se corrige siempre.
-**Aviso** es costumbre: arréglalo o déjalo a propósito. **Mirar** lo decide una persona.
+**Aviso** es costumbre: arréglalo o déjalo a propósito. **Mirar** lo decide una persona. Un 100 quiere decir que no encontró
+nada falso, no que la documentación esté bien; al final dice cuántas órdenes revisó y cuáles no supo comprobar.
 
 ## 2. Averigua antes de escribir
 
 - Quién llega y a qué: usarlo, heredarlo, cambiarlo o confiar en su resultado. Si son dos personas, son dos documentos.
 - Las órdenes de verdad salen del manifiesto, de CI y de los guiones, no de la memoria. **Córrelas** en una copia limpia y pega
   la salida real. Lo que no corriste se escribe como «sin probar».
+- **Una copia no es una jaula:** lo que corras llega a tu red y a tus archivos. Lee cada orden antes, corre solo repos en los que confías, y
+  pide permiso para lo que mande, publique, cobre o borre.
 - Lo que ya está escrito en otro lado se enlaza. Cada dato vive en un solo lugar; lo que el código o un programa pueden decir, no
   se copia (versiones, árbol de carpetas, lista de funciones).
 
@@ -47,7 +50,8 @@ Parte de `plantillas/`, que traen un ejemplo lleno. Una presentación o un guion
 - **Nada privado** en un repo que otros ven: ni clientes, ni cifras, ni rutas de tu máquina.
 
 Marca lo que deba seguir corriendo con `<!-- docs:correr -->` arriba de su bloque; si el bloque que sigue trae la salida, también se
-compara. `docs.py revisar . --correr` lo ejecuta en una copia temporal. Marca solo órdenes locales, cortas y sin efectos fuera.
+compara. `docs.py revisar . --correr` lo ejecuta en una copia temporal. Marca solo órdenes locales, cortas y sin efectos fuera; en un repo
+ajeno, lee los bloques marcados antes de usar `--correr`.
 
 ## 4. Compruébalo con alguien que no estuvo
 
@@ -59,3 +63,5 @@ documentos. Cada vez que tenga que leer el código o adivinar, el defecto es del
 
 Di qué puede hacer ahora quien llega, el puntaje antes y después, qué órdenes corriste, qué contestó el lector y qué quedó sin
 probar. Que un agente lo entienda no garantiza que una persona también: si lo van a heredar, pídele a una que lo intente.
+
+**Experimental** (2026-12-31): se comprobó que lo que el programa marca como falso lo es; no, que un proyecto quede mejor documentado.

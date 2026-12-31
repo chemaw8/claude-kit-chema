@@ -228,3 +228,4 @@ Gate con juez Sonnet y 14 skills: **núcleo 21/21 en 12 corridas; la única conf
 - La fila 31 (one-pager para el comité, con un precio por decidir) **titubea sola**: 102 de 120 en `main` y entre 106 y 118 con cualquiera de las redacciones nuevas. En tandas de 40 salió 29 una vez y 40 otra,
   y parecía culpa de la skill nueva; no lo era. kit-entregables ya dice que ese caso se carga junto con kit-propuestas, y el juez solo puede nombrar una. Por eso una de cada siete corridas del gate sale en rojo.
 - **Antes de culpar a un alta, se mide la misma fila en `main` y con más de cien repeticiones.**
+- Tras los cambios del council (`kit-redaccion` deja de reclamar «documenta X» a secas): núcleo 21/21 y fronteras 0 en 4 de 4 corridas.

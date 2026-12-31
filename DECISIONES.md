@@ -458,10 +458,14 @@ pedido normal, así que no se puede decir que ganó; cuenta como el primero de l
 **Descartado también:** la frase «el código manda sobre el documento» en el núcleo, porque la evidencia está en disputa ([2610.30571](https://arxiv.org/abs/2610.30571) a favor,
 [2612.33355](https://arxiv.org/abs/2612.33355) sin efecto). **No se tocó** el núcleo ni ninguna description. **Se revisa** si en uso real menos de 8 de cada 10 avisos de la ficha son ciertos.
 
-## 2026-12-31 — Alta de `kit-documentacion`
+## 2026-12-31 — Alta de `kit-documentacion` (experimental)
 
 **Por qué kit-documentacion.** De 99 proyectos revisados, muchos no tenían README o citaban archivos que ya no existen, y dos fichas de agente costaban miles de tokens en cada conversación.
 - **Decidido:** medir primero, correr antes de escribir, un solo lugar por dato y probar con un lector sin contexto. Un programa barato encuentra lo falso; el modelo escribe lo mínimo.
 - **Descartado:** cuatro carpetas de Diátaxis o arc42 completo para repos chicos, y publicar una nota promedio que esconda fallas.
 - **Límite:** que un agente entienda el documento no prueba que una persona lo entienda.
+- **Criterio de retiro:** 2027-02-28. Se queda si se usó en tres proyectos y en al menos dos alguien que no estuvo (persona, o agente sin contexto) logró lo que venía a hacer sin leer el código. Si no, se queda solo `docs.py`.
+- **Council (Opus y GPT; Kimi sin cuota), con cambios, ya hechos:** el programa daba por buenas órdenes que no revisaba (`make`, `python -m`, títulos como «Instalación») y archivos que no están en git; las plantillas se enlazaban mal en su
+  propio destino; faltaba advertir que una copia no aísla; `kit-redaccion` seguía reclamando «documenta X».
+- **Presupuesto:** la suma de descriptions pasa de 8,106 a 8,858 caracteres (el aviso de 6,000 ya estaba rebasado) y el núcleo de 137 a 138 renglones. No sale nada a cambio: lo paga el margen de 150 del núcleo.
 

@@ -339,7 +339,8 @@ class Revision:
         borradas = None
         for p, doc, i, regla, mensaje in self.pendientes:
             if str(p) in ignoradas or (regla != 'enlace' and str(doc.parent / p) in ignoradas):
-                self.anota(doc, i, regla, f'{p}: no existe y git lo ignora', 'mirar')
+                if regla == 'enlace':   # citado entre comillas suele ser algo que se crea al usar el programa (config.toml, un .log)
+                    self.anota(doc, i, regla, f'{p}: no existe y git lo ignora: el enlace le sale roto a cualquiera', 'mirar')
                 continue
             if regla == 'ruta' and p.suffix[1:] not in CODIGO + ['md', 'toml', 'yaml', 'yml', 'json', 'ipynb']:
                 continue

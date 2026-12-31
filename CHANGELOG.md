@@ -1,8 +1,8 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
-- **`kit-documentacion`: documentar un proyecto para que otro lo use** (2026-12-31). `scripts/docs.py` encuentra enlaces, rutas y órdenes que ya no existen y pone nota de 0 a 100; `--correr` ejecuta en una copia las órdenes marcadas
-  y compara su salida. Cuatro plantillas con ejemplo lleno. Revisado a mano en 12 repositorios: sus FALLA eran ciertas. No reemplaza a kit-redaccion (procesos, minutas) ni a la estructura de kit-codigo.
+- **`kit-documentacion` (experimental): documentar un proyecto para que otro lo use** (2026-12-31). `scripts/docs.py` encuentra enlaces, rutas y órdenes que ya no existen y pone nota de 0 a 100; `--correr` ejecuta en una copia las órdenes marcadas
+  y compara su salida. Cuatro plantillas con ejemplo lleno. Revisado a mano en 12 repositorios: sus FALLA eran ciertas; no se midió cuántas se le escapan. No reemplaza a kit-redaccion (procesos, minutas) ni a la estructura de kit-codigo.
 - Gate de disparo con 14 skills y 8 peticiones nuevas: núcleo 21/21 en 12 corridas; solo titubea la fila 31, que ya titubeaba en `main`.
 - **Los ganchos ya no ejecutan los módulos de Python de la carpeta del proyecto** (2026-12-30). Corren parados en el repo que se abra, y `python3 -c` busca ahí sus módulos: con un `json.py` en la raíz,
   tres ganchos de este kit lo corrían con los permisos del dueño en cada orden, y también el sello al revisar. Bastaba abrir un repo ajeno que lo trajera. Ahora todo Python en línea va con
