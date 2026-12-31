@@ -1,11 +1,11 @@
-# CONTINUAR — claude-kit-chema  ·  cierre 2026-12-29  ·  commit d70cfe8 (rama cierre/2026-12-29-b)  ·  cierre limpio: sí
+# CONTINUAR — claude-kit-chema  ·  cierre 2026-12-31  ·  commit bc9936e (rama alta/kit-ux)  ·  cierre limpio: sí
 ## Dónde vamos
-v1.38.0 más `/cierre` con programa (#138), «atacar antes de la primera corrida real» en prueba (#139) y la ficha única con comprobaciones concretas en tres skills (#142), en `main` e
-instalados en laptop y escritorio el 2026-12-29.
+v1.38.0 en `main`, sin cambios la noche del 31. Esperan tres PR en borrador con sello y CI: 145 (`kit-documentacion`), 146 (instalar sin sudo) y 147 (`kit-ux`, encima del 145).
 
 ## Siguiente paso
-- [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
-      falla intermitente dice qué prueba fue y por qué.
+- [ ] **Decidir los tres PR** (el dueño): 146 va solo; 145 antes que 147. Terminado = fusionados y `./instalar.sh` corrido, o cerrados.
+- [ ] **`kit-ux` a ciegas** (el dueño, 2 minutos, en la Mesa): con 7 u 8 de 8 pares se queda; con 4 o menos se retira y queda `ojo.py`; con 5 o 6 sigue a prueba hasta tres trabajos reales. Tope: 2027-02-28.
+- [ ] **`kit-documentacion` en tres proyectos** que alguien más vaya a usar; terminado = en dos de ellos esa persona logró lo que venía a hacer sin leer el código. Tope: 2027-02-28.
 - [ ] **Decidir si `cierre.py` se ataca una vez más.** La última ronda completa (la octava) todavía encontró 24 fallas; la novena, solo contra esos arreglos, diez y ninguna grave.
       Terminado = el dueño dice «basta» o se corre otra completa con dos familias a la vez (unos 25 min).
 - [ ] **Usar la regla de atacar en un proyecto más** que publique, borre o corra solo, y anotar en `DECISIONES.md` si encontró algo que las pruebas no vieran (el segundo uso, control de pantalla
@@ -22,9 +22,10 @@ instalados en laptop y escritorio el 2026-12-29.
 - Verificar arranque: `bash verificar.sh` → código 0 sin líneas `FALLA` (unos 4 min; incluye `skills/kit-estudio/scripts/test_verificar_pasos.py` vía `uv --with sympy`)
 
 ## Bloqueadores / esperas
-- El dueño: PR en borrador 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar (desde 2026-12-25).
+- El dueño: PR en borrador 145, 146 y 147 (desde 2026-12-31), 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar (desde 2026-12-25).
 
 ## Última decisión relevante
+- 2026-12-31  Alta de `kit-ux` y `kit-documentacion` como experimentales, con criterio de retiro  → DECISIONES.md
 - 2026-12-29  Con `AGENTS.md` de por medio la ficha va dentro de él y `CLAUDE.md` lo importa  → DECISIONES.md
 - 2026-12-28  `/cierre` comprueba siempre y sube solo con permiso; atacar antes entra en prueba  → DECISIONES.md
 

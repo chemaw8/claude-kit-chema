@@ -23,7 +23,7 @@ Tres bloques:
 - **Interfaces (60-67)** — 4 peticiones propias y 4 de frontera con análisis de datos, presentaciones y
   código (alta de `kit-ux`, 2026-12-31).
 
-- **Documentar un proyecto (68-75)** — 4 peticiones propias y 4 de frontera con redacción, presentaciones y código
+- **Documentar un proyecto (68-75)** — 4 peticiones propias y 4 de frontera con redacción, entregables y código
   (alta de `kit-documentacion`, 2026-12-31).
 
 La columna "frontera?" marca las peticiones que viven en un borde ambiguo entre
