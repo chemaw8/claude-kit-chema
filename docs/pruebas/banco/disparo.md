@@ -20,6 +20,9 @@ Tres bloques:
 - **Estudio a fondo (54-59)** — 3 peticiones propias y 3 de frontera con kit-calculo y kit-research (alta de
   `kit-estudio`, 2026-11-26).
 
+- **Interfaces (60-67)** — 4 peticiones propias y 4 de frontera con análisis de datos, presentaciones y
+  código (alta de `kit-ux`, 2026-12-31).
+
 - **Documentar un proyecto (68-75)** — 4 peticiones propias y 4 de frontera con redacción, presentaciones y código
   (alta de `kit-documentacion`, 2026-12-31).
 
@@ -83,6 +86,14 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 57 | Tengo el examen el jueves; resuélveme este: con pérdida absoluta y posterior Beta(3, 5), ¿cuál es el estimador bayesiano de θ? | kit-calculo | sí (resolver ↔ estudiar) |
 | 58 | ¿Está bien esta cuenta? Var(X) = E[X²] − E[X] con E[X] = 2 y E[X²] = 7, me da 5 y el libro dice 3 | kit-calculo | sí (revisar cuenta ↔ estudiar) |
 | 59 | Investiga qué dice la literatura sobre técnicas de estudio con evidencia | kit-research | sí (investigar ↔ estudiar) |
+| 60 | Hazme una página para un taller de cerámica donde la gente aparte su lugar | kit-ux | no |
+| 61 | La pantalla de pedidos está bien fea y nadie le entiende, mejórala | kit-ux | no |
+| 62 | Diseña el formulario de alta de proveedores para que lo llenen desde el celular | kit-ux | no |
+| 63 | ¿Me revisas esta interfaz? Siento que se ve hecha con IA | kit-ux | no |
+| 64 | Con este Excel de ventas dime qué tiendas van mal y ponlo en un tablero | kit-analisis-datos | sí (dato ↔ interfaz) |
+| 65 | Necesito unas láminas bien diseñadas para vender el servicio a un cliente | kit-presentaciones | sí (deck ↔ interfaz) |
+| 66 | El botón de guardar no hace nada cuando le pico, arréglalo | kit-codigo | sí (bug ↔ interfaz) |
+| 67 | Que la lista de tareas se pueda usar solo con el teclado y no brinque al cargar | kit-ux | sí (interfaz ↔ código) |
 | 68 | Documenta este repositorio para que otro lo pueda usar sin preguntarme | kit-documentacion | no |
 | 69 | Hazle un README decente al proyecto de conciliación | kit-documentacion | no |
 | 70 | Voy a dejar este proyecto en manos de Luis; que quede claro cómo se corre y qué hace cada pieza | kit-documentacion | no |

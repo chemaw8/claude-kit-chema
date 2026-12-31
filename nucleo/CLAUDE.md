@@ -134,5 +134,6 @@ se anota en el CHANGELOG (ver GOBERNANZA.md).
 | Números, proyecciones, dinero | kit-finanzas |
 | Automatizar un proceso | kit-automatizacion |
 | Correo, minuta, memo, comunicado, documentar un proceso | kit-redaccion |
+| Página, tablero, formulario o pantalla: hacerla o revisarla | kit-ux |
 | Documentar un proyecto o repositorio | kit-documentacion |
 | Repartir trabajo entre varios agentes, barrido amplio, "ultracode" | kit-orquestacion |

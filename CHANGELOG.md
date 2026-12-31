@@ -1,9 +1,13 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`kit-ux` (experimental): interfaces que sirven para la tarea** (2026-12-31). Una skill corta —decide cuatro cosas, construye, mide y corrige una vez—, patrones para once pantallas y reglas con número, fuente y
+  qué tan firme es cada una. `scripts/ojo.py` abre la página en un navegador de verdad, a tres anchos y en claro y oscuro, y dice qué falla (contraste contra la foto, foco, blancos, desbordes, español);
+  `scripts/paleta.py` da colores que ya pasan. **Medida a ciegas** con doce encargos nuevos y jueces de tres familias: sirve mejor para la tarea que no usar skill (10 a 1) y que frontend-design (9 a 2, y 11 a 0
+  en lectura); pierde 0 a 12 en carácter contra frontend-design, y no alcanzó la preferencia general que pedía la regla (7 a 2; hacían falta 9). La primera versión perdió y se corrigió. Detalle en DECISIONES.
 - **`kit-documentacion` (experimental): documentar un proyecto para que otro lo use** (2026-12-31). `scripts/docs.py` encuentra enlaces, rutas y órdenes que ya no existen y pone nota de 0 a 100; `--correr` ejecuta en una copia las órdenes marcadas
   y compara su salida. Cuatro plantillas con ejemplo lleno. Revisado a mano en 12 repositorios: sus FALLA eran ciertas; no se midió cuántas se le escapan. No reemplaza a kit-redaccion (procesos, minutas) ni a la estructura de kit-codigo.
-- Gate de disparo con 14 skills y 8 peticiones nuevas: núcleo 21/21 en 12 corridas; solo titubea la fila 31, que ya titubeaba en `main`.
+- Gate de disparo con 15 skills y 16 peticiones nuevas: núcleo 21/21; solo titubea la fila 31, que ya titubeaba en `main`.
 - **Los ganchos ya no ejecutan los módulos de Python de la carpeta del proyecto** (2026-12-30). Corren parados en el repo que se abra, y `python3 -c` busca ahí sus módulos: con un `json.py` en la raíz,
   tres ganchos de este kit lo corrían con los permisos del dueño en cada orden, y también el sello al revisar. Bastaba abrir un repo ajeno que lo trajera. Ahora todo Python en línea va con
   `-I`; `scripts/test-aislados.sh` lo comprueba en cada gancho y no deja que vuelva a escribirse sin él. Tampoco corren ya el `core.fsmonitor` que traiga el repo.

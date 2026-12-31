@@ -469,3 +469,15 @@ pedido normal, así que no se puede decir que ganó; cuenta como el primero de l
   propio destino; faltaba advertir que una copia no aísla; `kit-redaccion` seguía reclamando «documenta X».
 - **Presupuesto:** la suma de descriptions pasa de 8,106 a 8,858 caracteres (el aviso de 6,000 ya estaba rebasado) y el núcleo de 137 a 138 renglones. No sale nada a cambio: lo paga el margen de 150 del núcleo.
 
+## 2026-12-31 — Alta de `kit-ux` (experimental)
+
+**Por qué.** El dueño quiere una skill de diseño propia, para no depender de externas. La vara fue alta a propósito: hay una publicada que se retiró porque empeoraba lo que hacía el modelo solo.
+- **Cómo se midió.** Páginas hechas por el mismo modelo con y sin skill; jueces de tres familias, por pares, en los dos órdenes y sin nombres; un programa ajeno (axe) para accesibilidad. La regla se escribió antes de generar nada.
+- **La versión 1 perdió:** 4 a 7 en preferencia contra no usar skill y 1 a 12 en lectura. Pedía letra de 14–15 px y renglones apretados. **No se publicó.** Se corrigió una vez y el veredicto se dio con doce encargos nuevos, escritos por otro modelo.
+- **La versión 2:** 10 a 1 en servir para la tarea contra no usar skill (p = 0.016) y 9 a 2 contra frontend-design (p = 0.019; cambio de signo sobre el margen de votos). Ese era criterio secundario; el principal era la preferencia. En preferencia va arriba contra las tres (7 a 2, 7 a 4, 7 a 4) **sin llegar al 9 de 12 que pedía la regla**. Contra
+  frontend-design pierde 0 a 12 en carácter propio. Por eso entra como experimental y lo dice en su última sección.
+- **Aprendido:** una skill de diseño con números de densidad empuja al modelo a apretar. Lo que ayudó fue decidir qué va primero, dejarlo abierto y poner la idea propia una sola vez, dentro de lo que se usa.
+- **Dependencia:** `ojo.py` necesita un navegador de la familia Chromium (Chrome, Chromium, Brave o Edge). Es la segunda excepción a «sin dependencias», después de sympy, y vale la pena: lo que mide solo existe en la página dibujada. Sin él lo dice y sale con 3; sus pruebas
+  se saltan en una máquina sin navegador, pero en el CI fallan, para que un «pasa» nunca quiera decir «no corrió».
+- **Criterio de retiro:** 2027-02-28. Se queda si el dueño prefiere sus páginas a ciegas en al menos 6 de 8 pares, o si la usa en tres trabajos reales sin rehacerlos. Si no, se queda solo `ojo.py`.
+- **Descartado:** un catálogo grande de estilos y paletas. La evidencia publicada dice que la documentación exhaustiva casi no ayuda (+0.7 puntos contra +19 a +21 de las compactas).
