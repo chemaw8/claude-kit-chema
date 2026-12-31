@@ -120,7 +120,7 @@ todas, aunque la respuesta sea «no»:
 2. **Qué quedó hecho**: dos o tres renglones si ya lo contaste; si nadie se lo ha dicho, por partes, qué pasaba y qué cambió. **Y qué
    sigue**, en una frase que se te pueda contestar con «sí».
 3. Un renglón por cada una:
-   - **GitHub:** lo que dijo el programa, en llano. Si no tiene repositorio, la pregunta: «¿Lo creo privado? Contesta sí» (con el sí: `gh repo create <nombre> --private --source <ruta> --push`).
+   - **GitHub:** lo que dijo el programa, en llano. Si no tiene repositorio, la pregunta: «¿Lo creo privado? Contesta sí» (con el sí: si la carpeta aún no usa git, `git init` y un primer commit; luego `gh repo create <nombre> --private --source <ruta> --push`).
    - **Notas:** cuál y, en una frase, qué se anotó. Si no hubo, «ninguna» y por qué.
    - **Archivos:** la ruta completa de lo que la persona abriría o mandaría, hasta cinco. El código no; la carpeta sí.
    - **Costo**, **Para volver** y **la otra computadora**: tal cual, si el programa los dio.
