@@ -1,5 +1,5 @@
 """Ayudas comunes de las pruebas. Blender 5.3.1 (probado tambien en 5.2 LTS donde se indica).
-Uso:  nice -n 15 blender -b --factory-startup -t 8 -P scripts/blender/<estilo>.py -- [escala%] [muestras] [salida.png]
+Uso:  nice -n 15 blender -b --factory-startup -t 8 --python-exit-code 1 -P scripts/blender/<estilo>.py -- [escala%] [muestras] [salida.png]
 Todo sin bpy.ops salvo el render: los operadores dependen del contexto y fallan sin ventana."""
 import bpy, bmesh, math, sys, os, random, time
 import numpy as np

@@ -32,7 +32,7 @@ La regla pedía ganar más de las que perdiera: **no lo logró**. Por eso la ver
 
 ## Lo que esto no dice
 
-- **La pregunta a los jueces se parece a lo que la skill pide** («una pieza grande», «color en áreas»): las dos salieron de los mismos ocho votos de una persona. El 15 a 2 mide en parte que se siguió la receta. Manda el voto de esa persona en diez pares del examen; si escoge esta en cinco o menos, no se adopta.
+- **La pregunta a los jueces se parece a lo que la skill pide** («una pieza grande», «color en áreas»): las dos salieron de los mismos ocho votos de una persona. El 15 a 2 mide en parte que se siguió la receta. Manda el voto de esa persona en diez pares del examen; si escoge esta en cinco o menos, no se adopta. **Está pendiente:** mientras no vote, esto se queda como propuesta en borrador.
 - Una página por encargo y brazo; nadie trabajó con ellas.
 - Cuesta más: 2.30 USD y 425 s por página (mediana), contra 1.28 USD y 306 s con `frontend-design`.
 - El 3D no entró al examen. Los 13 guiones de Blender corrieron completos en 5.2.6 en tres revisiones distintas.
