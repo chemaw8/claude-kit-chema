@@ -975,7 +975,7 @@ class Reporte(Base):
         self.assertNotIn("subido, rama nueva", self.linea("GitHub"))                                          # el commit puede estar en main; «nueva» no existe allá
         # El commit está allá en «aparte», y otro clon movió main por otro lado: no se afirma que esté en main.
         self.git(r, "switch", "-q", "main"); self.commit(r); self.git(r, "push", "-q", "origin", "HEAD:refs/heads/aparte"); b = os.path.join(self.t, "b"); self.git(None, "clone", "-q", self.bare("p"), b); self.commit(b, "de-b.txt"); self.git(b, "push", "-q", "origin", "main")
-        self.correr("estado", "--repo", r, tabla=False); self.assertIn(json.loads(self.salida)[0]["en_rama"], (None, False))
+        self.correr("estado", "--repo", r); self.assertIsNot(json.loads(self.salida)[0]["en_rama"], True)        # None si aquí no se conoce lo que trae; False si ya se bajó para comparar
 
     def test_la_casa_puede_ser_un_enlace_y_el_perfil_otro(self):
         real = os.path.join(self.t, "disco"); os.mkdir(real); casa = os.path.join(self.t, "enlace"); os.symlink(real, casa)
