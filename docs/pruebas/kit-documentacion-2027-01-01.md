@@ -1,37 +1,53 @@
-# README para retomar un proyecto · 2027-01-01
+# kit-documentacion: cómo se midió (2027-01-01)
 
-**Sin resultado de adopción.** Se conserva A por omisión (escribir y contrastar). B está detrás de `--experimental`. No se concluye que empató o perdió.
+**En corto:** escribir un README con esta skill no gana a pedirlo sin ella, así que la parte que escribe se retiró. Queda un revisor que no usa modelos y dice qué dejó de ser cierto.
 
-## Selección y alto antes del envío
+## Qué se corrió
 
-De los 40 README originales había 39 disponibles. Se ordenaron por nombre de proyecto y se sortearon 20 sin reemplazo con `random.Random(20270101).sample`. Los dos primeros son el piloto. En una revisión local, 18 de 20 README, incluidos los dos del piloto, contenían al menos un indicador (`@`, cliente, signo de moneda, facturación, margen, ventas, teléfono o domicilio); cuatro tenían signo de moneda seguido de una cifra. Son señales, no una clasificación de confidencialidad.
+- **Proyectos:** 20, sorteados (`random.Random(20270101)`) entre 39 cuyo README se había escrito y contrastado con sus archivos el día anterior. Se trabajó en copias, sin archivos de llaves; ningún proyecto cambió.
+- **Cuatro versiones del README de cada uno:** la de hoy; **A**, que lo escribe de nuevo y lo contrasta con archivos y decisiones; **B**, que además examina a un lector sin contexto y arregla lo que no pudo contestar; y la
+  **genérica**, «revisa y mejora este README», con el mismo contraste.
+- **Examen:** 24 hechos por proyecto, sacados de sus archivos, que cambian una acción de quien lo hereda. Doce solo los ve B, para corregir; con los otros doce se mide. Un lector que solo tiene los documentos contesta dos veces por versión.
+- **Modelos:** solo Claude, porque los proyectos son privados. Opus 5.6 escribe, Sonnet 5.6 lee el examen, y Fable 5.2 saca los hechos, contrasta y califica sin saber qué versión es cuál.
+- **Piloto:** los dos primeros proyectos se repitieron una vez, tras corregir cómo se extraen los hechos. El protocolo lo preveía.
+- **Regla, escrita antes:** se adopta la que gane a la genérica por 7 puntos o más en promedio y en 15 de los 20, sin contradicciones nuevas y sin crecer más de 10 %.
 
-La copia anterior excluía archivos por nombre, no relaciones comerciales ni cifras dentro del texto. Sin copias autorizadas para compartir, no se mandó material a proveedores. No se sustituyeron proyectos por otros más fáciles ni se evaluó una versión recortada como si fuera la original. Piloto: 0/2; comparación: 0/20; costo de llamadas: 0 USD. **Costo y tiempo por proyecto no medidos.**
+## Resultado
 
-## Protocolo para reanudar
+| | Hoy | A: escribir y contrastar | B: además, examen | Genérica |
+|---|---|---|---|---|
+| **Aciertos del lector, de 100** | **68.0** | **68.1** | **66.3** | **68.2** |
+| Solo con el README, sin los demás documentos | 35.3 | 39.5 | 36.1 | 37.5 |
+| Respuestas que contradicen los archivos | 2 | 3 | 1 | 2 |
+| Cuánto crece, en letras | | +4 % | +21 % | +10 % |
+| Hacer uno: USD nominales y minutos | | 1.60 y 1.7 | 2.61 y 3.6 | 1.63 y 1.7 |
 
-1. Preparar copias sin datos privados, con identificadores opacos, preservando la correspondencia del sorteo y el README inicial. Revisar el JSON de cada copia antes de autorizar. Si se anonimiza el README, identificarlo como otra cohorte. No aplicar cambios.
-2. Para cada copia del piloto ejecutar `python3 -I documentar.py <copia> --comparar` y repetir con `--autorizar HUELLA` solo tras esa revisión. Leer `hechos.json`, las respuestas `*-lector-*.json` y las fuentes. Si más de 10 % de los hechos son falsos o inútiles, corregir la extracción y reiniciar el piloto antes de seguir. Además, revisión humana de 20 hechos sorteados y prueba de una tarea por una persona nueva en tres proyectos.
-3. Completar los 20 con un máximo de seis procesos en paralelo. El programa usa `nice`, procesos sin herramientas y contextos nuevos. Desde la misma v1, comparar el arreglo por fallas de A con «revisa y mejora este README». Igual contraste, máximo ocho renglones adicionales sin pasar de 70 (45 en presentaciones). Si falla un brazo se conserva la base. B no se usa para corregir. Dos lecturas por versión; ni lector ni juez reciben etiquetas de versión. Excluir para todos los brazos las preguntas de B inválidas en cualquier lectura.
-4. Resumir solo informes completos. Para cada proyecto restar los porcentajes de acierto del arreglo y la pasada genérica. Intervalo de 95 % aproximado para la media de diferencias pareadas con 19 grados de libertad. Contar contradicciones del lector y revisar además las observaciones del contraste. Ante un nuevo error grave, no adoptar.
+| Contra la genérica | Diferencia (intervalo de 95 %) | Gana, empata, pierde |
+|---|---|---|
+| A | −0.1 (−3.9 a +3.8) | 4, 14, 2 |
+| B | −1.9 (−5.7 a +2.0) | 6, 8, 6 |
 
-```python
-# informes: los 20 reporte.json ya cargados, en orden de sorteo.
-from statistics import mean, stdev
-assert len(informes) == 20 and all(r['comparacion'] for r in informes)
-d = [r['puntajes']['v2'] - r['puntajes']['generica'] for r in informes]
-radio = 2.093 * stdev(d) / len(d)**0.5
-print('diferencia e intervalo', mean(d), mean(d) - radio, mean(d) + radio)
-print('victorias', sum(x > 0 for x in d))
-for v in ('v1', 'v2', 'generica'):
-    print(v, 'contradicciones', sum(n == 'contradice' for r in informes
-          for lectura in r['B'][v] for n in lectura.values()))
-print('crecimiento %', 100 * mean(r['renglones']['v2'] / r['renglones']['v1'] - 1 for r in informes))
-print('USD y minutos por proyecto', mean(r['usd'] for r in informes), mean(r['minutos'] for r in informes))
-```
+Ninguna cumple la regla, y el intervalo descarta los 7 puntos. Tampoco mejoran el README que ya estaba: contra el de hoy, A queda en +0.1 (−3.1 a +3.4) y B en −1.7 (−5.3 a +1.8).
 
-**Regla previa:** adoptar solo con ventaja media de al menos 7 puntos, victoria estricta en al menos 15 de 20, sin nuevas contradicciones y crecimiento máximo de 10 % sobre v1. Ninguno de los cuatro criterios se ha medido.
+Es la segunda medición que lo dice. La del 31 de diciembre, con seis proyectos y otra versión de la skill, empató 73 a 73.
 
-## Qué sí se probó
+## Qué cambiaba en un README
 
-`python3 skills/kit-documentacion/scripts/test_documentar.py` comprueba con dobles de modelos la separación de exámenes y brazos, citas, límites, reanudación, selección y aplicación. No mide calidad de redacción, compatibilidad efectiva con los proveedores ni éxito de una persona. Las órdenes del proyecto se revisan de forma estática y se reportan sin probar; no se ejecuta código ajeno. El texto de PDF requiere `pdftotext` disponible; no hay OCR. La copia limita el contenido por archivo y en total: no sustituye una auditoría completa.
+- **Una app de escritorio (A, 42 antes y después).** Puso arriba qué abrir primero, juntó en «Trampas» advertencias que estaban regadas y quitó una carpeta de animaciones. Se lee mejor, pero el lector contesta lo mismo.
+- **Una presentación para un cliente (A, de 42 a 58).** Pasó «no la envíes sin completar esta lista» del final al renglón donde dice qué archivo abrir, y aclaró en qué lámina falta el contacto. Es de las pocas que mejoran.
+- **Una herramienta de terminal (B, 83 antes y después).** Agregó cuatro razones de diseño que el examen había echado de menos. Todas ciertas; el segundo examen preguntó otras cosas y quedó igual, con un README más largo.
+
+## Qué quedó en la skill
+
+- **Se quitó** todo lo que escribe, examina y aplica: de 528 renglones a 130, sin llamadas a modelos.
+- **Quedó `revisar`:** enlaces y archivos que no existen, y qué se agregó a decisiones y pendientes después del README.
+- **En proyectos reales, la primera versión hacía ruido:** dio 16 avisos en cuatro proyectos y los 16 eran falsos, porque un README también nombra lo de otro repositorio o lo que se genera al correr algo. Ahora solo marca lo que estaría en
+  una carpeta que sí existe. En doce proyectos ya no da avisos falsos, y señaló dos README que se quedaron atrás: uno tiene 3,327 renglones de decisiones posteriores.
+
+## Límites
+
+- **Se partió de README buenos.** Escribir uno donde no hay sí sirve: en 40 proyectos, un examen parecido pasó de 59 a 73 de 100 el día anterior. Lo que no aporta es más maquinaria encima.
+- Un solo proveedor escribe, pregunta, lee y califica. Falta ver a una persona nueva haciendo una tarea.
+- Con doce preguntas por proyecto no se puede decir si uno en particular mejoró; se concluye por los veinte.
+- El revisor no halló ningún archivo faltante de verdad en esos doce proyectos. Su utilidad para eso está por verse; lo que ya sirvió es avisar qué README se quedó atrás.
+- El experimento completo costó 185 USD nominales. Las copias y las respuestas se quedan fuera del repositorio porque son de proyectos privados.

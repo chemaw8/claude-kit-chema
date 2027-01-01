@@ -1,6 +1,9 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **Skill nueva: `kit-documentacion`, que solo revisa** (2027-01-01). Dice qué enlaces y archivos del README ya no existen y qué se agregó a decisiones y pendientes después; sin modelos, sin correr nada y sin cambiar archivos.
+  También escribía, y se le quitó: en 20 proyectos, un lector que solo tiene los documentos acierta 68 de 100 con el README de hoy, con la skill y con «revisa y mejora este README». Sustituye a la propuesta del PR 145:
+  `docs/pruebas/kit-documentacion-2027-01-01.md`.
 - **`anti-secretos` ya no deja temporales cuando lo mata su plazo** (2026-12-31). Si el hook vencía, el `trap` no corría y su copia de los renglones sospechosos se quedaba en `/tmp`, que en Linux suele ser
   memoria: una revisión en una carpeta con decenas de GB sin seguir dejó 2.7 GB. Ahora todo vive en una carpeta `kit-secretos.*` que la siguiente revisión quita, y los renglones de archivos nuevos tienen
   tope de 50 MB: al pasarlo, bloquea y pide agregar solo lo que va. De paso: en un macOS anterior al 13 los archivos nuevos no se revisaban, porque su `xargs` no conoce `-r` y el error se callaba.

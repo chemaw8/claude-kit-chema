@@ -1,27 +1,20 @@
 ---
 name: kit-documentacion
 license: MIT
-description: 'Estándar Kit Chema para escribir o comprobar el README de un proyecto existente. Úsala al pedir «documenta este proyecto», «hazle un README», «que otro lo pueda retomar» o «¿la documentación está al día?». Cuándo no: texto suelto, minutas o documentación interna sin proyecto → kit-redaccion; el README mínimo al crear o cerrar ya lo cubren /proyecto-init y /cierre.'
+description: 'Revisa si el README de un proyecto sigue siendo cierto: enlaces y archivos que ya no existen, y decisiones posteriores que no recoge. Úsala al pedir "¿la documentación está al día?", "revisa el README", "¿esto sigue siendo cierto?" o antes de entregar o heredar un proyecto. Cuándo no: escribir un README no necesita skill, basta pedirlo; texto suelto, minutas o un proceso del negocio → kit-redaccion; la ficha de un proyecto → /proyecto-init; cerrar la sesión → /cierre.'
 ---
 
-# Un README para quien recibe el proyecto
+# ¿El README sigue diciendo la verdad?
 
-Desde la carpeta de esta skill, usa rutas absolutas para el proyecto.
+1. Corre `python3 -I scripts/documentar.py revisar <carpeta>` desde la carpeta de esta skill, con la ruta completa del proyecto.
+   No usa modelos, no ejecuta nada y no cambia archivos.
+2. **Lo que no existe** se corrige: busca a dónde se movió y abre el renglón antes de tocarlo. El programa solo marca lo inequívoco
+   (un enlace, o un archivo que falta en una carpeta que sí está); que no marque nada no prueba que todo esté bien.
+3. **Lo que se agregó después** a decisiones y pendientes tampoco prueba un error. Lee los títulos y quédate con los que cambian qué
+   es, qué se abre, cómo se corre o con qué tener cuidado. Si son cientos de renglones, el README es de otra época: reescríbelo.
+4. Corre las órdenes del README que sean locales y sin efectos fuera. Las demás se reportan «sin probar».
+5. Entrega qué estaba mal, qué corregiste y qué no probaste.
 
-1. Si solo preguntan por vigencia, corre `python3 -I scripts/documentar.py revisar <carpeta>`.
-   No cuesta ni usa modelos. Distingue referencias rotas de decisiones y pendientes
-   que cambiaron: un cambio posterior no prueba que el README esté mal.
-2. Para escribir, corre `python3 -I scripts/documentar.py <carpeta> --barato`.
-   Revisa localmente la copia que indica. Los filtros no reconocen todos los nombres,
-   cifras ni secretos. Solo con autorización para compartir todo su contenido con los
-   proveedores, repite con `--autorizar HUELLA`. Si hay dudas, usa una copia anonimizada.
-3. Lee el README y `reporte.json` en el estado local. Repetir la orden reanuda.
-   Por defecto se escribe y contrasta (A). `--experimental` añade un examen para
-   corregir y otro reservado para comparar (B); `--medir` incluye el documento anterior.
-   No uses el segundo examen para corregir ni vendas una diferencia como mejora probada.
-4. Di qué puede hacer ahora el lector, qué órdenes siguen sin probar y por qué.
-   Pregunta solo lo que no se pudo comprobar, hasta tres dudas que cambien una acción.
-   Si hay un bloqueo, resuélvelo antes de ofrecer el borrador.
-5. Con aprobación, `python3 -I scripts/documentar.py aplicar <carpeta>` muestra el cambio
-   y pide confirmación si había README. `--si` solo para automatización autorizada.
-   No hace commit ni cambia las fichas de agentes.
+**Para escribir uno, pídelo sin más:** una pantalla para quien llega sin contexto, con qué es y para quién, qué se abre primero, cómo se
+corre y se comprueba, y con qué tener cuidado; y que se contraste con los archivos. Esta skill también escribía y se le quitó: en 20
+proyectos no le ganó a «revisa y mejora este README» (`docs/pruebas/kit-documentacion-2027-01-01.md` en el repositorio del kit).
