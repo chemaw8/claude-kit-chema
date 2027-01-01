@@ -113,9 +113,9 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) && cd -- "$top"   # ls-files --
 # Sin temporales no se puede revisar: se bloquea (falla cerrado) en vez de dejar pasar el commit sin mirar.
 bloquear_es() { echo "Kit Chema: no pude revisar el commit en busca de secretos ($1); bloqueo por precaución." >&2; exit 2; }
 # Los temporales van juntos en una carpeta: si el plazo del hook vence, lo matan sin que corra el `trap`, y desde una carpeta con muchos archivos sin seguir uno
-# dejó 2.7 GB en /tmp, que es memoria (2026-12-31). La carpeta que quede así la quita la siguiente revisión; el plazo es de segundos, así que con 5 minutos ya nadie la usa.
+# dejó 2.7 GB en /tmp, que es memoria (2026-12-31). La carpeta que quede así la quita la siguiente revisión; el plazo es de segundos, así que con 5 minutos ya nadie la usa. La «/» final: en macOS /tmp es un enlace.
 trabajo=$(mktemp -d "${TMPDIR:-/tmp}/kit-secretos.XXXXXX") || bloquear_es "no se pudo crear un temporal"; trap 'rm -rf -- "$trabajo"' EXIT
-find "${TMPDIR:-/tmp}" -maxdepth 1 -type d -name 'kit-secretos.*' -user "$(id -u)" -mmin +5 -exec rm -rf -- {} + 2>/dev/null
+find "${TMPDIR:-/tmp}/" -maxdepth 1 -type d -name 'kit-secretos.??????' -user "$(id -u)" -mmin +5 -exec rm -rf -- {} + 2>/dev/null
 TOPE_CANDIDATOS=50000000
 msg_secreto="Kit Chema: el diff del commit parece contener credenciales (clave API, token o llave privada). Revísalo y quítalas antes de commitear. Si es un falso positivo, dilo y pide al usuario que lo revise y haga él ese commit en su terminal; no intentes rodear el hook."
 revisar_coincidencias() { # <archivo con líneas candidatas>; nunca eximir un renglón completo
@@ -234,13 +234,14 @@ ver="--no-color --no-ext-diff --no-textconv"                       # con color o
 git diff --cached $ver 2>/dev/null > "$diff" || bloquear_es "no se pudo leer el diff preparado"
 if [ "$amplio" != 0 ]; then
   git diff $ver 2>/dev/null >> "$diff" || bloquear_es "no se pudo leer el diff sin preparar"
+  # Sin `-r`: el xargs de macOS anterior a 13 no lo conoce, fallaba callado y los archivos nuevos no se revisaban. Sin archivos, grep lee una entrada vacía y no halla nada.
   # Archivos nuevos: un grep por tanda (xargs), sin límite de tamaño; -I salta los binarios. Se guardan solo
   # las líneas candidatas, no los nombres, para evaluar cada valor. Se mira la SALIDA: grep da 2 con un
   # enlace roto aunque halle algo, y xargs 123 si una tanda no halló nada; antes eso apagaba la detección.
   hallados=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
   caben() { [ "$(wc -c < "$hallados")" -lt "$TOPE_CANDIDATOS" ] || bloquear_es "hay demasiados renglones que evaluar en los archivos nuevos: agrega solo los que van (git add <archivo>)"; }
-  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhiE "$patron_i" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" > "$hallados"; caben
-  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhE "$patron" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" >> "$hallados"; caben
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 grep -IhiE "$patron_i" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" > "$hallados"; caben
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 grep -IhE "$patron" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" >> "$hallados"; caben
   revisar_coincidencias "$hallados"
 fi
 agregadas=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"

@@ -367,9 +367,18 @@ afuera 2 "git init && git add . && git commit -m x" "con demasiados renglones qu
 nuevo_repo; mkdir "$t/tmp"; export TMPDIR="$t/tmp"
 espera 0 "git commit -m x" "un commit limpio pasa"; printf 'k=%s\n' "$SECRETO" > "$t/r/nuevo.txt"; espera 2 "git add -A && git commit -m x" "y uno con llave no"
 [ -z "$(ls -A "$TMPDIR")" ] || fallo "quedaron temporales: $(ls "$TMPDIR")"
-mkdir "$TMPDIR/kit-secretos.viejo" "$TMPDIR/kit-secretos.encurso" "$TMPDIR/ajeno"; touch -d '10 minutes ago' "$TMPDIR/kit-secretos.viejo" "$TMPDIR/ajeno" 2>/dev/null || touch -A -001000 "$TMPDIR/kit-secretos.viejo" "$TMPDIR/ajeno"
+viejos() { touch -d '10 minutes ago' "$@" 2>/dev/null || touch -A -001000 "$@"; }
+mkdir "$TMPDIR/kit-secretos.viejo1" "$TMPDIR/kit-secretos.ahora1" "$TMPDIR/kit-secretos.de-otro-programa" "$TMPDIR/ajeno"; viejos "$TMPDIR/kit-secretos.viejo1" "$TMPDIR/kit-secretos.de-otro-programa" "$TMPDIR/ajeno"
 espera 2 "git add -A && git commit -m x" "sigue bloqueando"
-[ "$(ls "$TMPDIR" | tr '\n' ' ')" = "ajeno kit-secretos.encurso " ] || fallo "el barrido de temporales dejó: $(ls "$TMPDIR" | tr '\n' ' ')"
+[ "$(ls "$TMPDIR" | sort | tr '\n' ' ')" = "ajeno kit-secretos.ahora1 kit-secretos.de-otro-programa " ] || fallo "el barrido de temporales dejó: $(ls "$TMPDIR" | tr '\n' ' ')"
+# A uno que matan de verdad a media revisión le queda su carpeta; la siguiente, pasado el plazo, la quita
+rm -rf "$TMPDIR"/*; mkdir "$t/pausa"; printf '#!/bin/sh\ncase "$*" in *--cached*) sleep 3 ;; esac\nexec %s "$@"\n' "$(command -v git)" > "$t/pausa/git"; chmod +x "$t/pausa/git"
+(cd "$t/r" && exec env PATH="$t/pausa:$PATH" bash "$HOOK" <<< '{"tool_input":{"command":"git commit -m x"}}' >/dev/null 2>&1) & muere=$!; sleep 1.5; kill -9 "$muere" 2>/dev/null; wait "$muere" 2>/dev/null
+[ "$(ls "$TMPDIR" | wc -l)" -eq 1 ] || fallo "la prueba de matarlo a medias no dejó una carpeta: $(ls "$TMPDIR")"
+viejos "$TMPDIR"/*; espera 2 "git add -A && git commit -m x" "tras uno muerto sigue bloqueando"; [ -z "$(ls -A "$TMPDIR")" ] || fallo "quedó la carpeta del que mataron"
+# El xargs de un macOS viejo no conoce «-r»: los archivos nuevos se revisan igual
+mkdir "$t/xviejo"; printf '#!/bin/sh\nfor a; do case "$a" in -r) echo "xargs: illegal option -- r" >&2; exit 1 ;; grep) break ;; esac; done\nexec %s "$@"\n' "$(command -v xargs)" > "$t/xviejo/xargs"; chmod +x "$t/xviejo/xargs"
+rc=$(cd "$t/r" && printf '%s' '{"tool_input":{"command":"git add -A && git commit -m x"}}' | PATH="$t/xviejo:$PATH" bash "$HOOK" >/dev/null 2>&1; echo $?); [ "$rc" = 2 ] || fallo "con un xargs sin -r pasó una llave en un archivo nuevo (rc $rc)"
 # Más renglones sospechosos de los que caben: se bloquea con su razón, dentro del plazo, y sin dejar la copia
 nuevo_repo; rm -rf "$TMPDIR"/*; python3 -c 'print("token = solo-fixture-de-prueba\n" * 1700000)' > "$t/r/enorme.txt"; inicio=$SECONDS
 dice=$(cd "$t/r" && printf '%s' '{"tool_input":{"command":"git add -A && git commit -m x"}}' | bash "$HOOK" 2>&1 >/dev/null); rc=$?
