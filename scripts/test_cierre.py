@@ -955,7 +955,7 @@ class Entregas(Base):
         r = self.repo("p"); ejemplo = "\n\n---\n## Detalle vivo\nAsí se escribe:\n```markdown\n## Entregas\n- informe · datos · a la primera\n```\n"
         self.assertEqual(self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("listo") + ejemplo, tabla=True)[0], 0, self.salida); self.assertEqual(self.libro(), [])
         with open(os.path.join(r, "CONTINUAR.md"), encoding="utf-8") as f: self.assertIn("- informe · datos · a la primera", f.read())
-        self.assertEqual(self.cierra(r, "- Ninguna")[0], 0); self.assertEqual(self.libro(), [])
+        self.assertEqual(self.cierra(r, "- Ninguna", "Ninguna entrega hoy.")[0], 0); self.assertEqual(self.libro(), [])
         for malo, dice in ((("- a · datos · a la primera", "## Entregas:", "- b · datos · a la primera"), "dos secciones"), (("- correo · correo · a la primera", "- Correo · correo · sin respuesta"), "dos que se llaman")):
             self.assertEqual(self.cierra(r, *malo)[0], 2); self.assertIn(dice, self.salida); self.assertEqual(self.libro(), [])
 
