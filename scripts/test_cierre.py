@@ -930,6 +930,30 @@ class Notas(Base):
             self.assertEqual((self.cerrar()[0], self.git(self.p, "rev-parse", "HEAD"), self.git(self.p, "status", "--porcelain")), (2, h, ""))
 
 
+class Entregas(Base):
+    """Cuántas salieron a la primera: se anota al cerrar, no ensucia el estado y corregirla no la duplica."""
+    def cierra(self, r, *renglones, **k):
+        cuerpo = BORRADOR.format("listo").replace("\n\nVault:", "\n\n## Entregas\n" + "\n".join(renglones) + "\n\nVault:", 1); return self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=cuerpo, **{"tabla": True, **k})
+
+    def libro(self):
+        f = pathlib.Path(self.t, "estado", "kit-chema", "entregas.jsonl"); return [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
+
+    def test_se_guardan_aparte_y_se_dicen(self):
+        r = self.repo("p"); self.cierra(r, "- informe de junio · datos · con ajustes · faltaba separar el IVA", "", "- correo · redacción · a la primera")
+        with open(os.path.join(r, "CONTINUAR.md"), encoding="utf-8") as f: estado = f.read()
+        self.assertNotIn("Entregas", estado); self.assertIn("Vault: sin cambios", estado); self.assertIn("informe de junio, con ajustes (faltaba separar el IVA); correo, a la primera", self.salida)
+        self.assertEqual([(d["que"], d["tipo"], d["como"], d["proyecto"]) for d in self.libro()], [("informe de junio", "datos", "con ajustes", "p"), ("correo", "redacción", "a la primera", "p")])
+        self.cierra(r, "- informe de junio · datos · se rehízo · el mes estaba mal"); self.correr("entregas", tabla=True)      # la persona lo corrigió
+        self.assertIn("1 de 2 entregas salieron a la primera", self.salida); self.assertIn("1 se rehicieron", self.salida); self.assertIn("el mes estaba mal", self.salida); self.assertNotIn("el IVA", self.salida)
+
+    def test_lo_que_no_se_entiende_no_cierra_a_medias(self):
+        r = self.repo("p"); antes = self.git(r, "rev-parse", "HEAD")
+        for malo, dice in (("- informe", "no se entiende"), ("- informe · datos · quedó bien", "a la primera"), ("- informe · datos · con ajustes", "falta la causa")):
+            self.assertEqual(self.cierra(r, malo)[0], 2, malo); self.assertIn(dice, self.salida); self.assertEqual(self.git(r, "rev-parse", "HEAD"), antes); self.assertEqual(self.libro(), [])
+
+    def test_sin_nada_anotado_lo_dice(self): self.correr("entregas", tabla=True); self.assertIn("se anotan solas", self.salida)
+
+
 class Reporte(Base):
     """Lo que siempre se pregunta después de cerrar lo contesta el programa, no la memoria del modelo."""
     def linea(self, empieza): return next((l.strip() for l in self.salida.split("Para el reporte:")[-1].split("\n") if l.strip().startswith(empieza)), "")

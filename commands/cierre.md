@@ -80,6 +80,12 @@ y la línea `Vault: actualizado`; si no hubo nota, escribe tú `Vault: sin cambi
 <lo que hace falta para el siguiente paso, y nada más: lo intentado que falló y su error, y las dudas sin comprobar>
 ```
 
+**Cómo salió lo que entregaste.** Si en la sesión la persona recibió algo terminado (un informe, un correo, una función), agrega
+al borrador la sección `## Entregas`, un renglón por cosa: `- informe de junio · datos · con ajustes · faltaba separar el IVA`. El
+tercer dato es `a la primera`, `con ajustes`, `se rehízo` o `sin respuesta`. Júzgalo por lo que ella pidió después de recibirlo, no
+por cómo te quedó: si hubo que cambiarlo, no fue a la primera, aunque el cambio fuera chico. El programa la saca del estado, la
+guarda aparte y la cuenta (`cierre.py entregas`). No se lo preguntes: lo verá en el reporte y te corrige si no fue así.
+
 - **El siguiente paso se puede ejecutar.** "Continuar el análisis" no pasa; "correr
   `scripts/03-modelo.py` y comparar el R² contra el corte de junio" sí.
 - **No repitas hechos estables** (repo, stack, qué es el proyecto): van en la ficha.
@@ -123,6 +129,7 @@ partes aunque la respuesta sea «no»:
    - **GitHub:** lo que dijo el programa, en llano. Si ofreció crearlo, la pregunta tal cual. Con el «sí»: `git init` y un primer commit si la carpeta aún no usa git, y `gh repo create <nombre> --private --source <ruta> --push`.
    - **Notas:** cuál y, en una frase, qué se anotó. Si no hubo, «ninguna» y por qué.
    - **Archivos:** la ruta completa de lo que la persona abriría o mandaría, hasta cinco. El código no; la carpeta sí.
+   - **Entregas:** lo que anotaste, para que lo corrija si no fue así: «anoté el informe con ajustes, por el IVA». Si lo corrige, repite `terminar` con la sección cambiada.
    - **Costo**, **Para volver** y **la otra computadora**: tal cual y solo si el programa los dio. Lo que no imprimió no se sabe: no lo estimes.
 
 La tabla de repositorios se copia solo si algo no quedó a salvo. Lo que borraste se dice si alguien podría extrañarlo. Nada de
