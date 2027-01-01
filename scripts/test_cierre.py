@@ -995,6 +995,10 @@ class Reporte(Base):
     def test_la_contrasena_de_la_direccion_no_sale(self):
         r = self.repo("p"); self.git(r, "remote", "set-url", "origin", "https://alguien:" + "clave-inventada" + "@github.com/autor/p.git"); self.correr("estado", "--repo", r)
         self.assertNotIn("clave-inventada", self.salida); self.assertIn("https://github.com/autor/p.git", self.salida)
+        import importlib.util
+        e = importlib.util.spec_from_file_location("cierre_direccion", PROGRAMA); m = importlib.util.module_from_spec(e); e.loader.exec_module(m); x = ":clave-inventada"
+        self.assertEqual([m.identidad(u) for u in (f"ssh://ana{x}@sitio.mx/~/p.git", "ssh://luis@sitio.mx/~/p.git", "ana@sitio.mx:p.git", f"HTTPS://ana{x}@sitio.mx/p.git")],
+                         ["ssh://ana@sitio.mx/~/p.git", "ssh://luis@sitio.mx/~/p.git", "ana@sitio.mx:p.git", "HTTPS://sitio.mx/p.git"])   # en ssh, otro usuario es otro repositorio
 
     def test_la_casa_puede_ser_un_enlace_y_el_perfil_otro(self):
         real = os.path.join(self.t, "disco"); os.mkdir(real); casa = os.path.join(self.t, "enlace"); os.symlink(real, casa)

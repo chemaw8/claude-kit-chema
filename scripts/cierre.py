@@ -86,6 +86,11 @@ def renglones(s): return [l for l in (s or "").split("\n") if l]     # splitline
 def sin_credencial(t): return re.sub(r"://[^@/\s]*@", "://", t)      # una dirección puede traer usuario y token
 
 
+def identidad(u):
+    """Qué repositorio es, sin su contraseña. En https el usuario solo dice con qué cuenta se entra; en ssh, de quién es la carpeta: ana@servidor y luis@servidor no son el mismo."""
+    return sin_credencial(u) if re.match(r"https?://", u, re.I) else re.sub(r"(://[^:@/\s]*):[^@/\s]*@", r"\1@", u)
+
+
 def que_dijo(p):
     """El renglón que explica una falla: lo que contestó el servidor, si contestó; si no, el primero que diga qué pasó; si no, el último."""
     l = [x.strip() for x in renglones(p.stderr or p.stdout) if x.strip()]
@@ -645,8 +650,8 @@ class Copia:
              "stash": int(git(self.ruta, "rev-list", "--walk-reflogs", "--count", "refs/stash", "--") or 0)}
         suya = (d.refs or {}).get(f"refs/heads/{self.rama}")
         r["en_rama"] = bool(sha and suya) and (suya == sha or d.desciende(suya, sha))   # «en GitHub» es que está en alguna rama. None: esa rama trae commits que aquí no se conocen
-        r["url"] = sin_credencial(d.config(f"remote.{d.remoto}.url")) if d.remoto else ""   # sale en --json
-        r["servidor"] = "GitHub" if not d.remoto or d._donde[0] else (re.search(r"(?:@|//)([\w.-]+\.\w+)", r["url"]) or [0, "otro servidor"])[1]
+        r["url"] = identidad(d.config(f"remote.{d.remoto}.url")) if d.remoto else ""   # sale en --json
+        r["servidor"] = "GitHub" if not d.remoto or d._donde[0] else (re.search(r"(?:@|//)([\w.-]+\.\w+)", sin_credencial(r["url"])) or [0, "otro servidor"])[1]
         if d.refs is None: return {**r, "estado": "sin-comprobar", "razon": d.fallo or "el servidor no contestó", "duda": not d.apagado}
         if r["sucios"] is None: return {**r, "estado": "sin-comprobar", "razon": "git no pudo leer el estado de la carpeta (¿índice dañado?)"}
         todas, ya = d.puntas(), set(d.respaldados().values())
@@ -1050,7 +1055,7 @@ echo "$h $(git status --porcelain | wc -l) $(git symbolic-ref -q --short HEAD ||
     if rama != (f["rama"] or "-"): return otra, f"lo tiene en otra rama ({'ninguna' if rama == '-' else rama}){suelto}", False   # un pull allá traería la de allá
     atras = git(c, "rev-list", "--count", f"{h}..HEAD") if git(c, "merge-base", "--is-ancestor", h, "HEAD") is not None else None
     como = "lo tiene igual" if atras == "0" else f"va {cuantos(atras, 'cambio', 'cambios')} atrás" if atras else "tiene cambios que aquí no están"
-    mismo = lambda u: de_github(u) or sin_credencial(u)
+    mismo = lambda u: de_github(u) or identidad(u)
     # Un pull trae lo que allá se sigue: tiene que ser esta rama y de este mismo repositorio (no de un fork).
     trae = sigue.partition("/")[2] == rama and bool(url) and mismo(url) == mismo(f.get("url") or "")
     return otra, como + suelto, atras not in (None, "0") and not suelto and f["estado"] == "github" and f.get("en_rama") is True and trae
