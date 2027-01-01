@@ -59,6 +59,7 @@ corrida que lo prueba, sin mezclarlo con el trabajo.
 
 ## Reporte final
 
-Qué superficie cubre y cuál no, la salida del `recorrer` y dónde quedó la evidencia, qué defecto
+Abre con lo que gana la persona: «Desde ahora, antes de decirte que un cambio quedó, pruebo la app como la usaría una persona. No
+tienes que hacer nada». Luego, qué superficie cubre y cuál no, la salida del `recorrer` y dónde quedó la evidencia, qué defecto
 sembrado detectó, qué trampas de arranque encontraste y qué costó o qué datos salieron al probar
 (o «nada»). Lo que quede en manos del usuario (fusionar, rotar una clave), como decisión concreta.
