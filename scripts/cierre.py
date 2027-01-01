@@ -642,7 +642,7 @@ class Copia:
         r = {"repo": self.ruta, "rama": self.rama, "estado": "solo-aqui", "razon": "", "sha": sha, "sucios": self.sucios(), "otras": 0, "razon_otras": "", "atender": False, "ignorados": sin_git(self.ruta, PAPELEO), "duda": False,
              "stash": int(git(self.ruta, "rev-list", "--walk-reflogs", "--count", "refs/stash", "--") or 0)}
         suya = (d.refs or {}).get(f"refs/heads/{self.rama}")
-        r["en_rama"] = bool(sha and suya and (suya == sha or not d.conocidos([suya]) or d.desciende(suya, sha)))   # «en GitHub» es que el commit está en alguna rama
+        r["en_rama"] = bool(sha and suya) and (suya == sha or (d.desciende(suya, sha) if d.conocidos([suya]) else None))   # «en GitHub» es que está en alguna rama. None: esa rama trae commits que aquí no se conocen
         r["servidor"] = "GitHub" if not d.remoto or d._donde[0] else (re.search(r"(?:@|//)([\w.-]+\.\w+)", sin_credencial(d.config(f"remote.{d.remoto}.url"))) or [0, "otro servidor"])[1]
         if d.refs is None: return {**r, "estado": "sin-comprobar", "razon": d.fallo or "el servidor no contestó", "duda": not d.apagado}
         if r["sucios"] is None: return {**r, "estado": "sin-comprobar", "razon": "git no pudo leer el estado de la carpeta (¿índice dañado?)"}
@@ -1036,17 +1036,17 @@ def en_la_otra(f):
     otra, c = correr(["git", "config", "--global", "--get", "kit-chema.otra"]).stdout.strip(), f["repo"]
     if not otra or otra.startswith("-"): return "", "", False
     guion = f"""cd {desde_casa(c, EN_SU_CASA)} 2>/dev/null && p=$(git rev-parse --show-prefix 2>/dev/null) && [ -z "$p" ] && h=$(git rev-parse -q --verify HEAD) || {{ echo nada; exit; }}
-echo "$h $(git status --porcelain | wc -l) $(git symbolic-ref -q --short HEAD)"
+echo "$h $(git status --porcelain | wc -l) $(git symbolic-ref -q --short HEAD || echo -) $(git rev-parse -q --abbrev-ref '@{{u}}' 2>/dev/null)"
 """                                                                # una carpeta suelta dentro de otro repo no es el proyecto
     p = correr(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=4", otra, "sh", "-s"], entrada=guion, plazo=20)
-    h, n, rama = [*p.stdout.split(), "", "", ""][:3]
+    h, n, rama, sigue = [*p.stdout.split(), "", "", "", ""][:4]
     if p.returncode or not h: return otra, "no contestó", False
     if h == "nada": return otra, f"no encontré el proyecto en {desde_casa(c)}", False
     suelto = f", con {cuantos(n, 'archivo', 'archivos')} sin guardar allá" if n not in ("", "0") else ""
-    if rama != f["rama"]: return otra, f"lo tiene en otra rama ({rama or 'ninguna'}){suelto}", False   # un pull allá traería la de allá
+    if rama != f["rama"]: return otra, f"lo tiene en otra rama ({'ninguna' if rama == '-' else rama}){suelto}", False   # un pull allá traería la de allá
     atras = git(c, "rev-list", "--count", f"{h}..HEAD") if git(c, "merge-base", "--is-ancestor", h, "HEAD") is not None else None
     como = "lo tiene igual" if atras == "0" else f"va {cuantos(atras, 'cambio', 'cambios')} atrás" if atras else "tiene cambios que aquí no están"
-    return otra, como + suelto, atras not in (None, "0") and not suelto and f["estado"] == "github" and f.get("en_rama", False)
+    return otra, como + suelto, atras not in (None, "0") and not suelto and f["estado"] == "github" and f.get("en_rama") is True and sigue.partition("/")[2] == rama   # si allá sigue a otra rama, un pull traería esa
 
 
 def donde_quedo(f):
@@ -1055,7 +1055,7 @@ def donde_quedo(f):
     if e == "solo-aqui":
         crear = "no tiene repositorio" in r or "no es un repositorio" in r
         return f"NO, vive solo en esta computadora: {r}" + ("" if not crear else ". ¿Lo creo privado? Contesta sí" if isinstance(gh("user"), dict) else ". Para crearlo hace falta GitHub CLI con tu cuenta: gh auth login")
-    dice = {"github": f"subido, rama {f['rama']}" if f.get("en_rama", True) else f"está en {sitio}, pero no en una rama «{f['rama']}»", "revision": "a salvo, en revisión: si pasa, sube sola", "respaldo": f"a salvo, sin subir a su rama: {r}",
+    dice = {"github": {True: f"subido, rama {f['rama']}", None: f"subido; no pude ver si ya está en la rama «{f['rama']}»"}.get(f.get("en_rama"), f"está en {sitio}, pero no en la rama «{f['rama']}»"), "revision": "a salvo, en revisión: si pasa, sube sola", "respaldo": f"a salvo, sin subir a su rama: {r}",
             "sin-comprobar": f"sin comprobar: {r}"}[e]
     falta = [cuantos(n, *x) for n, *x in ((f["sucios"], "archivo sin commit", "archivos sin commit"), (f["stash"], "cambio en stash", "cambios en stash"), (f["otras"], "rama más que vive solo aquí", "ramas más que viven solo aquí")) if n]
     falta += [f"git no guarda {', '.join(f['ignorados'])}"] * bool(f["ignorados"]) + [r] * (e == "github" and bool(r))

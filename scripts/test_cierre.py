@@ -973,6 +973,9 @@ class Reporte(Base):
         self.escribir(r, "suelto.py", "x = 1\n"); cerrar(); self.assertEqual(self.linea("GitHub"), "GitHub: subido, rama main. Falta: 1 archivo sin commit"); os.remove(os.path.join(r, "suelto.py"))
         cerrar(); self.git(r, "switch", "-qc", "nueva"); self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("igual"), tabla=True)
         self.assertNotIn("subido, rama nueva", self.linea("GitHub"))                                          # el commit puede estar en main; «nueva» no existe allá
+        # El commit está allá en «aparte», y otro clon movió main por otro lado: no se afirma que esté en main.
+        self.git(r, "switch", "-q", "main"); self.commit(r); self.git(r, "push", "-q", "origin", "HEAD:refs/heads/aparte"); b = os.path.join(self.t, "b"); self.git(None, "clone", "-q", self.bare("p"), b); self.commit(b, "de-b.txt"); self.git(b, "push", "-q", "origin", "main")
+        self.correr("estado", "--repo", r, tabla=False); self.assertIn(json.loads(self.salida)[0]["en_rama"], (None, False))
 
     def test_la_casa_puede_ser_un_enlace_y_el_perfil_otro(self):
         real = os.path.join(self.t, "disco"); os.mkdir(real); casa = os.path.join(self.t, "enlace"); os.symlink(real, casa)
@@ -1004,10 +1007,12 @@ class Reporte(Base):
         cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no encontré el proyecto en ~/repos/p"); os.rmdir(os.path.join(casa, "repos", "p"))
         self.git(None, "clone", "-q", r, os.path.join(casa, "repos", "p")); self.commit(r)
         cerrar(); self.assertRegex(self.linea("la-otra"), r"va 2 cambios atrás\. ¿La pongo al día\? Contesta sí \(ssh la-otra 'git -C ~/repos/p pull --ff-only'\)")
+        alla = os.path.join(casa, "repos", "p"); self.git(alla, "branch", "-q", "desarrollo"); self.git(alla, "branch", "-q", "-u", "desarrollo"); cerrar()
+        self.assertRegex(self.linea("la-otra"), r"va 3 cambios atrás$"); self.git(alla, "branch", "-q", "-u", "origin/main")       # allá «main» sigue a otra rama: un pull traería esa
         self.git(os.path.join(casa, "repos", "p"), "switch", "-qc", "otra-cosa"); cerrar()
         self.assertEqual(self.linea("la-otra"), "la-otra: lo tiene en otra rama (otra-cosa)")                    # un pull allá traería otra rama: no se ofrece
         self.git(os.path.join(casa, "repos", "p"), "switch", "-q", "main"); self.escribir(os.path.join(casa, "repos", "p"), "nuevo.txt", "x")
-        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 4 cambios atrás, con 1 archivo sin guardar allá$")   # con trabajo allá no se ofrece
+        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 5 cambios atrás, con 1 archivo sin guardar allá$")   # con trabajo allá no se ofrece
 
 if __name__ == "__main__":
     unittest.main()
