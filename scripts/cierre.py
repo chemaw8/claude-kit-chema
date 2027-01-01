@@ -834,9 +834,9 @@ def sacar_entregas(borrador):
             if re.fullmatch(r"## +Entregas:?\s*", l, re.I):
                 if visto: raise Alto("el borrador trae dos secciones «## Entregas»: júntalas en una")
                 dentro = visto = True; continue
-            if dentro and (re.match(r"#{1,2} |---\s*$|Vault:", l)): dentro = False
+            if dentro and (re.match(r"#{1,6} |---\s*$|Vault:", l)): dentro = False
         if not dentro: quedan.append(l); continue
-        if not l.strip() or re.match(r"\W*(ningun[oa]|no hubo)\b", l, re.I): continue
+        if not l.strip() or " · " not in l and re.match(r"\W*(ningun[oa]|no hubo)\b", l, re.I): continue
         p = [x.strip() for x in l.strip().lstrip("-*").split(" · ")]
         if len(p) < 3 or p[2].lower() not in COMO: raise Alto(f"en «## Entregas», este renglón no se entiende: {l.strip()}\nVa así: - <qué se entregó> · <tipo> · {' | '.join(COMO)} · <causa, si no fue a la primera>")
         if p[2].lower() in COMO[1:3] and len(p) < 4: raise Alto(f"en «## Entregas» falta la causa de «{p[0]}»: qué tuvo que corregir la persona, en pocas palabras")
