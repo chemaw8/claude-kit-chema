@@ -977,6 +977,11 @@ class Reporte(Base):
         self.git(r, "switch", "-q", "main"); self.commit(r); self.git(r, "push", "-q", "origin", "HEAD:refs/heads/aparte"); b = os.path.join(self.t, "b"); self.git(None, "clone", "-q", self.bare("p"), b); self.commit(b, "de-b.txt"); self.git(b, "push", "-q", "origin", "main")
         self.correr("estado", "--repo", r); self.assertIsNot(json.loads(self.salida)[0]["en_rama"], True)        # None si aquí no se conoce lo que trae; False si ya se bajó para comparar
 
+    def test_sin_estar_en_una_rama_no_dice_que_falte_algo(self):
+        r = self.repo("p"); self.git(r, "switch", "-q", "--detach"); import importlib.util
+        e = importlib.util.spec_from_file_location("cierre_suelto", PROGRAMA); m = importlib.util.module_from_spec(e); e.loader.exec_module(m)
+        self.correr("estado", "--repo", r); self.assertEqual(m.donde_quedo(json.loads(self.salida)[0]), "subido; aquí no estás en ninguna rama")
+
     def test_si_el_servidor_va_adelante_lo_de_aqui_si_esta_en_su_rama(self):
         r = self.repo("p"); b = os.path.join(self.t, "b"); self.git(None, "clone", "-q", self.bare("p"), b); self.commit(b, "de-b.txt"); self.git(b, "push", "-q", "origin", "main")
         self.correr("estado", "--repo", r); self.assertIsNot(json.loads(self.salida)[0]["en_rama"], False)

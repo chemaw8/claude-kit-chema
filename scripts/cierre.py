@@ -1062,7 +1062,7 @@ def donde_quedo(f):
     if e == "solo-aqui":
         crear = "no tiene repositorio" in r or "no es un repositorio" in r
         return f"NO, vive solo en esta computadora: {r}" + ("" if not crear else ". ¿Lo creo privado? Contesta sí" if isinstance(gh("user"), dict) else ". Para crearlo hace falta GitHub CLI con tu cuenta: gh auth login")
-    dice = {"github": {True: f"subido, rama {f['rama']}", None: f"subido; no pude ver si ya está en la rama «{f['rama']}»"}.get(f.get("en_rama"), f"está en {sitio}, pero no en la rama «{f['rama']}»"), "revision": "a salvo, en revisión: si pasa, sube sola", "respaldo": f"a salvo, sin subir a su rama: {r}",
+    dice = {"github": "subido; aquí no estás en ninguna rama" if not f["rama"] else {True: f"subido, rama {f['rama']}", None: f"subido; no pude ver si ya está en la rama «{f['rama']}»"}.get(f.get("en_rama"), f"está en {sitio}, pero no en la rama «{f['rama']}»"), "revision": "a salvo, en revisión: si pasa, sube sola", "respaldo": f"a salvo, sin subir a su rama: {r}",
             "sin-comprobar": f"sin comprobar: {r}"}[e]
     falta = [cuantos(n, *x) for n, *x in ((f["sucios"], "archivo sin commit", "archivos sin commit"), (f["stash"], "cambio en stash", "cambios en stash"), (f["otras"], "rama más que vive solo aquí", "ramas más que viven solo aquí")) if n]
     falta += [f"git no guarda {', '.join(f['ignorados'])}"] * bool(f["ignorados"]) + [r] * (e == "github" and bool(r))
