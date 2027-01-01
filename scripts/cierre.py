@@ -591,7 +591,9 @@ class Deposito:
         viejo = (self.refs or {}).get(ref)
         return ref if viejo is None or self.desciende(h, viejo) else f"{ref}.{h[:7]}"
 
-    def desciende(self, h, de): return correr(["git", "-C", self.ruta, "merge-base", "--is-ancestor", de, h]).returncode == 0
+    def desciende(self, h, de):
+        """None si no se puede saber: aquí no se conoce uno de los dos. Cuenta también lo que ya se bajó al almacén temporal."""
+        return {0: True, 1: False}.get(correr(["git", "-C", self.ruta, "merge-base", "--is-ancestor", de, h], env=self._almacen()).returncode)
 
 
 # ── una copia de trabajo ──────────────────────────────────────────────────
@@ -642,9 +644,9 @@ class Copia:
         r = {"repo": self.ruta, "rama": self.rama, "estado": "solo-aqui", "razon": "", "sha": sha, "sucios": self.sucios(), "otras": 0, "razon_otras": "", "atender": False, "ignorados": sin_git(self.ruta, PAPELEO), "duda": False,
              "stash": int(git(self.ruta, "rev-list", "--walk-reflogs", "--count", "refs/stash", "--") or 0)}
         suya = (d.refs or {}).get(f"refs/heads/{self.rama}")
-        r["en_rama"] = bool(sha and suya) and (suya == sha or (d.desciende(suya, sha) if d.conocidos([suya]) else None))   # «en GitHub» es que está en alguna rama. None: esa rama trae commits que aquí no se conocen
-        r["url"] = d.config(f"remote.{d.remoto}.url") if d.remoto else ""
-        r["servidor"] = "GitHub" if not d.remoto or d._donde[0] else (re.search(r"(?:@|//)([\w.-]+\.\w+)", sin_credencial(r["url"])) or [0, "otro servidor"])[1]
+        r["en_rama"] = bool(sha and suya) and (suya == sha or d.desciende(suya, sha))   # «en GitHub» es que está en alguna rama. None: esa rama trae commits que aquí no se conocen
+        r["url"] = sin_credencial(d.config(f"remote.{d.remoto}.url")) if d.remoto else ""   # sale en --json
+        r["servidor"] = "GitHub" if not d.remoto or d._donde[0] else (re.search(r"(?:@|//)([\w.-]+\.\w+)", r["url"]) or [0, "otro servidor"])[1]
         if d.refs is None: return {**r, "estado": "sin-comprobar", "razon": d.fallo or "el servidor no contestó", "duda": not d.apagado}
         if r["sucios"] is None: return {**r, "estado": "sin-comprobar", "razon": "git no pudo leer el estado de la carpeta (¿índice dañado?)"}
         todas, ya = d.puntas(), set(d.respaldados().values())
@@ -1048,7 +1050,7 @@ echo "$h $(git status --porcelain | wc -l) $(git symbolic-ref -q --short HEAD ||
     if rama != (f["rama"] or "-"): return otra, f"lo tiene en otra rama ({'ninguna' if rama == '-' else rama}){suelto}", False   # un pull allá traería la de allá
     atras = git(c, "rev-list", "--count", f"{h}..HEAD") if git(c, "merge-base", "--is-ancestor", h, "HEAD") is not None else None
     como = "lo tiene igual" if atras == "0" else f"va {cuantos(atras, 'cambio', 'cambios')} atrás" if atras else "tiene cambios que aquí no están"
-    mismo = lambda u: de_github(u) or u
+    mismo = lambda u: de_github(u) or sin_credencial(u)
     # Un pull trae lo que allá se sigue: tiene que ser esta rama y de este mismo repositorio (no de un fork).
     trae = sigue.partition("/")[2] == rama and bool(url) and mismo(url) == mismo(f.get("url") or "")
     return otra, como + suelto, atras not in (None, "0") and not suelto and f["estado"] == "github" and f.get("en_rama") is True and trae

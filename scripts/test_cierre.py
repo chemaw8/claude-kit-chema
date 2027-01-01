@@ -977,6 +977,20 @@ class Reporte(Base):
         self.git(r, "switch", "-q", "main"); self.commit(r); self.git(r, "push", "-q", "origin", "HEAD:refs/heads/aparte"); b = os.path.join(self.t, "b"); self.git(None, "clone", "-q", self.bare("p"), b); self.commit(b, "de-b.txt"); self.git(b, "push", "-q", "origin", "main")
         self.correr("estado", "--repo", r); self.assertIsNot(json.loads(self.salida)[0]["en_rama"], True)        # None si aquí no se conoce lo que trae; False si ya se bajó para comparar
 
+    def test_si_el_servidor_va_adelante_lo_de_aqui_si_esta_en_su_rama(self):
+        r = self.repo("p"); b = os.path.join(self.t, "b"); self.git(None, "clone", "-q", self.bare("p"), b); self.commit(b, "de-b.txt"); self.git(b, "push", "-q", "origin", "main")
+        self.correr("estado", "--repo", r); self.assertIsNot(json.loads(self.salida)[0]["en_rama"], False)
+        # Lo que trae el servidor solo está en el almacén temporal: ahí también se mira.
+        import importlib.util
+        e = importlib.util.spec_from_file_location("cierre_adelante", PROGRAMA); m = importlib.util.module_from_spec(e); e.loader.exec_module(m)
+        suya, sha = (self.git(d, "rev-parse", "HEAD").strip() for d in (b, r)); d = m.Deposito(r); self.addCleanup(lambda: d._tmp and d._tmp.cleanup())
+        self.assertIsNone(d.desciende(suya, sha)); m.correr(["git", "-C", r, "fetch", "-q", "--no-write-fetch-head", b, "main"], env=d._almacen())
+        self.assertEqual((d.desciende(suya, sha), d.desciende(sha, suya)), (True, False))
+
+    def test_la_contrasena_de_la_direccion_no_sale(self):
+        r = self.repo("p"); self.git(r, "remote", "set-url", "origin", "https://alguien:" + "clave-inventada" + "@github.com/autor/p.git"); self.correr("estado", "--repo", r)
+        self.assertNotIn("clave-inventada", self.salida); self.assertIn("https://github.com/autor/p.git", self.salida)
+
     def test_la_casa_puede_ser_un_enlace_y_el_perfil_otro(self):
         real = os.path.join(self.t, "disco"); os.mkdir(real); casa = os.path.join(self.t, "enlace"); os.symlink(real, casa)
         import importlib.util
