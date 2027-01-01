@@ -129,6 +129,18 @@ class Revisar(unittest.TestCase):
         self.assertEqual(antes, {f: f.stat().st_mtime_ns for f in self.p.rglob('*')})
 
 
+    def test_una_nota_que_git_no_sigue(self):
+        self.pon('README.md', '# Hola\n')
+        self.git('init', '-q')
+        self.git('add', 'README.md')
+        self.git('commit', '-qm', 'uno')
+        os.utime(self.p / 'README.md', (1, 1))
+        self.pon('CONTINUAR.md', '# algo nuevo\n')
+        dijo = io.StringIO()
+        with contextlib.redirect_stdout(dijo):
+            self.assertEqual(documentar.main(['revisar', str(self.p)]), 0)
+        self.assertIn('CONTINUAR.md: más nuevo que el README', dijo.getvalue())
+
     def test_un_package_raro_y_una_maquina_sin_git(self):
         self.pon('README.md', '```bash\nnpm run x\n```\n')
         self.pon('package.json', '[]')

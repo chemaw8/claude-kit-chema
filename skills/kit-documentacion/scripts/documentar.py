@@ -104,7 +104,7 @@ def revisar(p):
         print('README.md:' + f)
     desde = git(p, 'log', '-1', '--format=%H', '--', 'README.md')
     for n in () if desde and git(p, 'status', '--porcelain', '--', 'README.md') else NOTAS:   # si lo están cambiando ahora, no hay «después»
-        if desde:
+        if desde and git(p, 'ls-files', '--', n):   # una nota que git no sigue se compara por fecha
             nuevos = [x[1:].strip() for x in (git(p, 'diff', '--no-ext-diff', '--no-textconv', '-U0', desde, '--', n) or '').splitlines()
                       if x.startswith('+') and not x.startswith('+++ ') and x[1:].strip()]
             titulos = [x for x in nuevos if x.startswith('#')]
