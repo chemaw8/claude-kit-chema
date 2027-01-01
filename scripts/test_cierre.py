@@ -1005,14 +1005,16 @@ class Reporte(Base):
         cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no encontré el proyecto en ~/repos/p")
         self.git(None, "init", "-q", casa); os.mkdir(os.path.join(casa, "repos", "p")); self.commit(casa)       # la carpeta está, pero es de un repo de más arriba
         cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no encontré el proyecto en ~/repos/p"); os.rmdir(os.path.join(casa, "repos", "p"))
-        self.git(None, "clone", "-q", r, os.path.join(casa, "repos", "p")); self.commit(r)
-        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 2 cambios atrás\. ¿La pongo al día\? Contesta sí \(ssh la-otra 'git -C ~/repos/p pull --ff-only'\)")
+        self.git(None, "clone", "-q", r, os.path.join(casa, "repos", "p")); self.commit(r); cerrar()
+        self.assertRegex(self.linea("la-otra"), r"va 2 cambios atrás$")                                          # lo clonó de otro lado: un pull no traería lo de GitHub
+        self.git(os.path.join(casa, "repos", "p"), "remote", "set-url", "origin", "https://github.com/yo/p.git")
+        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 3 cambios atrás\. ¿La pongo al día\? Contesta sí \(ssh la-otra 'git -C ~/repos/p pull --ff-only'\)")
         alla = os.path.join(casa, "repos", "p"); self.git(alla, "branch", "-q", "desarrollo"); self.git(alla, "branch", "-q", "-u", "desarrollo"); cerrar()
-        self.assertRegex(self.linea("la-otra"), r"va 3 cambios atrás$"); self.git(alla, "branch", "-q", "-u", "origin/main")       # allá «main» sigue a otra rama: un pull traería esa
+        self.assertRegex(self.linea("la-otra"), r"va 4 cambios atrás$"); self.git(alla, "branch", "-q", "-u", "origin/main")       # allá «main» sigue a otra rama: un pull traería esa
         self.git(os.path.join(casa, "repos", "p"), "switch", "-qc", "otra-cosa"); cerrar()
         self.assertEqual(self.linea("la-otra"), "la-otra: lo tiene en otra rama (otra-cosa)")                    # un pull allá traería otra rama: no se ofrece
         self.git(os.path.join(casa, "repos", "p"), "switch", "-q", "main"); self.escribir(os.path.join(casa, "repos", "p"), "nuevo.txt", "x")
-        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 5 cambios atrás, con 1 archivo sin guardar allá$")   # con trabajo allá no se ofrece
+        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 6 cambios atrás, con 1 archivo sin guardar allá$")   # con trabajo allá no se ofrece
 
 if __name__ == "__main__":
     unittest.main()

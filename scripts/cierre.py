@@ -1036,17 +1036,21 @@ def en_la_otra(f):
     otra, c = correr(["git", "config", "--global", "--get", "kit-chema.otra"]).stdout.strip(), f["repo"]
     if not otra or otra.startswith("-"): return "", "", False
     guion = f"""cd {desde_casa(c, EN_SU_CASA)} 2>/dev/null && p=$(git rev-parse --show-prefix 2>/dev/null) && [ -z "$p" ] && h=$(git rev-parse -q --verify HEAD) || {{ echo nada; exit; }}
-echo "$h $(git status --porcelain | wc -l) $(git symbolic-ref -q --short HEAD || echo -) $(git rev-parse -q --abbrev-ref '@{{u}}' 2>/dev/null)"
+u=$(git rev-parse -q --abbrev-ref '@{{u}}' 2>/dev/null)
+echo "$h $(git status --porcelain | wc -l) $(git symbolic-ref -q --short HEAD || echo -) ${{u:--}} $(git remote get-url "${{u%%/*}}" 2>/dev/null)"
 """                                                                # una carpeta suelta dentro de otro repo no es el proyecto
     p = correr(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=4", otra, "sh", "-s"], entrada=guion, plazo=20)
-    h, n, rama, sigue = [*p.stdout.split(), "", "", "", ""][:4]
+    h, n, rama, sigue, url = [*p.stdout.split(), "", "", "", "", ""][:5]
     if p.returncode or not h: return otra, "no contestó", False
     if h == "nada": return otra, f"no encontré el proyecto en {desde_casa(c)}", False
     suelto = f", con {cuantos(n, 'archivo', 'archivos')} sin guardar allá" if n not in ("", "0") else ""
     if rama != f["rama"]: return otra, f"lo tiene en otra rama ({'ninguna' if rama == '-' else rama}){suelto}", False   # un pull allá traería la de allá
     atras = git(c, "rev-list", "--count", f"{h}..HEAD") if git(c, "merge-base", "--is-ancestor", h, "HEAD") is not None else None
     como = "lo tiene igual" if atras == "0" else f"va {cuantos(atras, 'cambio', 'cambios')} atrás" if atras else "tiene cambios que aquí no están"
-    return otra, como + suelto, atras not in (None, "0") and not suelto and f["estado"] == "github" and f.get("en_rama") is True and sigue.partition("/")[2] == rama   # si allá sigue a otra rama, un pull traería esa
+    aqui = git(c, "remote", "get-url", "origin") or ""; mismo = lambda u: de_github(u) or u
+    # Un pull trae lo que allá se sigue: tiene que ser esta rama y de este mismo repositorio (no de un fork).
+    trae = sigue.partition("/")[2] == rama and bool(url) and mismo(url) == mismo(aqui)
+    return otra, como + suelto, atras not in (None, "0") and not suelto and f["estado"] == "github" and f.get("en_rama") is True and trae
 
 
 def donde_quedo(f):
