@@ -370,6 +370,12 @@ espera 0 "git commit -m x" "un commit limpio pasa"; printf 'k=%s\n' "$SECRETO" >
 mkdir "$TMPDIR/kit-secretos.viejo" "$TMPDIR/kit-secretos.encurso" "$TMPDIR/ajeno"; touch -d '10 minutes ago' "$TMPDIR/kit-secretos.viejo" "$TMPDIR/ajeno" 2>/dev/null || touch -A -001000 "$TMPDIR/kit-secretos.viejo" "$TMPDIR/ajeno"
 espera 2 "git add -A && git commit -m x" "sigue bloqueando"
 [ "$(ls "$TMPDIR" | tr '\n' ' ')" = "ajeno kit-secretos.encurso " ] || fallo "el barrido de temporales dejó: $(ls "$TMPDIR" | tr '\n' ' ')"
+# Más renglones sospechosos de los que caben: se bloquea con su razón, dentro del plazo, y sin dejar la copia
+nuevo_repo; rm -rf "$TMPDIR"/*; python3 -c 'print("token = solo-fixture-de-prueba\n" * 1700000)' > "$t/r/enorme.txt"; inicio=$SECONDS
+dice=$(cd "$t/r" && printf '%s' '{"tool_input":{"command":"git add -A && git commit -m x"}}' | bash "$HOOK" 2>&1 >/dev/null); rc=$?
+{ [ "$rc" = 2 ] && [[ "$dice" == *"demasiados renglones"* ]]; } || fallo "50 MB de renglones sospechosos (rc $rc: $dice)"
+[ $((SECONDS - inicio)) -lt 9 ] || fallo "50 MB de renglones sospechosos tardó $((SECONDS - inicio)) s"
+[ -z "$(ls -A "$TMPDIR")" ] || fallo "al bloquear por tamaño quedaron temporales"
 unset TMPDIR
 
 [ "$f" -eq 0 ] && echo "TODO OK"

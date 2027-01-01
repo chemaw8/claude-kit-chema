@@ -238,9 +238,9 @@ if [ "$amplio" != 0 ]; then
   # las líneas candidatas, no los nombres, para evaluar cada valor. Se mira la SALIDA: grep da 2 con un
   # enlace roto aunque halle algo, y xargs 123 si una tanda no halló nada; antes eso apagaba la detección.
   hallados=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
-  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhiE "$patron_i" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" > "$hallados"
-  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhE "$patron" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" >> "$hallados"
-  [ "$(wc -c < "$hallados")" -lt "$TOPE_CANDIDATOS" ] || bloquear_es "hay demasiados renglones que evaluar en los archivos nuevos: agrega solo los que van (git add <archivo>)"
+  caben() { [ "$(wc -c < "$hallados")" -lt "$TOPE_CANDIDATOS" ] || bloquear_es "hay demasiados renglones que evaluar en los archivos nuevos: agrega solo los que van (git add <archivo>)"; }
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhiE "$patron_i" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" > "$hallados"; caben
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhE "$patron" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" >> "$hallados"; caben
   revisar_coincidencias "$hallados"
 fi
 agregadas=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
