@@ -62,8 +62,11 @@ def nombres(p):
 
 
 def git(p, *args):
-    r = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(p), *args], capture_output=True, text=True, timeout=30,
-                       env=dict(os.environ, GIT_OPTIONAL_LOCKS='0', GIT_NO_LAZY_FETCH='1'))
+    try:
+        r = subprocess.run(['git', '-c', 'core.fsmonitor=false', '-C', str(p), *args], capture_output=True, text=True, timeout=30,
+                           env=dict(os.environ, GIT_OPTIONAL_LOCKS='0', GIT_NO_LAZY_FETCH='1'))
+    except FileNotFoundError:
+        return None   # sin git instalado se compara por fecha de modificación
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -76,7 +79,8 @@ def rotas(texto, p):
             except ValueError:
                 continue
             if args[:2] in (['npm', 'run'], ['pnpm', 'run']) and len(args) > 2 and (p / 'package.json').is_file():
-                if args[2] not in json.loads((p / 'package.json').read_text(encoding='utf8')).get('scripts', {}):
+                trae = json.loads((p / 'package.json').read_text(encoding='utf8'))
+                if args[2] not in ((trae.get('scripts') or {}) if isinstance(trae, dict) else {}):
                     fallas.append(f'{i}: package.json no trae «{args[2]}»')
                 continue
             s = next((a for a in args if a.startswith('./') or a.endswith(GUION)), '')

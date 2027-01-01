@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -127,6 +128,17 @@ class Revisar(unittest.TestCase):
         self.corre()
         self.assertEqual(antes, {f: f.stat().st_mtime_ns for f in self.p.rglob('*')})
 
+
+    def test_un_package_raro_y_una_maquina_sin_git(self):
+        self.pon('README.md', '```bash\nnpm run x\n```\n')
+        self.pon('package.json', '[]')
+        self.pon('DECISIONES.md', '# algo nuevo\n')
+        os.utime(self.p / 'README.md', (1, 1))
+        dijo = io.StringIO()
+        with unittest.mock.patch.dict(os.environ, {'PATH': '/no-existe'}), contextlib.redirect_stdout(dijo):
+            self.assertEqual(documentar.main(['revisar', str(self.p)]), 1)
+        self.assertIn('no trae «x»', dijo.getvalue())
+        self.assertIn('DECISIONES.md: más nuevo que el README', dijo.getvalue())
 
 if __name__ == '__main__':
     unittest.main()

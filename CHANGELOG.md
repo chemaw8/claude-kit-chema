@@ -1,7 +1,7 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
-- **Skill nueva: `kit-documentacion`, que solo revisa** (2027-01-01). Dice qué enlaces y archivos del README ya no existen y qué se agregó a decisiones y pendientes después; sin modelos, sin correr nada y sin cambiar archivos.
+- **Skill nueva: `kit-documentacion`, que solo revisa** (2027-01-01). Su programa dice qué enlaces y archivos del README ya no existen y qué se agregó a decisiones y pendientes después; no usa modelos, no corre nada y no cambia archivos. Con eso, Claude corrige el README y dice qué no probó.
   También escribía, y se le quitó: en 20 proyectos, un lector que solo tiene los documentos acierta 68 de 100 con el README de hoy, con la skill y con «revisa y mejora este README». Sustituye a la propuesta del PR 145:
   `docs/pruebas/kit-documentacion-2027-01-01.md`.
 - **`anti-secretos` ya no deja temporales cuando lo mata su plazo** (2026-12-31). Si el hook vencía, el `trap` no corría y su copia de los renglones sospechosos se quedaba en `/tmp`, que en Linux suele ser
