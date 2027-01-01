@@ -1,6 +1,9 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
+- **`anti-secretos` ya no deja temporales cuando lo mata su plazo** (2026-12-31). Si el hook vencía, el `trap` no corría y su copia de los renglones sospechosos se quedaba en `/tmp`, que en Linux suele ser
+  memoria: una revisión en una carpeta con decenas de GB sin seguir dejó 2.7 GB. Ahora todo vive en una carpeta `kit-secretos.*` que la siguiente revisión quita, y los renglones de archivos nuevos tienen
+  tope de 50 MB: al pasarlo, bloquea y pide agregar solo lo que va. De paso: en un macOS anterior al 13 los archivos nuevos no se revisaban, porque su `xargs` no conoce `-r` y el error se callaba.
 - **`/cierre` contesta lo que la persona siempre pregunta después** (2026-12-31). En 1,918 mensajes de un usuario, 69 eran «¿quedó en GitHub, en el vault?», 64 «¿y ahora qué?» y 32 «¿y la otra
   computadora?»; de seis cierres revisados, ninguno decía cuánto costó, cómo volver ni si la otra máquina lo tenía. Ahora `cierre.py terminar` lo imprime en «Para el reporte» y el comando lo copia: GitHub en
   llano (sin repositorio, ofrece crearlo y basta un «sí»), notas, costo (con subagentes; Claude Code no lo anota y entonces no se dice), la orden que reabre esa conversación y, si pusiste

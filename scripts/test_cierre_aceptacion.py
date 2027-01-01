@@ -61,9 +61,9 @@ print(dato if isinstance(dato, str) else json.dumps(dato))
 
 class Cierre(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.home = Path(tmp.name).resolve()
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)      # git limpia al fondo y a veces escribe mientras se borra: tiraba el CI
+        self.home = Path(tmp).resolve()
         self.bin = self.home / "bin"
         self.bin.mkdir()
         self.remotos = self.home / "remotos"

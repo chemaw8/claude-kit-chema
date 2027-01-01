@@ -112,6 +112,11 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) && cd -- "$top"   # ls-files --
 # todo el temporal; los archivos nuevos binarios ni se copian (grep -I los descarta).
 # Sin temporales no se puede revisar: se bloquea (falla cerrado) en vez de dejar pasar el commit sin mirar.
 bloquear_es() { echo "Kit Chema: no pude revisar el commit en busca de secretos ($1); bloqueo por precaución." >&2; exit 2; }
+# Los temporales van juntos en una carpeta: si el plazo del hook vence, lo matan sin que corra el `trap`, y desde una carpeta con muchos archivos sin seguir uno
+# dejó 2.7 GB en /tmp, que es memoria (2026-12-31). La carpeta que quede así la quita la siguiente revisión; el plazo es de segundos, así que con 5 minutos ya nadie la usa. La «/» final: en macOS /tmp es un enlace. Primero se barre: si lo abandonado llenó el disco, sin esto no habría dónde crear la nueva.
+find "${TMPDIR:-/tmp}/" -maxdepth 1 -type d -name 'kit-secretos.??????' -user "$(id -u)" -mmin +5 -exec rm -rf -- {} + 2>/dev/null
+trabajo=$(mktemp -d "${TMPDIR:-/tmp}/kit-secretos.XXXXXX") || bloquear_es "no se pudo crear un temporal"; trap 'rm -rf -- "$trabajo"' EXIT
+TOPE_CANDIDATOS=50000000
 msg_secreto="Kit Chema: el diff del commit parece contener credenciales (clave API, token o llave privada). Revísalo y quítalas antes de commitear. Si es un falso positivo, dilo y pide al usuario que lo revise y haga él ese commit en su terminal; no intentes rodear el hook."
 revisar_coincidencias() { # <archivo con líneas candidatas>; nunca eximir un renglón completo
   local rc
@@ -119,7 +124,7 @@ revisar_coincidencias() { # <archivo con líneas candidatas>; nunca eximir un re
   # ninguno, no hace falta python3: un commit limpio pasa aunque falte (council del PR #110). Un error de grep (≥ 2)
   # no es «sin coincidencias»: bloquea.
   local cand g1 g2
-  cand=$(mktemp) || bloquear_es "no se pudo crear un temporal"
+  cand=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
   # LC_ALL=C en todos los grep: en UTF-8, un byte inválido (texto de Windows) no cuenta como carácter, y la llave pegada a él se volvía invisible.
   LC_ALL=C grep -aiE "$patron_i" -- "$1" > "$cand" 2>/dev/null; g1=$?
   LC_ALL=C grep -aE "$patron" -- "$1" >> "$cand" 2>/dev/null; g2=$?
@@ -206,7 +211,7 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
     exit 0
   }
   case "$(cd -- "${HOME:-/}" 2>/dev/null && pwd -P)/" in "$(pwd -P | sed 's:/$::')"/*) no_cabe ;; esac   # ~ o algo por encima
-  en_carpeta=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$en_carpeta"' EXIT
+  en_carpeta=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
   # Por salida, no por código: grep da 2 con un archivo ilegible aunque el resto esté limpio, y ese archivo tampoco
   # entraría al commit (git add falla igual). Como en la rama de archivos nuevos (aviso del sello de a2c009b).
   # 3 s y 1 MB de renglones por pasada; sin `timeout` (macOS) no hay tope de tiempo, como siempre. Lo hallado antes del tope cuenta.
@@ -224,20 +229,22 @@ if ! git rev-parse --git-dir >/dev/null 2>&1; then
   [ "$incompleta" -eq 0 ] || no_cabe
   exit 0
 fi
-diff=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$diff"' EXIT
+diff=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
 ver="--no-color --no-ext-diff --no-textconv"                       # con color o con un diff externo los renglones no empiezan con «+» y no se veía nada
 git diff --cached $ver 2>/dev/null > "$diff" || bloquear_es "no se pudo leer el diff preparado"
 if [ "$amplio" != 0 ]; then
   git diff $ver 2>/dev/null >> "$diff" || bloquear_es "no se pudo leer el diff sin preparar"
+  # Sin `-r`: el xargs de macOS anterior a 13 no lo conoce, fallaba callado y los archivos nuevos no se revisaban. Sin archivos, grep lee una entrada vacía y no halla nada.
   # Archivos nuevos: un grep por tanda (xargs), sin límite de tamaño; -I salta los binarios. Se guardan solo
   # las líneas candidatas, no los nombres, para evaluar cada valor. Se mira la SALIDA: grep da 2 con un
   # enlace roto aunque halle algo, y xargs 123 si una tanda no halló nada; antes eso apagaba la detección.
-  hallados=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$diff" "$hallados"' EXIT
-  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhiE "$patron_i" -- > "$hallados" 2>/dev/null
-  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 -r grep -IhE "$patron" -- >> "$hallados" 2>/dev/null
+  hallados=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
+  caben() { [ "$(wc -c < "$hallados")" -lt "$TOPE_CANDIDATOS" ] || bloquear_es "hay demasiados renglones que evaluar en los archivos nuevos: agrega solo los que van (git add <archivo>)"; }
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 grep -IhiE "$patron_i" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" > "$hallados"; caben
+  git ls-files -z --others --exclude-standard 2>/dev/null | LC_ALL=C xargs -0 grep -IhE "$patron" -- 2>/dev/null | head -c "$TOPE_CANDIDATOS" >> "$hallados"; caben
   revisar_coincidencias "$hallados"
 fi
-agregadas=$(mktemp) || bloquear_es "no se pudo crear un temporal"; trap 'rm -f "$diff" "${hallados:-}" "$agregadas"' EXIT
+agregadas=$(mktemp "$trabajo/XXXXXX") || bloquear_es "no se pudo crear un temporal"
 LC_ALL=C grep -aE '^\+' -- "$diff" > "$agregadas"; [ $? -le 1 ] || bloquear_es "no se pudo leer el diff"   # 1 = sin líneas nuevas
 revisar_coincidencias "$agregadas"
 exit 0
