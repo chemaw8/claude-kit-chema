@@ -113,9 +113,9 @@ top=$(git rev-parse --show-toplevel 2>/dev/null) && cd -- "$top"   # ls-files --
 # Sin temporales no se puede revisar: se bloquea (falla cerrado) en vez de dejar pasar el commit sin mirar.
 bloquear_es() { echo "Kit Chema: no pude revisar el commit en busca de secretos ($1); bloqueo por precaución." >&2; exit 2; }
 # Los temporales van juntos en una carpeta: si el plazo del hook vence, lo matan sin que corra el `trap`, y desde una carpeta con muchos archivos sin seguir uno
-# dejó 2.7 GB en /tmp, que es memoria (2026-12-31). La carpeta que quede así la quita la siguiente revisión; el plazo es de segundos, así que con 5 minutos ya nadie la usa. La «/» final: en macOS /tmp es un enlace.
-trabajo=$(mktemp -d "${TMPDIR:-/tmp}/kit-secretos.XXXXXX") || bloquear_es "no se pudo crear un temporal"; trap 'rm -rf -- "$trabajo"' EXIT
+# dejó 2.7 GB en /tmp, que es memoria (2026-12-31). La carpeta que quede así la quita la siguiente revisión; el plazo es de segundos, así que con 5 minutos ya nadie la usa. La «/» final: en macOS /tmp es un enlace. Primero se barre: si lo abandonado llenó el disco, sin esto no habría dónde crear la nueva.
 find "${TMPDIR:-/tmp}/" -maxdepth 1 -type d -name 'kit-secretos.??????' -user "$(id -u)" -mmin +5 -exec rm -rf -- {} + 2>/dev/null
+trabajo=$(mktemp -d "${TMPDIR:-/tmp}/kit-secretos.XXXXXX") || bloquear_es "no se pudo crear un temporal"; trap 'rm -rf -- "$trabajo"' EXIT
 TOPE_CANDIDATOS=50000000
 msg_secreto="Kit Chema: el diff del commit parece contener credenciales (clave API, token o llave privada). Revísalo y quítalas antes de commitear. Si es un falso positivo, dilo y pide al usuario que lo revise y haga él ese commit en su terminal; no intentes rodear el hook."
 revisar_coincidencias() { # <archivo con líneas candidatas>; nunca eximir un renglón completo
