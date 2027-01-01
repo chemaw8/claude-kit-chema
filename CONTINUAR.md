@@ -1,9 +1,10 @@
-# CONTINUAR — claude-kit-chema  ·  cierre 2026-12-29  ·  commit d70cfe8 (rama cierre/2026-12-29-b)  ·  cierre limpio: sí
+# CONTINUAR — claude-kit-chema  ·  cierre 2027-01-01  ·  commit edf01d8 (rama main)  ·  cierre limpio: sí
 ## Dónde vamos
-v1.38.0 más `/cierre` con programa (#138), «atacar antes de la primera corrida real» en prueba (#139) y la ficha única con comprobaciones concretas en tres skills (#142), en `main` e
-instalados en laptop y escritorio el 2026-12-29.
+v1.38.0 más lo de diciembre (#138 a #149), en las dos máquinas. El 2027-01-01 salieron tres propuestas en borrador: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #151 (kit-diseno, sustituye al 147) y #152 (kit-documentacion, solo el revisor; sustituye al 145).
 
 ## Siguiente paso
+- [ ] **#151 kit-diseno: el voto del dueño en diez pares a ciegas** (en la Mesa). Terminado = con 6 o más se fusiona; con 5 o menos se cierra y quedan solo `ojo.py`, `paleta.py` y `letra.py` como programas.
+- [ ] **#150 y #152: decidirlos.** Los dos traen su prueba y su sello. Al juntar #151 con #152 el conteo de skills queda en 15 (README y manifiestos).
 - [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
       falla intermitente dice qué prueba fue y por qué.
 - [ ] **Decidir si `cierre.py` se ataca una vez más.** La última ronda completa (la octava) todavía encontró 24 fallas; la novena, solo contra esos arreglos, diez y ninguna grave.
@@ -23,8 +24,10 @@ instalados en laptop y escritorio el 2026-12-29.
 
 ## Bloqueadores / esperas
 - El dueño: PR en borrador 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar (desde 2026-12-25).
+- El dueño: PR 146 (instalar sin permisos de administrador o con un Node viejo): probado en contenedores Debian y Ubuntu (desde 2026-12-31).
 
 ## Última decisión relevante
+- 2027-01-01  Una skill que escribe documentos no le gana a pedirlo sin ella: queda solo el revisor  → `docs/pruebas/kit-documentacion-2027-01-01.md` (en #152)
 - 2026-12-29  Con `AGENTS.md` de por medio la ficha va dentro de él y `CLAUDE.md` lo importa  → DECISIONES.md
 - 2026-12-28  `/cierre` comprueba siempre y sube solo con permiso; atacar antes entra en prueba  → DECISIONES.md
 
