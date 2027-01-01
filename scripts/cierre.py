@@ -825,42 +825,55 @@ def libro(): return os.path.join(ESTADO_LOCAL, "entregas.jsonl")
 
 
 def sacar_entregas(borrador):
-    """La sección «## Entregas» no es estado: se quita del borrador y se guarda aparte. Renglón: «- qué · tipo · cómo salió · causa»."""
-    m = re.search(r"^## +Entregas\s*\n(.*?)(?=^## |^---\s*$|^Vault:|\Z)", borrador, re.M | re.S)
-    if not m: return borrador, []
-    filas = []
-    for l in m[1].split("\n"):
-        if not l.strip(): continue
+    """La sección «## Entregas» no es estado: se quita del borrador y se guarda aparte. Renglón: «- qué · tipo · cómo salió · causa». Una igual dentro de un bloque de código es un ejemplo."""
+    quedan, filas, cerca, dentro, visto = [], [], "", False, False
+    for l in borrador.split("\n"):
+        m = re.match(r" {0,3}(```+|~~~+)", l)
+        if m: cerca = "" if cerca and m[1].startswith(cerca) else cerca or m[1]
+        if not cerca and not m:
+            if re.fullmatch(r"## +Entregas:?\s*", l, re.I):
+                if visto: raise Alto("el borrador trae dos secciones «## Entregas»: júntalas en una")
+                dentro = visto = True; continue
+            if dentro and (re.match(r"#{1,2} |---\s*$|Vault:", l)): dentro = False
+        if not dentro: quedan.append(l); continue
+        if not l.strip() or re.fullmatch(r"\W*ningun[oa]\W*", l, re.I): continue
         p = [x.strip() for x in l.strip().lstrip("-*").split(" · ")]
         if len(p) < 3 or p[2].lower() not in COMO: raise Alto(f"en «## Entregas», este renglón no se entiende: {l.strip()}\nVa así: - <qué se entregó> · <tipo> · {' | '.join(COMO)} · <causa, si no fue a la primera>")
         if p[2].lower() in COMO[1:3] and len(p) < 4: raise Alto(f"en «## Entregas» falta la causa de «{p[0]}»: qué tuvo que corregir la persona, en pocas palabras")
+        if p[0].lower() in {f["que"].lower() for f in filas}: raise Alto(f"en «## Entregas» hay dos que se llaman «{p[0]}»: dales nombres que las distingan")
         filas.append({"que": p[0][:120], "tipo": p[1].lower()[:30], "como": p[2].lower(), "causa": " · ".join(p[3:])[:200]})
-    return borrador[:m.start()] + borrador[m.end():], filas
+    return "\n".join(quedan) if visto else borrador, filas
 
 
 def leer_entregas():
-    """La última palabra de cada entrega: cerrar otra vez la misma conversación corrige, no duplica."""
+    """La última palabra de cada entrega, con la fecha de la primera vez: cerrar otra vez la misma conversación corrige, no duplica ni rejuvenece."""
     r = {}
     try:
         with open(libro(), encoding="utf-8") as f:
             for l in f:
-                try: d = json.loads(l); r[d["sesion"], d["proyecto"], d["que"].lower()] = d
+                try: d = json.loads(l); k = (d["sesion"], d["proyecto"], d["que"].lower()); r[k] = {**d, "ts": r[k]["ts"] if k in r else d["ts"]}
                 except (ValueError, KeyError, TypeError, AttributeError): pass    # un renglón a medias no tira la cuenta
-    except OSError: pass
+    except FileNotFoundError: pass
     return list(r.values())
 
 
 def anotar_entregas(filas, proyecto, sesion):
+    """El cierre ya está hecho y falta respaldar: contarlo no puede tumbarlo."""
     if not filas: return
-    os.makedirs(ESTADO_LOCAL, exist_ok=True); base = {"ts": datetime.datetime.now().isoformat(timespec="seconds"), "proyecto": os.path.basename(proyecto), "sesion": os.path.basename(sesion or "") or datetime.date.today().isoformat()}
-    with open(libro(), "a", encoding="utf-8") as f: f.writelines(json.dumps({**base, **x}, ensure_ascii=False) + "\n" for x in filas)
+    base = {"ts": datetime.datetime.now().isoformat(timespec="seconds"), "proyecto": os.path.basename(proyecto), "sesion": os.path.basename(sesion or "") or datetime.date.today().isoformat()}
+    try:
+        os.makedirs(ESTADO_LOCAL, exist_ok=True)
+        with open(libro(), "a", encoding="utf-8") as f: f.writelines(json.dumps({**base, **x}, ensure_ascii=False) + "\n" for x in filas)
+    except OSError as e: print(f"(no pude anotar las entregas: {e})", file=sys.stderr)
 
 
 def contar_entregas(dias=30):
-    desde = (datetime.datetime.now() - datetime.timedelta(days=dias)).isoformat(); v = [d for d in leer_entregas() if d["ts"] >= desde and d["como"] != "sin respuesta"]
-    if not v: return f"Sin entregas anotadas en {dias} días: se anotan solas al cerrar con /cierre."
-    n = {c: sum(d["como"] == c for d in v) for c in COMO}; malas = [d for d in v if d["como"] != COMO[0]]
-    r = [f"{n[COMO[0]]} de {len(v)} entregas salieron a la primera en {dias} días · {n[COMO[1]]} con ajustes · {n[COMO[2]]} se rehicieron"]
+    desde = (datetime.datetime.now() - datetime.timedelta(days=dias)).isoformat()
+    try: todas = [d for d in leer_entregas() if d["ts"] >= desde]
+    except OSError as e: return f"No pude leer {libro()}: {e}"
+    if not todas: return f"Sin entregas anotadas en {dias} días en esta computadora: se anotan solas al cerrar con /cierre."
+    v = [d for d in todas if d["como"] != "sin respuesta"]; n = {c: sum(d["como"] == c for d in v) for c in COMO}; malas = [d for d in v if d["como"] != COMO[0]]
+    r = [f"{n[COMO[0]]} de {len(v)} entregas salieron a la primera en {dias} días, en esta computadora · {n[COMO[1]]} con ajustes · {n[COMO[2]]} se rehicieron" + (f" · {len(todas) - len(v)} sin respuesta" if len(todas) > len(v) else "")]
     for t in sorted({d["tipo"] for d in v}): x = [d for d in v if d["tipo"] == t]; r.append(f"  {t}: {sum(d['como'] == COMO[0] for d in x)} de {len(x)}")
     return "\n".join([*r, *(["Qué hizo repetir:"] if malas else []), *(f"  {d['ts'][:10]} {d['proyecto']}, {d['que']}: {d['causa']}" for d in malas[-8:])])
 

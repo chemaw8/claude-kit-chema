@@ -951,6 +951,23 @@ class Entregas(Base):
         for malo, dice in (("- informe", "no se entiende"), ("- informe · datos · quedó bien", "a la primera"), ("- informe · datos · con ajustes", "falta la causa")):
             self.assertEqual(self.cierra(r, malo)[0], 2, malo); self.assertIn(dice, self.salida); self.assertEqual(self.git(r, "rev-parse", "HEAD"), antes); self.assertEqual(self.libro(), [])
 
+    def test_bordes_del_borrador(self):
+        r = self.repo("p"); ejemplo = "\n\n---\n## Detalle vivo\nAsí se escribe:\n```markdown\n## Entregas\n- informe · datos · a la primera\n```\n"
+        self.assertEqual(self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("listo") + ejemplo, tabla=True)[0], 0, self.salida); self.assertEqual(self.libro(), [])
+        with open(os.path.join(r, "CONTINUAR.md"), encoding="utf-8") as f: self.assertIn("- informe · datos · a la primera", f.read())
+        self.assertEqual(self.cierra(r, "- Ninguna")[0], 0); self.assertEqual(self.libro(), [])
+        for malo, dice in ((("- a · datos · a la primera", "## Entregas:", "- b · datos · a la primera"), "dos secciones"), (("- correo · correo · a la primera", "- Correo · correo · sin respuesta"), "dos que se llaman")):
+            self.assertEqual(self.cierra(r, *malo)[0], 2); self.assertIn(dice, self.salida); self.assertEqual(self.libro(), [])
+
+    def test_la_cuenta_dice_lo_que_no_sabe_y_corregir_no_la_rejuvenece(self):
+        r = self.repo("p"); f = pathlib.Path(self.t, "estado", "kit-chema", "entregas.jsonl"); f.parent.mkdir(parents=True, exist_ok=True); hace = lambda n: (datetime.datetime.now() - datetime.timedelta(days=n)).isoformat(timespec="seconds")
+        x = lambda que, como, dias: json.dumps({"ts": hace(dias), "proyecto": "p", "sesion": "s", "que": que, "tipo": "datos", "como": como, "causa": "x"})
+        f.write_text("\n".join([x("viejo", "a la primera", 40), x("viejo", "a la primera", 0), x("uno", "a la primera", 3), x("dos", "sin respuesta", 2), "{rota"]) + "\n"); self.correr("entregas", tabla=True); self.assertIn("1 de 1 entregas", self.salida); self.assertIn("1 sin respuesta", self.salida); self.assertIn("en esta computadora", self.salida)
+
+    def test_si_no_se_puede_anotar_el_cierre_sigue(self):
+        r = self.repo("p"); os.makedirs(os.path.join(self.t, "estado", "kit-chema", "entregas.jsonl")); self.assertEqual(self.cierra(r, "- correo · correo · a la primera")[0], 0, self.salida)
+        self.assertIn("no pude anotar", self.salida); self.assertIn("GitHub: subido", self.salida)
+
     def test_sin_nada_anotado_lo_dice(self): self.correr("entregas", tabla=True); self.assertIn("se anotan solas", self.salida)
 
 
