@@ -32,10 +32,10 @@ Si ya hay ficha, no la pises: ofrece revisarla. Si está en `CLAUDE.md` y tambi�
 Casi siempre llega con el trabajo escrito al lado («una página para una cafetería, con su menú»).
 Entonces la ficha es el primer paso y no la entrega: haz las dos cosas en este turno.
 
-- **No pidas permiso para la ficha ni la estructura si la carpeta es nueva**: no hay nada que
-  pisar. Los pasos 4 y 5 (enseñar y esperar) valen si ya había ficha, `settings.json`, trabajo de
-  alguien o una señal del paso 2. En una carpeta nueva `settings.json` tampoco hace falta: se crea
-  cuando haya algo que proteger.
+- **Si la carpeta es nueva, no pidas permiso para la ficha ni la estructura**: no hay nada que pisar.
+  Sáltate los pasos 4 y 5, y en el 6 no escribas `settings.json`: se crea cuando haya algo que proteger.
+- **Si ya había trabajo**, haz el encargo como cualquier otro pedido y enseña la ficha al final, sin
+  escribirla, para que la apruebe (pasos 4 y 5). Con una señal del paso 2, primero el paso 2.
 - **Dónde:** si te abrieron en la carpeta personal, crea una de nombre corto y sin acentos junto a
   los demás proyectos de la persona, y dila. Estructura mínima, salvo que el trabajo vaya a durar semanas.
 - **Lo que falte decidir:** toma la opción más simple que se pueda cambiar después, dila en un
@@ -45,7 +45,8 @@ Entonces la ficha es el primer paso y no la entrega: haz las dos cosas en este t
 - **Haz el encargo completo**, pruébalo como lo usaría una persona y guárdalo en git.
 
 El reporte empieza por lo que ya puede abrir y cómo. Luego, qué decidiste por ella y qué falta; de
-la ficha, un renglón. Al final: «¿Lo subo a GitHub en privado? Contesta sí».
+la ficha, un renglón. Al final, si no tiene remoto y `gh auth status` responde bien: «¿Lo subo a
+GitHub en privado? Contesta sí».
 
 Sin encargo, sigue los pasos de abajo tal cual.
 
@@ -142,9 +143,9 @@ se escribe sin aprobación.
 
 ## 6. Escribe, deja el estado en contrato y commitea
 
-Tras la aprobación:
+Tras la aprobación (o de una vez, si aplica el paso 0):
 
-1. Escribe la ficha donde toca y `.claude/settings.json`.
+1. Escribe la ficha donde toca y los permisos que te hayan aprobado en `.claude/settings.json`.
 2. Deja `CONTINUAR.md` en formato de reanudación. Genera el encabezado del
    borrador con `bash "$ROTAR" anclar <proyecto>`. Si **ya existía** un
    `CONTINUAR.md`, **siempre** aplícalo con `bash "$ROTAR" rotar <proyecto>

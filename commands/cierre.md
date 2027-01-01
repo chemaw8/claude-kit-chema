@@ -113,17 +113,17 @@ sube solo: eso va por PR.
 ## 5. Reporta
 
 La persona lee solo este mensaje, y estas son las cosas que siempre pregunta después. El programa
-ya contestó casi todas en «Para el reporte»: usa sus datos, no tu memoria. En este orden, y siempre
-todas, aunque la respuesta sea «no»:
+ya contestó casi todas en «Para el reporte»: usa sus datos, no tu memoria. En este orden, y las tres
+partes aunque la respuesta sea «no»:
 
 1. **En una línea, si todo quedó a salvo o qué no.** Un `SOLO AQUÍ` o `SIN COMPROBAR` se dice siempre, con su razón.
 2. **Qué quedó hecho**: dos o tres renglones si ya lo contaste; si nadie se lo ha dicho, por partes, qué pasaba y qué cambió. **Y qué
    sigue**, en una frase que se te pueda contestar con «sí».
 3. Un renglón por cada una:
-   - **GitHub:** lo que dijo el programa, en llano. Si no tiene repositorio, la pregunta: «¿Lo creo privado? Contesta sí» (con el sí: si la carpeta aún no usa git, `git init` y un primer commit; luego `gh repo create <nombre> --private --source <ruta> --push`).
+   - **GitHub:** lo que dijo el programa, en llano. Si ofreció crearlo, la pregunta tal cual. Con el «sí»: `git init` y un primer commit si la carpeta aún no usa git, y `gh repo create <nombre> --private --source <ruta> --push`.
    - **Notas:** cuál y, en una frase, qué se anotó. Si no hubo, «ninguna» y por qué.
    - **Archivos:** la ruta completa de lo que la persona abriría o mandaría, hasta cinco. El código no; la carpeta sí.
-   - **Costo**, **Para volver** y **la otra computadora**: tal cual, si el programa los dio.
+   - **Costo**, **Para volver** y **la otra computadora**: tal cual y solo si el programa los dio. Lo que no imprimió no se sabe: no lo estimes.
 
 La tabla de repositorios se copia solo si algo no quedó a salvo. Lo que borraste se dice si alguien podría extrañarlo. Nada de
 cómo funciona el cierre por dentro (ramas de respaldo, encabezados, compuertas). Si la revisión bloqueó algo, di qué encontró; no

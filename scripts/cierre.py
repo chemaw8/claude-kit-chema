@@ -641,6 +641,9 @@ class Copia:
         d, sha = self.dep, self.sha
         r = {"repo": self.ruta, "rama": self.rama, "estado": "solo-aqui", "razon": "", "sha": sha, "sucios": self.sucios(), "otras": 0, "razon_otras": "", "atender": False, "ignorados": sin_git(self.ruta, PAPELEO), "duda": False,
              "stash": int(git(self.ruta, "rev-list", "--walk-reflogs", "--count", "refs/stash", "--") or 0)}
+        suya = (d.refs or {}).get(f"refs/heads/{self.rama}")
+        r["en_rama"] = bool(sha and suya and (suya == sha or not d.conocidos([suya]) or d.desciende(suya, sha)))   # «en GitHub» es que el commit está en alguna rama
+        r["servidor"] = "GitHub" if not d.remoto or d._donde[0] else (re.search(r"(?:@|//)([\w.-]+\.\w+)", sin_credencial(d.config(f"remote.{d.remoto}.url"))) or [0, "otro servidor"])[1]
         if d.refs is None: return {**r, "estado": "sin-comprobar", "razon": d.fallo or "el servidor no contestó", "duda": not d.apagado}
         if r["sucios"] is None: return {**r, "estado": "sin-comprobar", "razon": "git no pudo leer el estado de la carpeta (¿índice dañado?)"}
         todas, ya = d.puntas(), set(d.respaldados().values())
@@ -997,9 +1000,10 @@ EN_SU_CASA = '"$HOME"'                                             # la casa de 
 
 
 def desde_casa(ruta, casa="~"):
-    """La ruta lista para pegarse en una terminal: `~` solo se expande fuera de las comillas."""
-    r = os.path.relpath(ruta, os.path.expanduser("~"))
-    return casa if r == "." else shlex.quote(ruta) if r.startswith("..") else f"{casa}/{shlex.quote(r)}"
+    """La ruta lista para pegarse en una terminal: `~` solo se expande fuera de las comillas. La casa puede ser un enlace a otro disco."""
+    mia = os.path.expanduser("~")
+    r = next((x for x in (os.path.relpath(ruta, mia), os.path.relpath(ruta, os.path.realpath(mia))) if x != ".." and not x.startswith(".." + os.sep)), None)
+    return shlex.quote(ruta) if r is None else casa if r == "." else f"{casa}/{shlex.quote(r)}"
 
 
 def de_la_sesion(archivo):
@@ -1013,7 +1017,8 @@ def de_la_sesion(archivo):
             if not isinstance(d, dict): continue
             if not volver and d.get("cwd"):                        # desde otra carpeta, ninguno de los dos la encuentra
                 orden = ["pi", "--session", d.get("id")] if d.get("type") == "session" else ["claude", "--resume", d.get("sessionId")]
-                if orden[2]: volver = f"cd {desde_casa(d['cwd'])} && {shlex.join(orden)}"
+                otro_perfil = f"CLAUDE_CONFIG_DIR={shlex.quote(os.environ['CLAUDE_CONFIG_DIR'])} " if orden[0] == "claude" and os.environ.get("CLAUDE_CONFIG_DIR") else ""
+                if orden[2]: volver = f"cd {desde_casa(d['cwd'])} && {otro_perfil}{shlex.join(orden)}"
             m = d.get("message") if isinstance(d.get("message"), dict) else {}
             hijos = m["details"].get("results") if isinstance(m.get("details"), dict) else None
             for u in [d.get("usage"), m.get("usage"), *(h.get("usage") for h in (hijos if isinstance(hijos, list) else []) if isinstance(h, dict))]:
@@ -1026,38 +1031,49 @@ def de_la_sesion(archivo):
 def cuantos(n, uno, varios): return f"{n} {uno if int(n) == 1 else varios}"
 
 
-def en_la_otra(copias):
-    """{copia: cómo está en la otra computadora}, si la persona dijo cuál es: git config --global kit-chema.otra <nombre de ssh>. Se le pregunta a ella; nada se supone."""
-    otra = correr(["git", "config", "--global", "--get", "kit-chema.otra"]).stdout.strip()
-    if not otra or otra.startswith("-") or not copias: return otra, {}
-    guion = "".join(f'cd {desde_casa(c, EN_SU_CASA)} 2>/dev/null && p=$(git rev-parse --show-prefix 2>/dev/null) && [ -z "$p" ] && h=$(git rev-parse -q --verify HEAD) && echo "$h $(git status --porcelain | wc -l)" || echo no\n' for c in copias)   # una carpeta suelta dentro de otro repo no es el proyecto
+def en_la_otra(f):
+    """(nombre, cómo está allá el proyecto, ¿basta un pull para ponerla al día?), si la persona dijo cuál es: git config --global kit-chema.otra <nombre de ssh>."""
+    otra, c = correr(["git", "config", "--global", "--get", "kit-chema.otra"]).stdout.strip(), f["repo"]
+    if not otra or otra.startswith("-"): return "", "", False
+    guion = f"""cd {desde_casa(c, EN_SU_CASA)} 2>/dev/null && p=$(git rev-parse --show-prefix 2>/dev/null) && [ -z "$p" ] && h=$(git rev-parse -q --verify HEAD) || {{ echo nada; exit; }}
+echo "$h $(git status --porcelain | wc -l) $(git symbolic-ref -q --short HEAD)"
+"""                                                                # una carpeta suelta dentro de otro repo no es el proyecto
     p = correr(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=4", otra, "sh", "-s"], entrada=guion, plazo=20)
-    dijo = renglones(p.stdout)
-    if p.returncode or len(dijo) != len(copias): return otra, {c: "no contestó" for c in copias}
-    como = {}
-    for c, l in zip(copias, dijo):
-        h, _, n = l.partition(" "); n = n.strip()
-        if h == "no": como[c] = "no tiene este proyecto"; continue
-        atras = git(c, "rev-list", "--count", f"{h}..HEAD") if git(c, "merge-base", "--is-ancestor", h, "HEAD") is not None else None
-        como[c] = ("lo tiene igual" if atras == "0" else f"va {cuantos(atras, 'cambio', 'cambios')} atrás" if atras else "tiene cambios que aquí no están") + (f", con {cuantos(n, 'archivo', 'archivos')} sin guardar allá" if n not in ("", "0") else "")
-    return otra, como
+    h, n, rama = [*p.stdout.split(), "", "", ""][:3]
+    if p.returncode or not h: return otra, "no contestó", False
+    if h == "nada": return otra, f"no encontré el proyecto en {desde_casa(c)}", False
+    suelto = f", con {cuantos(n, 'archivo', 'archivos')} sin guardar allá" if n not in ("", "0") else ""
+    if rama != f["rama"]: return otra, f"lo tiene en otra rama ({rama or 'ninguna'}){suelto}", False   # un pull allá traería la de allá
+    atras = git(c, "rev-list", "--count", f"{h}..HEAD") if git(c, "merge-base", "--is-ancestor", h, "HEAD") is not None else None
+    como = "lo tiene igual" if atras == "0" else f"va {cuantos(atras, 'cambio', 'cambios')} atrás" if atras else "tiene cambios que aquí no están"
+    return otra, como + suelto, atras not in (None, "0") and not suelto and f["estado"] == "github" and f.get("en_rama", False)
+
+
+def donde_quedo(f):
+    """La fila del proyecto, en llano. «Subido» a secas solo si no se quedó nada."""
+    sitio, e, r = f.get("servidor") or "GitHub", f["estado"], f["razon"]
+    if e == "solo-aqui":
+        crear = "no tiene repositorio" in r or "no es un repositorio" in r
+        return f"NO, vive solo en esta computadora: {r}" + ("" if not crear else ". ¿Lo creo privado? Contesta sí" if isinstance(gh("user"), dict) else ". Para crearlo hace falta GitHub CLI con tu cuenta: gh auth login")
+    dice = {"github": f"subido, rama {f['rama']}" if f.get("en_rama", True) else f"está en {sitio}, pero no en una rama «{f['rama']}»", "revision": "a salvo, en revisión: si pasa, sube sola", "respaldo": f"a salvo, sin subir a su rama: {r}",
+            "sin-comprobar": f"sin comprobar: {r}"}[e]
+    falta = [cuantos(n, *x) for n, *x in ((f["sucios"], "archivo sin commit", "archivos sin commit"), (f["stash"], "cambio en stash", "cambios en stash"), (f["otras"], "rama más que vive solo aquí", "ramas más que viven solo aquí")) if n]
+    falta += [f"git no guarda {', '.join(f['ignorados'])}"] * bool(f["ignorados"]) + [r] * (e == "github" and bool(r))
+    return dice + (f" (a {sitio}, no a GitHub)" if sitio != "GitHub" else "") + (f". Falta: {'; '.join(falta)}" if falta else "")
 
 
 def para_el_reporte(args, filas, notas):
     """Lo que siempre se pregunta después, ya contestado: en 1,918 mensajes de una persona, 69 eran «¿quedó en GitHub, en el vault?», 64 «¿y ahora qué?» y 32 «¿y en la otra computadora?»."""
     raiz = copia_de(os.path.realpath(os.path.expanduser(args.proyecto)))
     mia = next((f for f in filas if f["repo"] == raiz), filas[0])
-    sin_repo = mia["estado"] == "solo-aqui" and ("no tiene repositorio" in mia["razon"] or "no es un repositorio" in mia["razon"])
-    print("\nPara el reporte:")
-    print("  GitHub: " + {"github": f"subido, rama {mia['rama']}", "revision": "a salvo, en revisión: si pasa, sube sola", "respaldo": f"a salvo, sin subir a su rama: {mia['razon']}",
-                          "sin-comprobar": f"sin comprobar: {mia['razon']}"}.get(mia["estado"], f"NO, vive solo en esta computadora: {mia['razon']}" + (". ¿Lo creo privado? Contesta sí" if sin_repo else "")))
+    print("\nPara el reporte:\n  GitHub: " + donde_quedo(mia))
     print("  Notas: " + ("; ".join(f"{n} ({cuantos(len(l), 'línea nueva', 'líneas nuevas')})" for n, l in notas) or "ninguna"))
     sesion = args.sesion or sesion_actual()
     usd, volver = de_la_sesion(sesion) if sesion and os.path.isfile(sesion) else (None, None)
     if usd is not None: print(f"  Costo: {usd:.2f} USD a precio de lista en toda la conversación, sin contar este mensaje; con un plan no es un cobro")
     if volver: print(f"  Para volver: {volver}")
-    otra, como = en_la_otra([raiz] if raiz else [])
-    if como: print(f"  {otra}: {como[raiz]}" + (f". ¿La pongo al día? Contesta sí (ssh {otra} {shlex.quote(f'git -C {desde_casa(raiz)} pull --ff-only')})" if como[raiz].startswith("va ") and mia["estado"] == "github" and "sin guardar" not in como[raiz] else ""))
+    otra, como, basta = en_la_otra(mia) if raiz else ("", "", False)
+    if otra: print(f"  {otra}: {como}" + (f". ¿La pongo al día? Contesta sí (ssh {shlex.quote(otra)} {shlex.quote(f'git -C {desde_casa(raiz)} pull --ff-only')})" if basta else ""))
 
 
 def avisar(titulo, texto, urgente=True):

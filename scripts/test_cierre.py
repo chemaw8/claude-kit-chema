@@ -965,6 +965,24 @@ class Reporte(Base):
         r = os.path.join(self.t, "repos", "solo"); self.git(None, "init", "-q", r); self.commit(r)
         self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("listo"), tabla=True)
         self.assertRegex(self.linea("GitHub"), r"NO, vive solo en esta computadora: .*¿Lo creo privado\? Contesta sí")
+        del self.gh["user"]; self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("otra vez"), tabla=True)
+        self.assertRegex(self.linea("GitHub"), r"hace falta GitHub CLI con tu cuenta: gh auth login$")      # no se ofrece lo que no se puede cumplir
+
+    def test_subido_a_secas_solo_si_no_se_quedo_nada(self):
+        r = self.repo("p"); cerrar = lambda: self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format(f"va {time.time_ns()}"), tabla=True)
+        self.escribir(r, "suelto.py", "x = 1\n"); cerrar(); self.assertEqual(self.linea("GitHub"), "GitHub: subido, rama main. Falta: 1 archivo sin commit"); os.remove(os.path.join(r, "suelto.py"))
+        cerrar(); self.git(r, "switch", "-qc", "nueva"); self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("igual"), tabla=True)
+        self.assertNotIn("subido, rama nueva", self.linea("GitHub"))                                          # el commit puede estar en main; «nueva» no existe allá
+
+    def test_la_casa_puede_ser_un_enlace_y_el_perfil_otro(self):
+        real = os.path.join(self.t, "disco"); os.mkdir(real); casa = os.path.join(self.t, "enlace"); os.symlink(real, casa)
+        import importlib.util
+        e = importlib.util.spec_from_file_location("cierre_casa", PROGRAMA); m = importlib.util.module_from_spec(e); e.loader.exec_module(m)
+        antes = {k: os.environ.get(k) for k in ("HOME", "CLAUDE_CONFIG_DIR")}; self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in antes.items()])
+        os.environ.update(HOME=casa, CLAUDE_CONFIG_DIR="/otro perfil")
+        self.assertEqual([m.desde_casa(x) for x in (os.path.join(real, "a b"), os.path.join(casa, "p"), casa, "/tmp", os.path.join(casa, "..raro"))], ["~/'a b'", "~/p", "~", "/tmp", "~/..raro"])
+        f = self.sesion({"type": "user", "cwd": "/tmp", "sessionId": "zz-9", "message": {"role": "user", "content": "hola"}})
+        self.assertEqual(m.de_la_sesion(f)[1], "cd /tmp && CLAUDE_CONFIG_DIR='/otro perfil' claude --resume zz-9")
 
     def test_le_pregunta_a_la_otra_computadora(self):
         r = self.repo("p"); casa = os.path.join(self.t, "otra"); os.mkdir(casa)
@@ -981,13 +999,15 @@ class Reporte(Base):
         for k, v in (("user.email", "p@x"), ("init.defaultBranch", "main"), ("kit-chema.subir", "true"), (f"url.file://{self.t}/remotos/.insteadOf", "https://github.com/")): self.git(None, "config", "--global", k, v)
         r = self.repo("p"); casa = os.path.join(self.t, "otra"); os.makedirs(os.path.join(casa, "repos")); self.otra(casa)
         cerrar = lambda: self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format(f"va {time.time_ns()}"), tabla=True)
-        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no tiene este proyecto")
+        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no encontré el proyecto en ~/repos/p")
         self.git(None, "init", "-q", casa); os.mkdir(os.path.join(casa, "repos", "p")); self.commit(casa)       # la carpeta está, pero es de un repo de más arriba
-        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no tiene este proyecto"); os.rmdir(os.path.join(casa, "repos", "p"))
+        cerrar(); self.assertEqual(self.linea("la-otra"), "la-otra: no encontré el proyecto en ~/repos/p"); os.rmdir(os.path.join(casa, "repos", "p"))
         self.git(None, "clone", "-q", r, os.path.join(casa, "repos", "p")); self.commit(r)
         cerrar(); self.assertRegex(self.linea("la-otra"), r"va 2 cambios atrás\. ¿La pongo al día\? Contesta sí \(ssh la-otra 'git -C ~/repos/p pull --ff-only'\)")
-        self.escribir(os.path.join(casa, "repos", "p"), "nuevo.txt", "x")
-        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 3 cambios atrás, con 1 archivo sin guardar allá$")   # con trabajo allá no se ofrece
+        self.git(os.path.join(casa, "repos", "p"), "switch", "-qc", "otra-cosa"); cerrar()
+        self.assertEqual(self.linea("la-otra"), "la-otra: lo tiene en otra rama (otra-cosa)")                    # un pull allá traería otra rama: no se ofrece
+        self.git(os.path.join(casa, "repos", "p"), "switch", "-q", "main"); self.escribir(os.path.join(casa, "repos", "p"), "nuevo.txt", "x")
+        cerrar(); self.assertRegex(self.linea("la-otra"), r"va 4 cambios atrás, con 1 archivo sin guardar allá$")   # con trabajo allá no se ofrece
 
 if __name__ == "__main__":
     unittest.main()
