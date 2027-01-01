@@ -1,5 +1,5 @@
 ---
-description: 'Crea la ficha de este proyecto: un CLAUDE.md corto y estable (qué es, stack, cómo correr, trampas, confidencialidad) más .claude/settings.json con permisos, y deja CONTINUAR.md en formato de reanudación. Con un encargo al lado, además lo hace en ese mismo turno. Úsalo una vez por proyecto, al empezar uno o al entrar a uno que todavía no tiene ficha.'
+description: 'Crea la ficha de este proyecto: un CLAUDE.md corto y estable (qué es, stack, cómo correr, trampas, confidencialidad) más los permisos que apruebes en .claude/settings.json, y deja CONTINUAR.md en formato de reanudación. Con un encargo al lado, además lo hace en ese mismo turno. Úsalo una vez por proyecto, al empezar uno o al entrar a uno que todavía no tiene ficha.'
 ---
 
 Le das a este proyecto su ficha: lo que Claude necesita saber siempre, para no
