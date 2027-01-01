@@ -58,8 +58,8 @@ el acceso local no vuelve publicable el contenido del vault.
   fuente de verdad del proyecto (`CHANGELOG.md` para versión/entrega, `DECISIONES.md` para decisiones)
   o, entre fuentes equivalentes, la entrada más reciente. Explica qué prevalece y por qué; una nota
   reciente no borra la razón histórica ni resuelve una discrepancia que sigue abierta.
-- **Cobertura y huecos.** Fuentes consultadas, ausentes y truncadas. Cuando un resultado sea negativo, cita
-  la consulta y la sección de la salida del helper que salió vacía. Si falta evidencia del porqué, di «no encontré evidencia
+- **Cobertura.** Un renglón con lo que consultaste; más solo si faltó o se truncó una fuente que podría cambiar la
+  respuesta. Cuando un resultado sea negativo, cita la consulta y la sección de la salida del helper que salió vacía. Si falta evidencia del porqué, di «no encontré evidencia
   del porqué en estas fuentes», no una causa inventada ni «nunca se decidió».
 
 Antes de entregar, revisa cada afirmación, incluidas las inferencias: ¿la cita existe y sostiene

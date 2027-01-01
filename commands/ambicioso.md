@@ -21,7 +21,7 @@ inventes una versión espectacular.
 - **Lo intocable:** qué debe seguir idéntico, y con qué comando o comparación lo compruebas.
 - **Lo que haría cualquiera:** el arreglo obvio, en una línea. Es tu piso: se entrega si nada mejor funciona.
 
-Si el encargo es ambiguo, toma la lectura más ambiciosa que siga siendo lo que pidió, dila y avanza. Si cumplir la meta exige
+Enséñale estas cuatro líneas a la persona antes de empezar, sin esperar respuesta: es como sabrá qué estás haciendo. Si el encargo es ambiguo, toma la lectura más ambiciosa que siga siendo lo que pidió, dila y avanza. Si cumplir la meta exige
 borrar datos, gastar, publicar o cambiar algo que otros usan, eso se pregunta antes.
 
 ## 2. Busca el salto
@@ -39,7 +39,7 @@ la siguiente mejora ya no se distinga del ruido, o cueste más de mantener de lo
 
 ## 4. Entrega
 
-- **Resultado primero:** de cuánto a cuánto, con el comando que lo repite.
+- **Resultado primero:** de cuánto a cuánto contra la meta que enseñaste, qué cambia para quien lo usa y el comando que lo repite.
 - **Lo intocable:** cómo comprobaste que sigue igual.
 - **Hasta dónde se puede:** si no llegaste a la meta, qué lo impide, con el dato, y qué tendría que cambiar para reintentarlo; en un
   proyecto con `DECISIONES.md`, anótalo ahí. Llegar a 4 veces con prueba vale más que decir 10.

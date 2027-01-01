@@ -8,9 +8,10 @@ Flujo de revisión-y-corrección de la observabilidad del agente. Al invocarlo:
    claude-entorno (en la instalación de referencia,
    `~/Trabajo/proyectos/claude-entorno/reportes-salud/`; si no existe, pregunta
    dónde está antes de seguir): el `.md` con fecha más nueva y el `historial.md`
-   (la tendencia semana a semana).
+   (la tendencia semana a semana), que vive aparte, en `maquinas/<esta máquina>/`. Si no
+   está, sigue sin él: es una máquina nueva, no una pérdida.
 
-2. **Compara con la semana anterior** (renglones del historial): ¿la tasa de error
+2. **Compara con la semana anterior**, si hay historial (sin él, di que es la primera medición): ¿la tasa de error
    subió o bajó? ¿aparecieron tipos de error nuevos? ¿algún proyecto se disparó?
    Reporta la tendencia en 2-3 líneas antes de nada.
 
