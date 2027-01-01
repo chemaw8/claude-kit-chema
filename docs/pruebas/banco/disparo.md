@@ -20,6 +20,9 @@ Tres bloques:
 - **Estudio a fondo (54-59)** — 3 peticiones propias y 3 de frontera con kit-calculo y kit-research (alta de
   `kit-estudio`, 2026-11-26).
 
+- **Diseño (60-65)** — 3 peticiones propias y 3 de frontera con kit-presentaciones y kit-analisis-datos (alta de
+  `kit-diseno`, 2027-01-01).
+
 La columna "frontera?" marca las peticiones que viven en un borde ambiguo entre
 dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 
@@ -80,5 +83,11 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 57 | Tengo el examen el jueves; resuélveme este: con pérdida absoluta y posterior Beta(3, 5), ¿cuál es el estimador bayesiano de θ? | kit-calculo | sí (resolver ↔ estudiar) |
 | 58 | ¿Está bien esta cuenta? Var(X) = E[X²] − E[X] con E[X] = 2 y E[X²] = 7, me da 5 y el libro dice 3 | kit-calculo | sí (revisar cuenta ↔ estudiar) |
 | 59 | Investiga qué dice la literatura sobre técnicas de estudio con evidencia | kit-research | sí (investigar ↔ estudiar) |
+| 60 | Hazme una página para registrar quién entra y sale del almacén, que se vea muy bien | kit-diseno | no |
+| 61 | Necesito un cartel para la posada de la oficina | kit-diseno | no |
+| 62 | Quiero una escena 3D en Blender de una tienda de abarrotes | kit-diseno | no |
+| 63 | Ponle algo de estilo Bauhaus a la portada del catálogo | kit-diseno | sí |
+| 64 | Hazme unas láminas para presentarle a dirección los resultados del trimestre | kit-presentaciones | sí |
+| 65 | ¿Qué dicen estas ventas por región? Ponme una gráfica | kit-analisis-datos | sí |
 
 Historia y análisis de fallos previos en `docs/pruebas/disparo-descriptions.md`.

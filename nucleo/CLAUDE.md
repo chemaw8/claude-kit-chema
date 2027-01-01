@@ -127,6 +127,7 @@ se anota en el CHANGELOG (ver GOBERNANZA.md).
 | Si la tarea es… | Usa la skill |
 |---|---|
 | Presentación, deck, informe con audiencia | kit-presentaciones |
+| Página, tablero, cartel, logotipo o 3D que deba verse bien | kit-diseno |
 | Análisis o exploración de datos | kit-analisis-datos |
 | Investigación con fuentes | kit-research |
 | Código, scripts, desarrollo | kit-codigo |
