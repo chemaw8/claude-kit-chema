@@ -851,8 +851,9 @@ def leer_entregas():
     try:
         with open(libro(), encoding="utf-8") as f:
             for l in f:
-                try: d = json.loads(l); k = (d["sesion"], d["proyecto"], d["que"].lower()); r[k] = {**d, "ts": r[k]["ts"] if k in r else d["ts"]}
-                except (ValueError, KeyError, TypeError, AttributeError): pass    # un renglón a medias no tira la cuenta
+                try: d = {c: str(json.loads(l)[c]) for c in ("ts", "sesion", "proyecto", "que", "tipo", "como", "causa")}
+                except (ValueError, KeyError, TypeError): continue                # un renglón a medias no tira la cuenta
+                k = d["sesion"], d["proyecto"], d["que"].lower(); r[k] = {**d, "ts": r[k]["ts"] if k in r else d["ts"]}
     except FileNotFoundError: pass
     return list(r.values())
 
