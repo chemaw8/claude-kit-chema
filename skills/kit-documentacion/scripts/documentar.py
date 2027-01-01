@@ -79,7 +79,10 @@ def rotas(texto, p):
             except ValueError:
                 continue
             if args[:2] in (['npm', 'run'], ['pnpm', 'run']) and len(args) > 2 and (p / 'package.json').is_file():
-                trae = json.loads((p / 'package.json').read_text(encoding='utf8'))
+                try:
+                    trae = json.loads((p / 'package.json').read_text(encoding='utf8'))
+                except ValueError:
+                    trae = None   # a medio editar: la orden tampoco correría
                 if args[2] not in ((trae.get('scripts') or {}) if isinstance(trae, dict) else {}):
                     fallas.append(f'{i}: package.json no trae «{args[2]}»')
                 continue

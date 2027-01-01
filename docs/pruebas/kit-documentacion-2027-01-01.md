@@ -39,7 +39,7 @@ Es la segunda medición que lo dice. La del 31 de diciembre, con seis proyectos 
 
 ## Qué quedó en la skill
 
-- **Se quitó** todo lo que escribe, examina y aplica: de 528 renglones a 130, sin llamadas a modelos.
+- **Se quitó** todo lo que escribe, examina y aplica: de 528 renglones a unos 140, sin llamadas a modelos.
 - **Quedó `revisar`:** enlaces y archivos que no existen, y qué se agregó a decisiones y pendientes después del README.
 - **En proyectos reales, la primera versión hacía ruido:** dio 16 avisos en cuatro proyectos y los 16 eran falsos, porque un README también nombra lo de otro repositorio o lo que se genera al correr algo. Ahora solo marca lo que estaría en
   una carpeta que sí existe. En doce proyectos ya no da avisos falsos, y señaló dos README que se quedaron atrás: uno tiene 3,327 renglones de decisiones posteriores.

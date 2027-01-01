@@ -150,6 +150,10 @@ class Revisar(unittest.TestCase):
         with unittest.mock.patch.dict(os.environ, {'PATH': '/no-existe'}), contextlib.redirect_stdout(dijo):
             self.assertEqual(documentar.main(['revisar', str(self.p)]), 1)
         self.assertIn('no trae «x»', dijo.getvalue())
+        self.pon('package.json', '{"scripts": ')
+        with contextlib.redirect_stdout(io.StringIO()) as roto:
+            self.assertEqual(documentar.main(['revisar', str(self.p)]), 1)
+        self.assertIn('no trae «x»', roto.getvalue())
         self.assertIn('DECISIONES.md: más nuevo que el README', dijo.getvalue())
 
 if __name__ == '__main__':
