@@ -6,7 +6,7 @@
 
 ## 2. La teoría, con sus palabras
 
-- **Incluir obliga.** «The difficult unity of inclusion rather than the easy unity of exclusion. More is not less» (Venturi, 1966, en la antología de [Radice, 1984, en Jencks y Kropf](https://alice-ch3n81.net/files/data/manifestos/Jencks_Charles_Kropf_Karl_eds_Theories_and_Manifestoes_of_Contemporary_Architecture.pdf)).
+- **Incluir obliga.** «The difficult unity of inclusion rather than the easy unity of exclusion. More is not less» (Venturi, 1966, en la antología de [Jencks y Kropf](https://alice-ch3n81.net/files/data/manifestos/Jencks_Charles_Kropf_Karl_eds_Theories_and_Manifestoes_of_Contemporary_Architecture.pdf)).
 - **Riqueza, no confusión.** «I am for richness of meaning rather than clarity of meaning» (misma fuente).
 - **Un elemento manda.** Dow: «the parts are attached or related to a single dominating element which determines the character of the whole» ([Dow, *Composition*, 1914](https://www.gutenberg.org/cache/epub/45410/pg45410.txt)).
 - **En contra:** la gente prefiere a primera vista sitios de baja complejidad visual y aspecto típico ([Tuch y otros, 2012](https://research.google/pubs/the-role-of-visual-complexity-and-prototypicality-regarding-first-impression-of-websites-working-towards-understanding-aesthetic-judgments/)). Úsalo cuando valga más ser recordado que ser cómodo.

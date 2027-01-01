@@ -9,7 +9,7 @@
 - **Carson:** «Don't mistake legibility for communication» ([sitio de Carson](https://www.davidcarsondesign.com/t/page/42/)). Ser legible no garantiza que algo se comunique.
 - **El matiz en la misma página:** lo que quiere leerse de corrido debe ser al menos bastante legible ([sitio de Carson](https://www.davidcarsondesign.com/t/page/42/); lo dice el autor de la nota).
 - **Licko (Emigre):** «Readers read best what they read most», citada y discutida por Beier, que la sitúa junto a estudios sobre familiaridad ([Beier, tesis RCA, 2009](https://researchonline.rca.ac.uk/957/1/Sofie_Beier_Typeface_Legibility_2009.pdf)). La legibilidad es, en parte, costumbre.
-- **Deconstrucción en serio (Wigley, 1988):** «The flaws are intrinsic to the structure»; dañar desde fuera solo «produces a decorative effect, an aesthetic of danger» (en la antología de [Radice, 1984, en Jencks y Kropf](https://alice-ch3n81.net/files/data/manifestos/Jencks_Charles_Kropf_Karl_eds_Theories_and_Manifestoes_of_Contemporary_Architecture.pdf)). Es la mejor prueba contra el disfraz.
+- **Deconstrucción en serio (Wigley, 1988):** «The flaws are intrinsic to the structure»; dañar desde fuera solo «produces a decorative effect, an aesthetic of danger» (en la antología de [Jencks y Kropf](https://alice-ch3n81.net/files/data/manifestos/Jencks_Charles_Kropf_Karl_eds_Theories_and_Manifestoes_of_Contemporary_Architecture.pdf)). Es la mejor prueba contra el disfraz.
 - **La crítica (Heller, 1993):** se volvió estilo para quien no tenía algo más interesante que hacer ([Heller en *Eye*, «Cult of the ugly»](https://www.eyemagazine.com/feature/article/cult-of-the-ugly)).
 - **Firmeza:** Wigley habla de arquitectura; Carson es un lema, no un método.
 

@@ -6,7 +6,7 @@
 
 ## 2. La teoría, con sus palabras
 
-- **Vitalidad sobre unidad.** «I am for messy vitality over obvious unity» (Venturi, 1966, en [Radice, 1984, en Jencks y Kropf](https://alice-ch3n81.net/files/data/manifestos/Jencks_Charles_Kropf_Karl_eds_Theories_and_Manifestoes_of_Contemporary_Architecture.pdf), mismo libro).
+- **Vitalidad sobre unidad.** «I am for messy vitality over obvious unity» (Venturi, 1966, en [Jencks y Kropf](https://alice-ch3n81.net/files/data/manifestos/Jencks_Charles_Kropf_Karl_eds_Theories_and_Manifestoes_of_Contemporary_Architecture.pdf), mismo libro).
 - **Ambos, no uno u otro.** «I prefer "both-and" to "either-or"»: un elemento puede cumplir dos papeles.
 - **No es vale todo.** «I do not like the incoherence or arbitrariness of incompetent architecture». Se olvida siempre.
 - **Obligación con el conjunto.** «The difficult unity of inclusion rather than the easy unity of exclusion. More is not less». Incluir exige más orden, no menos.

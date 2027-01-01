@@ -111,5 +111,5 @@ Lo que la mayoría espera ver cuando oye el nombre. Es costumbre, no teoría; pe
 2. **Contraste contra el peor fondo:** 4.5:1 en texto, 3:1 en texto grande y controles. Cada ficha dice qué pares suyos no sirven para texto.
 3. **Una cosa manda.** Un color dominante y otro mínimo; nunca partes iguales.
 4. **La textura sale de un proceso real,** no de un filtro.
-5. **En las fichas:** [T] lo escribió el autor, [M] se midió en una obra, [P] es propuesta para hoy. Lo marcado [P] o «propuesta» se cambia sin culpa.
+5. **De dónde sale cada dato:** lo escribió el autor, se midió en una obra o es propuesta para hoy. Unas fichas lo marcan con [T], [M] y [P]; las demás, con la palabra («medido», «propuesta»). La propuesta se cambia sin culpa.
 6. **Inspirarse en la idea, no calcar la obra.** Motivos de una comunidad indígena no se usan sin su consentimiento (ley federal en México; la ficha `mexicana` da el artículo).
