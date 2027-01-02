@@ -305,7 +305,8 @@ main() {
   if [ ! -e "$kit" ] && [ ! -L "$kit" ] && git -C "$kit_viejo" remote get-url origin 2>/dev/null \
       | grep -qE '^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)chemaw8/(claude-)?kit-chema(\.git)?$'; then
     ejecutar mv -- "$kit_viejo" "$kit" || error 'No se pudo mover el kit a su carpeta nueva. No se tocó.'
-    ejecutar git -C "$kit" remote set-url origin "$URL_KIT" || error 'El kit se movió, pero no se pudo cambiar su dirección.'
+    local origen_kit; origen_kit=$(git -C "$kit" remote get-url origin)      # solo cambia el nombre: quien entra por SSH sigue entrando por SSH
+    ejecutar git -C "$kit" remote set-url origin "${origen_kit/claude-kit-chema/kit-chema}" || error 'El kit se movió, pero no se pudo cambiar su dirección.'
   fi
   validar_clon "$kit" chemaw8/kit-chema kit
   if [ ! -d "$kit" ]; then

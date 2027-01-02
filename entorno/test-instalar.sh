@@ -531,12 +531,12 @@ class Instalador(unittest.TestCase):
         """A quien lo tenía como claude-kit-chema se le mueve la carpeta, con lo suyo adentro, y no se baja otra copia; también si ya le había cambiado la dirección."""
         self.corre("--si")
         nuevo = self.home / "Trabajo/proyectos/kit-chema"; viejo = nuevo.with_name("claude-kit-chema")
-        for origen in ("https://github.com/chemaw8/claude-kit-chema.git", "git@github.com:chemaw8/claude-kit-chema.git", "https://github.com/chemaw8/kit-chema"):
+        for origen in ("https://github.com/chemaw8/claude-kit-chema.git", "git@github.com:chemaw8/claude-kit-chema.git", "https://github.com/chemaw8/kit-chema"):      # quien entra por SSH sigue entrando por SSH
             with self.subTest(origen):
                 nuevo.rename(viejo); (viejo / ".git/origin").write_text(origen); (viejo / "nota-mia.txt").write_text("se conserva"); self.log.unlink()
                 self.corre("--si")
                 self.assertFalse(viejo.exists()); self.assertEqual((nuevo / "nota-mia.txt").read_text(), "se conserva")
-                self.assertEqual((nuevo / ".git/origin").read_text(), "https://github.com/chemaw8/kit-chema.git")
+                self.assertEqual((nuevo / ".git/origin").read_text().strip(), origen.replace("claude-", ""))
                 self.assertEqual([a for a in self.llamadas("git") if a[0] == "clone"], [])
 
     def test_15c_nombre_anterior_ajeno(self):
