@@ -4,6 +4,7 @@
   estado                          qué está en el servidor, qué está solo respaldado y qué vive solo en este disco
   respaldar                       sube lo que falte a refs/respaldo/<máquina>/<rama>, sin tocar ninguna rama
   terminar PROYECTO --borrador F  rota CONTINUAR.md, guarda papeleo y notas, respalda, sube y dice qué quedó dónde
+  entregas                        cuántas de las últimas entregas salieron bien a la primera y qué hizo repetir las demás
   salir --sesion F                para el arnés, al terminar una sesión: respalda, y avisa en el escritorio si algo que se podía no quedó a salvo
 
 Nada sale de la máquina hasta que la persona lo autoriza una vez: git config --global kit-chema.subir true. Sin eso, dice qué falta por subir.
@@ -816,6 +817,68 @@ def con_linea_vault(borrador, notas):
     return "\n".join(["\n".join(lineas[:corte]).rstrip("\n"), "", "Vault: actualizado " + ", ".join(f"`{n}`" for n in notas), "", *lineas[corte:]])
 
 
+# ── ¿salió a la primera? ───────────────────────────────────────────────────
+# Lo que dice si el trabajo sirve no son los casos de prueba: es si la persona tuvo que pedir que se corrigiera. No se le pregunta; quien cierra lo lee en la
+# conversación, lo escribe en el borrador y ella lo corrige si no fue así.
+COMO = ("a la primera", "con ajustes", "se rehízo", "sin respuesta")
+def libro(): return os.path.join(ESTADO_LOCAL, "entregas.jsonl")
+
+
+def sacar_entregas(borrador):
+    """La sección «## Entregas» no es estado: se quita del borrador y se guarda aparte. Renglón: «- qué · tipo · cómo salió · causa». Una igual dentro de un bloque de código es un ejemplo."""
+    quedan, filas, cerca, dentro, visto = [], [], "", False, False
+    for l in borrador.split("\n"):
+        m = re.match(r" {0,3}(```+|~~~+)", l)
+        if m: cerca = "" if cerca and m[1].startswith(cerca) else cerca or m[1]
+        if not cerca and not m:
+            if re.fullmatch(r"## +Entregas:?\s*", l, re.I):
+                if visto: raise Alto("el borrador trae dos secciones «## Entregas»: júntalas en una")
+                dentro = visto = True; continue
+            if dentro and (re.match(r"#{1,6} |---\s*$|Vault:", l)): dentro = False
+        if not dentro: quedan.append(l); continue
+        if not l.strip() or " · " not in l and re.match(r"\W*(ningun[oa]|no hubo)\b", l, re.I): continue
+        p = [x.strip() for x in l.strip().lstrip("-*").split(" · ")]
+        if len(p) < 3 or p[2].lower() not in COMO: raise Alto(f"en «## Entregas», este renglón no se entiende: {l.strip()}\nVa así: - <qué se entregó> · <tipo> · {' | '.join(COMO)} · <causa, si no fue a la primera>")
+        if p[2].lower() in COMO[1:3] and len(p) < 4: raise Alto(f"en «## Entregas» falta la causa de «{p[0]}»: qué tuvo que corregir la persona, en pocas palabras")
+        if p[0].lower() in {f["que"].lower() for f in filas}: raise Alto(f"en «## Entregas» hay dos que se llaman «{p[0]}»: dales nombres que las distingan")
+        filas.append({"que": p[0][:120], "tipo": p[1].lower()[:30], "como": p[2].lower(), "causa": " · ".join(p[3:])[:200]})
+    return "\n".join(quedan) if visto else borrador, filas
+
+
+def leer_entregas():
+    """La última palabra de cada entrega, con la fecha de la primera vez: cerrar otra vez la misma conversación corrige, no duplica ni rejuvenece."""
+    r = {}
+    try:
+        with open(libro(), encoding="utf-8") as f:
+            for l in f:
+                try: d = {c: str(json.loads(l)[c]) for c in ("ts", "sesion", "proyecto", "que", "tipo", "como", "causa")}
+                except (ValueError, KeyError, TypeError): continue                # un renglón a medias no tira la cuenta
+                k = d["sesion"], d["proyecto"], d["que"].lower(); r[k] = {**d, "ts": r[k]["ts"] if k in r else d["ts"]}
+    except FileNotFoundError: pass
+    return list(r.values())
+
+
+def anotar_entregas(filas, proyecto, sesion):
+    """El cierre ya está hecho y falta respaldar: contarlo no puede tumbarlo."""
+    if not filas: return
+    base = {"ts": datetime.datetime.now().isoformat(timespec="seconds"), "proyecto": os.path.basename(proyecto), "sesion": os.path.basename(sesion or "") or datetime.date.today().isoformat()}
+    try:
+        os.makedirs(ESTADO_LOCAL, exist_ok=True)
+        with open(libro(), "a", encoding="utf-8") as f: f.writelines(json.dumps({**base, **x}, ensure_ascii=False) + "\n" for x in filas)
+    except OSError as e: print(f"(no pude anotar las entregas: {e})", file=sys.stderr)
+
+
+def contar_entregas(dias=30):
+    desde = (datetime.datetime.now() - datetime.timedelta(days=dias)).isoformat()
+    try: todas = [d for d in leer_entregas() if d["ts"] >= desde]
+    except OSError as e: return f"No pude leer {libro()}: {e}"
+    if not todas: return f"Sin entregas anotadas en {dias} días en esta computadora: se anotan solas al cerrar con /cierre."
+    v = [d for d in todas if d["como"] != "sin respuesta"]; n = {c: sum(d["como"] == c for d in v) for c in COMO}; malas = [d for d in v if d["como"] != COMO[0]]
+    r = [f"{n[COMO[0]]} de {len(v)} entregas salieron a la primera en {dias} días, en esta computadora · {n[COMO[1]]} con ajustes · {n[COMO[2]]} se rehicieron" + (f" · {len(todas) - len(v)} sin respuesta" if len(todas) > len(v) else "")]
+    for t in sorted({d["tipo"] for d in v}): x = [d for d in v if d["tipo"] == t]; r.append(f"  {t}: {sum(d['como'] == COMO[0] for d in x)} de {len(x)}")
+    return "\n".join([*r, *(["Qué hizo repetir:"] if malas else []), *(f"  {d['ts'][:10]} {d['proyecto']}, {d['que']}: {d['causa']}" for d in malas[-8:])])
+
+
 def revisar_notas(vault, notas):
     if not notas: return
     if not os.path.isdir(os.path.join(vault, ".git")): raise Alto(f"no hay un vault con git en {vault}")
@@ -978,6 +1041,7 @@ def terminar(args):
     vault = os.path.abspath(os.path.expanduser(os.environ.get("KIT_VAULT") or "~/vault"))
     copias, pedidas = elegir_copias(args, extra=[proyecto, *([vault] if args.nota else [])])
     revisar_notas(vault, args.nota)
+    borrador, args.entregas = sacar_entregas(borrador)
     borrador = con_linea_vault(borrador, args.nota)
     hoy, raiz = datetime.date.today().isoformat(), copia_de(proyecto)
     papeleo = [os.path.normpath(os.path.join(os.path.relpath(proyecto, raiz), p)) for p in PAPELEO] if raiz else []
@@ -995,6 +1059,7 @@ def terminar(args):
         if raiz:
             try: guardar(raiz, papeleo, f"Cierre {hoy}: {resumen(borrador)}".rstrip(": "))
             except Alto as e: deshacer(); raise Alto(f"{e}\nCONTINUAR.md quedó como estaba" + ("; las notas del vault sí se guardaron" if notas else ""))
+    anotar_entregas(args.entregas, proyecto, args.sesion or sesion_actual())
     filas = atender(copias, respaldar=True, subir=pedidas, esperar=args.esperar)
     fuera = sin_git(raiz, papeleo) if raiz else []
     for f in filas:                                                # si el estado o la bitácora recién escritos no viajan, decir «a salvo» sería falso
@@ -1080,6 +1145,7 @@ def para_el_reporte(args, filas, notas):
     mia = next((f for f in filas if f["repo"] == raiz), filas[0])
     print("\nPara el reporte:\n  GitHub: " + donde_quedo(mia))
     print("  Notas: " + ("; ".join(f"{n} ({cuantos(len(l), 'línea nueva', 'líneas nuevas')})" for n, l in notas) or "ninguna"))
+    if args.entregas: print("  Entregas: " + "; ".join(f"{d['que']}, {d['como']}" + (f" ({d['causa']})" if d["causa"] else "") for d in args.entregas))
     sesion = args.sesion or sesion_actual()
     usd, volver = de_la_sesion(sesion) if sesion and os.path.isfile(sesion) else (None, None)
     if usd is not None: print(f"  Costo: {usd:.2f} USD a precio de lista en toda la conversación, sin contar este mensaje; con un plan no es un cobro")
@@ -1126,12 +1192,13 @@ def main():
     if sys.argv[1:2] == ["salir"]: signal.signal(signal.SIGHUP, signal.SIG_IGN)   # se cierra la terminal: es justo cuando tiene que terminar
     if sys.argv[1:2] == ["revisar-y-subir"] and len(sys.argv) == 5: return revisar_y_subir(*sys.argv[2:])
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("orden", choices=["estado", "respaldar", "terminar", "salir"])
+    ap.add_argument("orden", choices=["estado", "respaldar", "terminar", "entregas", "salir"])
     ap.add_argument("proyecto", nargs="?")
     ap.add_argument("--sesion"); ap.add_argument("--repo", action="append", default=[]); ap.add_argument("--json", action="store_true")
     ap.add_argument("--borrador"); ap.add_argument("--nota", action="append", default=[]); ap.add_argument("--esperar", action="store_true")
     args = ap.parse_args()
     if (args.orden == "terminar") != bool(args.proyecto and args.borrador): ap.error("terminar necesita PROYECTO y --borrador; los demás no los llevan")
+    if args.orden == "entregas": print(contar_entregas()); return 0
     notas = []
     try:
         if args.orden == "terminar": filas, notas = terminar(args)

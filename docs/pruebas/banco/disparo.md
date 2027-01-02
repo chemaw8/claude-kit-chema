@@ -22,6 +22,8 @@ Tres bloques:
 
 - **Diseño (60-65)** — 3 peticiones propias y 3 de frontera con kit-presentaciones y kit-analisis-datos (alta de
   `kit-diseno`, 2027-01-01).
+- **Documentación (66-68)** — 2 peticiones propias y 1 de frontera con kit-redaccion (alta de `kit-documentacion`,
+  2027-01-01).
 
 La columna "frontera?" marca las peticiones que viven en un borde ambiguo entre
 dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
@@ -89,5 +91,8 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 63 | Ponle algo de estilo Bauhaus a la portada del catálogo | kit-diseno | sí |
 | 64 | Hazme unas láminas para presentarle a dirección los resultados del trimestre | kit-presentaciones | sí |
 | 65 | ¿Qué dicen estas ventas por región? Ponme una gráfica | kit-analisis-datos | sí |
+| 66 | ¿La documentación de este proyecto sigue estando al día? | kit-documentacion | no |
+| 67 | Revisa si el README todavía dice la verdad antes de que se lo pase a mi compañera | kit-documentacion | no |
+| 68 | Documenta cómo se da de alta a un proveedor en el área de compras | kit-redaccion | sí (proceso del negocio ↔ README) |
 
 Historia y análisis de fallos previos en `docs/pruebas/disparo-descriptions.md`.

@@ -135,4 +135,5 @@ se anota en el CHANGELOG (ver GOBERNANZA.md).
 | Números, proyecciones, dinero | kit-finanzas |
 | Automatizar un proceso | kit-automatizacion |
 | Correo, minuta, memo, comunicado, documentación | kit-redaccion |
+| Revisar si el README de un proyecto sigue siendo cierto | kit-documentacion |
 | Repartir trabajo entre varios agentes, barrido amplio, "ultracode" | kit-orquestacion |

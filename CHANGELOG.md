@@ -5,6 +5,13 @@
   (Bauhaus, suizo, constructivismo, México 68 y linóleo, Memphis, terminal…) con citas de sus autores, medidas y colores tomados de obras; teoría de percepción, color, letra, interacción y datos con lo firme que es
   cada regla; 13 recetas de Blender con guion y muestra; `letra.py`, que prueba tu título en treinta letras libres y deja la escogida dentro del HTML; `ojo.py`, que mide la página, y `paleta.py`. Cómo le fue, también
   donde pierde: `docs/pruebas/kit-diseno-2027-01-01.md`.
+- **`/cierre` cuenta cuántas entregas salieron a la primera** (2027-01-01). Los casos de prueba ya no distinguen un modo de otro y nadie contaba lo que de verdad importa: si la persona tuvo que pedir que se
+  corrigiera. Quien cierra lo anota en el borrador (`## Entregas`), juzgando por lo que ella pidió después de recibirlo y sin preguntarle; el programa lo saca del estado, lo guarda en
+  `~/.local/state/kit-chema/entregas.jsonl` y lo dice en el reporte para que lo corrija. `cierre.py entregas` da la cuenta de 30 días, por tipo, y qué hizo repetir las demás.
+- **Instalación sin sudo** (2026-12-31). `entorno/instalar.sh` aprovecha las herramientas disponibles, instala Node 22 en `~/.local` si el del sistema no alcanza y solo pide iniciar sesión en GitHub si falta descargar el entorno privado.
+- **Skill nueva: `kit-documentacion`, que solo revisa** (2027-01-01). Su programa dice qué enlaces y archivos del README ya no existen y qué se agregó a decisiones y pendientes después; no usa modelos, no corre nada y no cambia archivos. Con eso, Claude corrige el README y dice qué no probó.
+  También escribía, y se le quitó: en 20 proyectos, un lector que solo tiene los documentos acierta 68 de 100 con el README de hoy, con la skill y con «revisa y mejora este README». Sustituye a la propuesta del PR 145:
+  `docs/pruebas/kit-documentacion-2027-01-01.md`.
 - **`anti-secretos` ya no deja temporales cuando lo mata su plazo** (2026-12-31). Si el hook vencía, el `trap` no corría y su copia de los renglones sospechosos se quedaba en `/tmp`, que en Linux suele ser
   memoria: una revisión en una carpeta con decenas de GB sin seguir dejó 2.7 GB. Ahora todo vive en una carpeta `kit-secretos.*` que la siguiente revisión quita, y los renglones de archivos nuevos tienen
   tope de 50 MB: al pasarlo, bloquea y pide agregar solo lo que va. De paso: en un macOS anterior al 13 los archivos nuevos no se revisaban, porque su `xargs` no conoce `-r` y el error se callaba.
