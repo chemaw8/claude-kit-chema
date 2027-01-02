@@ -3,7 +3,8 @@
 v1.38.0 más lo de diciembre y tres aprobadas el 2027-01-01: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #146 (instalar sin permisos de administrador) y #152 (kit-documentacion, que solo revisa). Son 14 skills. Sigue en borrador #151 (kit-diseno), en mejora.
 
 ## Siguiente paso
-- [ ] **#151 kit-diseno: falta el voto.** Versión nueva congelada en `f422d8e`: idea del tema, logotipos y fotos reales, tres propuestas y memoria del gusto en imagen; el catálogo de estilos se quitó porque no le aportó a quien la pidió. Terminado = escoge la nuestra en 9 o más de 12 pares a ciegas; entonces sello, revisión y se pide permiso para fusionar. Con menos no se fusiona; se rescatan `logo.py` y la memoria de `propuestas.py`.
+- [ ] **#151 kit-diseno: ganó su voto, 9 de 12; falta el permiso para fusionar.** Después del voto se agregaron seis reglas que salen de las notas de la persona. Terminado = fusionado, instalado en las dos máquinas y comprobado que se carga cuando toca.
+- [ ] **`entorno/instalar.sh` sin sudo:** si falta git, curl, python3, node o npm y no hay sudo, el «Arreglo» del semáforo solo dice volver a correr el instalador, y eso falla igual. Terminado = dice cómo conseguir el que falta sin ser administrador, con su prueba.
 - [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
       falla intermitente dice qué prueba fue y por qué.
 - [ ] **Decidir si `cierre.py` se ataca una vez más.** La última ronda completa (la octava) todavía encontró 24 fallas; la novena, solo contra esos arreglos, diez y ninguna grave.

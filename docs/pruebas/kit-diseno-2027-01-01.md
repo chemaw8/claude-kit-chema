@@ -1,13 +1,13 @@
 # kit-diseno · prueba a ciegas del 2027-01-01
 
 **En corto:** la primera versión ganó con jueces de máquina (15 a 2) y empató con la persona que la pidió (5 de 10): no se adoptó. La segunda, un catálogo de siete direcciones, tampoco le aportó. La versión actual saca la idea del
-tema, usa logotipos y fotos reales, propone tres y recuerda en imagen lo que la persona escogió. Le falta su examen: doce pares a ciegas, se adopta con nueve o más.
+tema, usa logotipos y fotos reales, propone tres y recuerda en imagen lo que la persona escogió. **Esta sí ganó: 9 de 12 pares a ciegas, lo que pedía la regla.**
 
 | Vuelta | Qué se probó | Qué escogió la persona | Consecuencia |
 |---|---|---|---|
 | 1 | La skill con 35 fichas de estilo, 20 encargos | 5 de 10 (la regla pedía 6) | No se adopta. Los jueces de máquina dejan de decidir qué gusta |
 | 2 | Siete direcciones listas (minimalista, editorial, premium…) junto a las dos rivales, cinco piezas | De sus 10 favoritas, 5 fueron de las rivales; por azar, 2.5 | Fuera el catálogo. Queda lo que tenían en común: la idea sale del tema |
-| 3 | La versión actual | *Pendiente* | 9 de 12 o más |
+| 3 | La versión actual, 12 encargos nuevos | **9 de 12** (la regla pedía 9): 5 de 6 contra frontend-design y 4 de 6 contra no usar skill | Se adopta |
 
 Todas las reglas se escribieron antes de ver los votos.
 
@@ -17,6 +17,16 @@ Todas las reglas se escribieron antes de ver los votos.
 - **La que menos le gustó, tres de cinco veces,** fue la ilustración plana en bloques de varios colores.
 - **Pidió logotipos reales.** De ahí salió `logo.py`.
 - **Ver sus elecciones pasadas sí ayuda a atinarle:** 73 de 108 votos en pares que los modelos no habían visto, contra 26 de 60 sin ejemplos. Lo que se entiende en tres segundos y nueve rasgos medidos en la imagen no predicen nada (`skills/kit-diseno/referencias/teoria/evidencia.md`).
+
+## El examen de la versión actual
+
+- **Encargos:** doce, escritos por otro modelo con el reparto de lo que la persona más pide: tres pantallas de trabajo, tres tableros, tres láminas, dos páginas y una tienda. Se leyeron cuando la skill ya estaba congelada.
+- **Condiciones iguales para todos:** mismo modelo, mismo esfuerzo, internet y el mismo generador de fotos.
+- **Por qué la escogió:** «tiene más carácter» en siete de las nueve y «la idea» en cinco.
+- **Las tres que perdió:** una se entendía menos que la otra, una usó un objeto que no venía al caso (una carretera en una lámina de costos) y una retrató el producto desde arriba. En una que ganó, no supo qué era el objeto dibujado.
+- **Lo que cambió después:** seis reglas que salen de esas notas (secciones 3 a 5 y `fotos.md`). Se rehicieron las cuatro piezas y las cuatro cambiaron como pidió, una hasta la segunda vuelta. **Estas reglas no pasaron por un voto.**
+- **Costo:** 1.47 USD y 319 s por pieza (mediana), contra 0.57 y 223 con frontend-design y 0.52 y 177 sin skill: hace tres propuestas y termina una.
+- **No mide:** el celular, los estados, ni a otra persona. Tampoco cuánto aporta cada parte por separado.
 
 # La primera versión, con jueces de máquina
 

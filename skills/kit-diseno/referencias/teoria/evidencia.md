@@ -114,5 +114,6 @@ Una sola persona, 18 pares votados a ciegas y cinco piezas con ocho versiones ca
 | Nueve rasgos medidos en la imagen: luz, área oscura, blanco, color, densidad… | ninguno predice; el mejor, 13 de 18 |
 | Qué se entiende en tres segundos y de lejos, según un lector sin contexto | 10 pares a favor, 7 en contra, 1 empate |
 
-- **Para qué sirve:** ver las elecciones antes de diseñar. No para decidir por la persona: falla uno de cada tres.
+- **Con diseños nuevos no sirvió para decidir por la persona.** Antes de un examen de doce pares, los tres modelos vieron sus elecciones y dijeron que ganaría la pieza hecha con esta skill en once, y empate en uno. Ganó nueve; de las tres que perdió no avisaron de ninguna.
+- **Para qué sí:** para empezar cerca de su gusto. Con esa memoria a la vista se hicieron las piezas del examen, aunque no se midió cuánto aporta ella sola.
 - **Límites:** es una persona, los totales de los dos primeros renglones no son los mismos pares, y las elecciones se hicieron sobre piezas de este mismo proyecto.
