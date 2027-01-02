@@ -930,6 +930,48 @@ class Notas(Base):
             self.assertEqual((self.cerrar()[0], self.git(self.p, "rev-parse", "HEAD"), self.git(self.p, "status", "--porcelain")), (2, h, ""))
 
 
+class Entregas(Base):
+    """Cuántas salieron a la primera: se anota al cerrar, no ensucia el estado y corregirla no la duplica."""
+    def cierra(self, r, *renglones, **k):
+        cuerpo = BORRADOR.format("listo").replace("\n\nVault:", "\n\n## Entregas\n" + "\n".join(renglones) + "\n\nVault:", 1); return self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=cuerpo, **{"tabla": True, **k})
+
+    def libro(self):
+        f = pathlib.Path(self.t, "estado", "kit-chema", "entregas.jsonl"); return [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines()] if f.exists() else []
+
+    def test_se_guardan_aparte_y_se_dicen(self):
+        r = self.repo("p"); self.cierra(r, "- informe de junio · datos · con ajustes · faltaba separar el IVA", "", "- correo · redacción · a la primera")
+        with open(os.path.join(r, "CONTINUAR.md"), encoding="utf-8") as f: estado = f.read()
+        self.assertNotIn("Entregas", estado); self.assertIn("Vault: sin cambios", estado); self.assertIn("informe de junio, con ajustes (faltaba separar el IVA); correo, a la primera", self.salida)
+        self.assertEqual([(d["que"], d["tipo"], d["como"], d["proyecto"]) for d in self.libro()], [("informe de junio", "datos", "con ajustes", "p"), ("correo", "redacción", "a la primera", "p")])
+        self.cierra(r, "- informe de junio · datos · se rehízo · el mes estaba mal"); self.correr("entregas", tabla=True)      # la persona lo corrigió
+        self.assertIn("1 de 2 entregas salieron a la primera", self.salida); self.assertIn("1 se rehicieron", self.salida); self.assertIn("el mes estaba mal", self.salida); self.assertNotIn("el IVA", self.salida)
+
+    def test_lo_que_no_se_entiende_no_cierra_a_medias(self):
+        r = self.repo("p"); antes = self.git(r, "rev-parse", "HEAD")
+        for malo, dice in (("- informe", "no se entiende"), ("- informe · datos · quedó bien", "a la primera"), ("- informe · datos · con ajustes", "falta la causa")):
+            self.assertEqual(self.cierra(r, malo)[0], 2, malo); self.assertIn(dice, self.salida); self.assertEqual(self.git(r, "rev-parse", "HEAD"), antes); self.assertEqual(self.libro(), [])
+
+    def test_bordes_del_borrador(self):
+        r = self.repo("p"); ejemplo = "\n\n---\n## Detalle vivo\nAsí se escribe:\n```markdown\n## Entregas\n- informe · datos · a la primera\n```\n"
+        self.assertEqual(self.correr("terminar", r, "--borrador", "-", "--repo", r, entrada=BORRADOR.format("listo") + ejemplo, tabla=True)[0], 0, self.salida); self.assertEqual(self.libro(), [])
+        with open(os.path.join(r, "CONTINUAR.md"), encoding="utf-8") as f: self.assertIn("- informe · datos · a la primera", f.read())
+        self.assertEqual(self.cierra(r, "- Ninguna", "Ninguna entrega hoy.")[0], 0); self.assertEqual(self.libro(), [])
+        self.assertEqual(self.cierra(r, "- Ninguna observación · datos · a la primera", "### Detalle", "lo demás")[0], 0); self.assertEqual([d["que"] for d in self.libro()], ["Ninguna observación"]); os.remove(os.path.join(self.t, "estado", "kit-chema", "entregas.jsonl"))
+        for malo, dice in ((("- a · datos · a la primera", "## Entregas:", "- b · datos · a la primera"), "dos secciones"), (("- correo · correo · a la primera", "- Correo · correo · sin respuesta"), "dos que se llaman")):
+            self.assertEqual(self.cierra(r, *malo)[0], 2); self.assertIn(dice, self.salida); self.assertEqual(self.libro(), [])
+
+    def test_la_cuenta_dice_lo_que_no_sabe_y_corregir_no_la_rejuvenece(self):
+        r = self.repo("p"); f = pathlib.Path(self.t, "estado", "kit-chema", "entregas.jsonl"); f.parent.mkdir(parents=True, exist_ok=True); hace = lambda n: (datetime.datetime.now() - datetime.timedelta(days=n)).isoformat(timespec="seconds")
+        x = lambda que, como, dias: json.dumps({"ts": hace(dias), "proyecto": "p", "sesion": "s", "que": que, "tipo": "datos", "como": como, "causa": "x"})
+        f.write_text("\n".join([x("viejo", "a la primera", 40), x("viejo", "a la primera", 0), x("uno", "a la primera", 3), x("dos", "sin respuesta", 2), "{rota", '{"sesion": "x", "proyecto": "p", "que": "a"}', "[1]"]) + "\n"); self.correr("entregas", tabla=True); self.assertIn("1 de 1 entregas", self.salida); self.assertIn("1 sin respuesta", self.salida); self.assertIn("en esta computadora", self.salida)
+
+    def test_si_no_se_puede_anotar_el_cierre_sigue(self):
+        r = self.repo("p"); os.makedirs(os.path.join(self.t, "estado", "kit-chema", "entregas.jsonl")); self.assertEqual(self.cierra(r, "- correo · correo · a la primera")[0], 0, self.salida)
+        self.assertIn("no pude anotar", self.salida); self.assertIn("GitHub: subido", self.salida)
+
+    def test_sin_nada_anotado_lo_dice(self): self.correr("entregas", tabla=True); self.assertIn("se anotan solas", self.salida)
+
+
 class Reporte(Base):
     """Lo que siempre se pregunta después de cerrar lo contesta el programa, no la memoria del modelo."""
     def linea(self, empieza): return next((l.strip() for l in self.salida.split("Para el reporte:")[-1].split("\n") if l.strip().startswith(empieza)), "")

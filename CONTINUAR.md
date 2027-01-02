@@ -1,9 +1,9 @@
-# CONTINUAR — claude-kit-chema  ·  cierre 2026-12-29  ·  commit d70cfe8 (rama cierre/2026-12-29-b)  ·  cierre limpio: sí
+# CONTINUAR — claude-kit-chema  ·  cierre 2027-01-01  ·  commit edf01d8 (rama main)  ·  cierre limpio: sí
 ## Dónde vamos
-v1.38.0 más `/cierre` con programa (#138), «atacar antes de la primera corrida real» en prueba (#139) y la ficha única con comprobaciones concretas en tres skills (#142), en `main` e
-instalados en laptop y escritorio el 2026-12-29.
+v1.38.0 más lo de diciembre y tres aprobadas el 2027-01-01: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #146 (instalar sin permisos de administrador) y #152 (kit-documentacion, que solo revisa). Son 14 skills. Sigue en borrador #151 (kit-diseno), en mejora.
 
 ## Siguiente paso
+- [ ] **#151 kit-diseno: otra vuelta.** En el voto a ciegas del dueño sacó 5 de 10 y la regla pedía 6, así que no se fusiona como está. Los jueces de máquina no predicen su gusto: se calibra con él. Terminado = gana un voto nuevo con la regla escrita antes, o se cierra.
 - [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
       falla intermitente dice qué prueba fue y por qué.
 - [ ] **Decidir si `cierre.py` se ataca una vez más.** La última ronda completa (la octava) todavía encontró 24 fallas; la novena, solo contra esos arreglos, diez y ninguna grave.
@@ -25,6 +25,7 @@ instalados en laptop y escritorio el 2026-12-29.
 - El dueño: PR en borrador 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar (desde 2026-12-25).
 
 ## Última decisión relevante
+- 2027-01-01  Una skill que escribe documentos no le gana a pedirlo sin ella: queda solo el revisor  → `docs/pruebas/kit-documentacion-2027-01-01.md`
 - 2026-12-29  Con `AGENTS.md` de por medio la ficha va dentro de él y `CLAUDE.md` lo importa  → DECISIONES.md
 - 2026-12-28  `/cierre` comprueba siempre y sube solo con permiso; atacar antes entra en prueba  → DECISIONES.md
 

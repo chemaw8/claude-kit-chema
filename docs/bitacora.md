@@ -862,3 +862,9 @@ Vault: actualizado `temas/Revisión cruzada entre familias de modelos — qué e
 
 «Detalle vivo»:
 - `test_economia.py` (LibreOffice) falló intermitente 3 veces el 2026-11-26; ahora perfil propio y diagnóstico. Si vuelve, guardar su salida.
+
+## 2027-01-01 — rotado desde CONTINUAR.md
+
+«Dónde vamos»:
+v1.38.0 más `/cierre` con programa (#138), «atacar antes de la primera corrida real» en prueba (#139) y la ficha única con comprobaciones concretas en tres skills (#142), en `main` e
+instalados en laptop y escritorio el 2026-12-29.

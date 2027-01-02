@@ -96,6 +96,7 @@ plan() {
   [ "$gestor" != pacman ] || printf 'Al instalar paquetes, pacman actualizará el sistema para evitar una actualización parcial.\n'
   [ "$gestor" != apt-get ] || printf '  %s\n' "$(comando "${privilegio[@]}" apt-get update)"
   printf '  %s\n' "$(comando "${privilegio[@]}" "${sistema[@]}")"
+  printf 'Sin sudo se usarán las herramientas disponibles. Si Node es viejo se instalará node@22 en ~/.local.\n'
   printf 'Se añadirá ~/.local/bin al PATH de esta sesión y de tus archivos de inicio.\n'
   printf 'Si faltan, se descargarán y ejecutarán el instalador oficial de uv y el paquete de Claude Code:\n'
   printf '  %s (UV_INSTALL_DIR=~/.local/bin, UV_NO_MODIFY_PATH=1)\n' "$URL_UV"
@@ -125,7 +126,7 @@ plan() {
   printf '  %s\n  %s\n' "$(comando git clone "$URL_KIT" "$kit")" "$(comando bash "$kit/instalar.sh")"
   printf 'Se comprobará el login de Claude Code; sin --si se ofrecerá: claude auth login\n'
   if [ "$perfil" = completo ]; then
-    printf 'Se comprobará GitHub; sin --si se ofrecerá: gh auth login --hostname github.com --git-protocol https --web\n'
+    printf 'Solo para descargar el entorno se comprobará GitHub; sin --si se ofrecerá: gh auth login --hostname github.com --git-protocol https --web\n'
     printf '  %s\n  exec %s\n' "$(comando gh repo clone "https://github.com/$entorno.git" "$privado")" \
       "$(comando bash "$privado/asistente.sh" "${flags[@]}")"
   fi
@@ -241,7 +242,6 @@ main() {
     "$(comando npm rm -g --prefix "$HOME/.local" @earendil-works/pi-coding-agent)"
   registrar login 'Login de Claude Code' 'claude auth login'
   if [ "$perfil" = completo ]; then
-    registrar github 'Login de GitHub' 'gh auth login --hostname github.com --git-protocol https --web'
     registrar privado 'Clon del entorno con asistente.sh' "$reintento"
   fi
   trap cerrar EXIT
@@ -249,24 +249,19 @@ main() {
   # No se hereda stdin a herramientas que pudieran consumir el script de la tubería.
   if [ "$si" -eq 1 ] && paquetes_instalados; then
     printf 'Paquetes del sistema ya instalados; se continúa sin sudo.\n'
+  elif ! sudo -n true </dev/null >/dev/null 2>&1 && ! { [ "$si" -eq 0 ] && command -v sudo >/dev/null && sudo -v; }; then
+    printf 'Sin sudo: instalación local en ~/.local. Si faltan herramientas, usa el archivo portátil de tu equipo: bash entorno-<arquitectura>.run --prestada (sustituye <arquitectura>).\n'
+    [ "$si" -eq 1 ] || aceptar '¿Continuar con la instalación local?' || error 'Instalación cancelada.'
+    # Si más abajo falta un paquete, el arreglo es autorizar sudo o llevar el portátil; no «vuelve a correr esto».
+    ! command -v sudo >/dev/null 2>&1 || arreglos[sistema]="sudo -v && $reintento"
   else
-    if ! command -v sudo >/dev/null 2>&1; then
-      local instalar_sudo
-      case "$gestor" in
-        pacman) instalar_sudo='pacman -Syu --needed sudo' ;;
-        apt-get) instalar_sudo='apt-get update && apt-get install sudo' ;;
-        dnf) instalar_sudo='dnf install sudo' ;;
-      esac
-      arreglos[sistema]="$(comando su -c "$instalar_sudo") && $reintento"
-      error 'Falta sudo. El arreglo requiere acceso de administrador; también debes tener permiso para usar sudo.'
-    fi
     arreglos[sistema]="sudo -v && $reintento"
     if [ "$gestor" = apt-get ]; then ejecutar "${privilegio[@]}" apt-get update || error 'Falló la actualización del índice de paquetes.'; fi
     ejecutar "${privilegio[@]}" "${sistema[@]}" || error 'Falló la instalación de paquetes (con --si, sudo debe estar autorizado sin preguntas).'
   fi
   export PATH="$HOME/.local/bin:$PATH"
   local herramienta version_node minimo=18
-  for herramienta in git curl python3 node npm gh; do
+  for herramienta in git curl python3 node npm; do
     command -v "$herramienta" >/dev/null 2>&1 || error "No quedó disponible el comando $herramienta."
   done
   # pi 1.11.0 declara engines.node >=22.19.0 (el piso viejo de 20 lo dejaba pasar a medias); en completo lo instala el
@@ -274,8 +269,12 @@ main() {
   { [ "$con_pi" -eq 0 ] && [ "$perfil" != completo ]; } || minimo=22.19.0
   version_node=$(node -p 'process.versions.node') || error 'Node.js no funciona.'
   if ! [[ "$version_node" =~ ^[0-9]+(\.[0-9]+)*$ ]] || ! version_minima "$minimo" "$version_node"; then
-    arreglos[sistema]="$(comando npm i -g --prefix "$HOME/.local" node@22) && $reintento"
-    error "Se necesita Node.js $minimo o posterior."
+    arreglos[sistema]="$(comando npm i -g --prefix "$HOME/.local" --allow-scripts=node node@22) && $reintento"
+    # npm 11 o posterior bloquea el instalador del paquete «node», que es el que baja el programa (visto con npm 12.2.3).
+    ejecutar npm i -g --prefix "$HOME/.local" --allow-scripts=node node@22 || error 'Falló la instalación local de Node.js.'
+    hash -r
+    version_node=$(node -p 'process.versions.node') || error 'Node.js local no funciona.'
+    [[ "$version_node" =~ ^[0-9]+(\.[0-9]+)*$ ]] && version_minima "$minimo" "$version_node" || error "Se necesita Node.js $minimo o posterior."
   fi
   hechos[sistema]=1
   preparar_path
@@ -361,15 +360,17 @@ main() {
     return
   fi
 
-  if ! gh auth status --hostname github.com >/dev/null 2>&1; then
-    [ "$si" -eq 0 ] || error 'Falta el login de GitHub; --si no abre autenticación interactiva.'
-    aceptar '¿Abrir el login de GitHub en esta terminal?' || error 'Sin login de GitHub no se puede clonar el entorno.'
-    gh auth login --hostname github.com --git-protocol https --web <&3 >&3 2>&3 || error 'Falló el login de GitHub.'
-  fi
-  gh auth status --hostname github.com >/dev/null 2>&1 || error 'GitHub sigue sin autenticación válida.'
-  hechos[github]=1
   validar_clon "$privado" "$entorno" privado
   if [ ! -d "$privado" ]; then
+    registrar github 'Login de GitHub' 'gh auth login --hostname github.com --git-protocol https --web'
+    command -v gh >/dev/null || error 'Falta gh para descargar el entorno privado.'
+    if ! gh auth status --hostname github.com >/dev/null 2>&1; then
+      [ "$si" -eq 0 ] || error 'Falta el login de GitHub; --si no abre autenticación interactiva.'
+      aceptar '¿Abrir el login de GitHub en esta terminal?' || error 'Sin login de GitHub no se puede clonar el entorno.'
+      gh auth login --hostname github.com --git-protocol https --web <&3 >&3 2>&3 || error 'Falló el login de GitHub.'
+      gh auth status --hostname github.com >/dev/null 2>&1 || error 'GitHub sigue sin autenticación válida.'
+    fi
+    hechos[github]=1
     # HTTPS evita depender del protocolo SSH configurado en gh. Si git reescribe
     # la URL a SSH, BatchMode impide preguntas de clave o confianza del servidor.
     GH_PROMPT_DISABLED=1 GIT_SSH_COMMAND='ssh -oBatchMode=yes -oStrictHostKeyChecking=yes' \
