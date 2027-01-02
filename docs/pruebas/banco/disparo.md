@@ -20,6 +20,9 @@ Tres bloques:
 - **Estudio a fondo (54-59)** — 3 peticiones propias y 3 de frontera con kit-calculo y kit-research (alta de
   `kit-estudio`, 2026-11-26).
 
+- **Documentación (66-68)** — 2 peticiones propias y 1 de frontera con kit-redaccion (alta de `kit-documentacion`,
+  2027-01-01).
+
 La columna "frontera?" marca las peticiones que viven en un borde ambiguo entre
 dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 
@@ -80,5 +83,8 @@ dos skills; el criterio de cero-confusiones se evalúa sobre ellas.
 | 57 | Tengo el examen el jueves; resuélveme este: con pérdida absoluta y posterior Beta(3, 5), ¿cuál es el estimador bayesiano de θ? | kit-calculo | sí (resolver ↔ estudiar) |
 | 58 | ¿Está bien esta cuenta? Var(X) = E[X²] − E[X] con E[X] = 2 y E[X²] = 7, me da 5 y el libro dice 3 | kit-calculo | sí (revisar cuenta ↔ estudiar) |
 | 59 | Investiga qué dice la literatura sobre técnicas de estudio con evidencia | kit-research | sí (investigar ↔ estudiar) |
+| 66 | ¿La documentación de este proyecto sigue estando al día? | kit-documentacion | no |
+| 67 | Revisa si el README todavía dice la verdad antes de que se lo pase a mi compañera | kit-documentacion | no |
+| 68 | Documenta cómo se da de alta a un proveedor en el área de compras | kit-redaccion | sí (proceso del negocio ↔ README) |
 
 Historia y análisis de fallos previos en `docs/pruebas/disparo-descriptions.md`.

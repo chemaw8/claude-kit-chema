@@ -1,10 +1,9 @@
 # CONTINUAR — claude-kit-chema  ·  cierre 2027-01-01  ·  commit edf01d8 (rama main)  ·  cierre limpio: sí
 ## Dónde vamos
-v1.38.0 más lo de diciembre (#138 a #149), en las dos máquinas. El 2027-01-01 salieron tres propuestas en borrador: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #151 (kit-diseno, sustituye al 147) y #152 (kit-documentacion, solo el revisor; sustituye al 145).
+v1.38.0 más lo de diciembre y tres aprobadas el 2027-01-01: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #146 (instalar sin permisos de administrador) y #152 (kit-documentacion, que solo revisa). Son 14 skills. Sigue en borrador #151 (kit-diseno), en mejora.
 
 ## Siguiente paso
-- [ ] **#151 kit-diseno: el voto del dueño en diez pares a ciegas** (en la Mesa). Terminado = con 6 o más se fusiona; con 5 o menos se cierra y quedan solo `ojo.py`, `paleta.py` y `letra.py` como programas.
-- [ ] **#150 y #152: decidirlos.** Los dos traen su prueba y su sello. Al juntar #151 con #152 el conteo de skills queda en 15 (README y manifiestos).
+- [ ] **#151 kit-diseno: otra vuelta.** En el voto a ciegas del dueño sacó 5 de 10 y la regla pedía 6, así que no se fusiona como está. Los jueces de máquina no predicen su gusto: se calibra con él. Terminado = gana un voto nuevo con la regla escrita antes, o se cierra.
 - [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
       falla intermitente dice qué prueba fue y por qué.
 - [ ] **Decidir si `cierre.py` se ataca una vez más.** La última ronda completa (la octava) todavía encontró 24 fallas; la novena, solo contra esos arreglos, diez y ninguna grave.
@@ -24,10 +23,9 @@ v1.38.0 más lo de diciembre (#138 a #149), en las dos máquinas. El 2027-01-01 
 
 ## Bloqueadores / esperas
 - El dueño: PR en borrador 132 (Node roto y fish) y 91 (kit-insumos): fusionar o cerrar (desde 2026-12-25).
-- El dueño: PR 146 (instalar sin permisos de administrador o con un Node viejo): probado en contenedores Debian y Ubuntu (desde 2026-12-31).
 
 ## Última decisión relevante
-- 2027-01-01  Una skill que escribe documentos no le gana a pedirlo sin ella: queda solo el revisor  → `docs/pruebas/kit-documentacion-2027-01-01.md` (en #152)
+- 2027-01-01  Una skill que escribe documentos no le gana a pedirlo sin ella: queda solo el revisor  → `docs/pruebas/kit-documentacion-2027-01-01.md`
 - 2026-12-29  Con `AGENTS.md` de por medio la ficha va dentro de él y `CLAUDE.md` lo importa  → DECISIONES.md
 - 2026-12-28  `/cierre` comprueba siempre y sube solo con permiso; atacar antes entra en prueba  → DECISIONES.md
 
