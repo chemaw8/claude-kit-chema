@@ -17,7 +17,8 @@ Describe una toma, no un tema. En este orden, en inglés si el generador lo enti
 1. **Quién o qué,** con edad, lugar y oficio: «a Mexican florist in his late forties, canvas apron». Gente de aquí, no de banco de imágenes.
 2. **Qué está haciendo** en ese segundo, sin posar ni ver a la cámara.
 3. **Luz y hora:** «late-morning sun, leafy shadow on the wall», «one warm bulb, blue dusk outside». La luz es lo que la hace cara.
-4. **Cámara:** «35mm, shallow depth of field», «documentary», «studio product photograph, soft side light».
+4. **Cámara y ángulo:** «35mm, shallow depth of field», «documentary», «studio product photograph, soft side light». El ángulo enseña la
+   forma: un tazón o una jarra, a la altura de la mesa («eye level, three-quarter view»); desde arriba se ven planos.
 5. **Dónde va el texto:** «open dark space on the right third». Pídelo desde aquí; no lo tapes después con un velo.
 6. **Siempre:** «no text, no signs, no labels, no logos».
 
@@ -38,6 +39,7 @@ corresponde. Mírala al tamaño en que va a salir.
 - **Grande y decidida** si es la idea: a sangre o en un recorte claro. En una lista de trabajo, chica y siempre igual: ayuda a reconocer, no a presumir.
 - **El color de la página sale de la foto:** un tono oscuro, uno claro y uno vivo, tomados de ella.
 - **Nunca tapes una cara** ni el producto. El texto va en la zona tranquila, con el contraste medido ahí mismo.
+- **Producto en venta:** su nombre, su precio y su botón van debajo de él, en el mismo orden en que se ven en la foto.
 - **Producto recortado:** se apoya en una superficie, con una sombra suave hacia el mismo lado en todos, y a una escala creíble entre sí.
 - **Proporción intacta:** `object-fit: cover` y un encuadre que no corte lo que importa. Nunca estirada.
 - **Ligera:** del doble del tamaño en que se ve, en JPG o WebP. Con `alt` que diga qué pasa en ella.

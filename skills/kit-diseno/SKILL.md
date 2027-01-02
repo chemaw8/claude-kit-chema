@@ -27,8 +27,8 @@ Los programas se corren con la ruta completa de esta skill (abajo, `$K`) y dejan
 - **Qué es y a qué medida:** pantalla, tablero, lámina, página, tienda, cartel. Si va en celular, dilo desde aquí.
 - **Qué ya existe:** logotipo, colores, letra, otras pantallas. Si hay identidad, esa manda y las propuestas varían dentro de ella.
 - **Qué le gusta a quien te lo pide:** `python3 $K/scripts/propuestas.py gusto <pieza>` arma hojas con lo que ha escogido y lo que ha
-  dejado, en imagen. Ábrelas todas antes de pensar en nada y di en dos renglones qué tienen en común. En la prueba con una persona,
-  viéndolas se le atinó 73 de 108 veces; sin verlas, 26 de 60 (`referencias/teoria/evidencia.md`). Si dice que todavía no hay, sigue. Si existe
+  dejado, en imagen. Ábrelas todas antes de pensar en nada y di en dos renglones qué tienen en común. Sirven para empezar
+  cerca, no para decidir por ella (`referencias/teoria/evidencia.md`). Si dice que todavía no hay, sigue. Si existe
   `~/.claude/contexto/GUSTO-VISUAL.md`, léelo.
 
 ## 2. Junta material de verdad, antes de dibujar
@@ -47,13 +47,20 @@ Escribe tres, de una frase, que se distingan en **qué manda, cómo se acomoda y
 
 - la foto o el objeto, y la información acomodada en él · la frase o la cifra que vino a buscar, enorme
 - un objeto del tema que hace el trabajo: el anaquel que se vacía, los globos de chat que se llenan
-- una comparación, una secuencia, un mapa, un plano, una línea de tiempo · un documento de ese oficio: la comanda, el ticket, la bitácora
-- la pura letra · la herramienta misma, abierta en lo que toca hacer
+- el recorrido, si hay un proceso: por dónde pasa, en qué va y dónde se atora · una comparación, un mapa, un plano, una línea de tiempo
+- un documento de ese oficio: la comanda, el ticket, la bitácora · la pura letra · la herramienta misma, abierta en lo que toca hacer
 
-Tres pruebas. Si le cambias el nombre al negocio y la idea sirve igual, no es de este tema. Si la quitas y no se pierde información, es
-adorno. Si el objeto lleva datos, respeta su escala y escribe la cifra; cuando hay que comparar con precisión, gráfica o tabla. Y no repitas
-el acomodo de la última pieza que hiciste. Si te nombran un estilo (Bauhaus, suizo, mexicano…), las tres son lecturas de ése; sus señas, en
-`referencias/estilos/INDICE.md`.
+Cada una pasa estas pruebas, o se cambia:
+
+- **Habla de lo que se dice, no del giro.** Una lámina sobre cuánto cuesta transcribir llamadas no pide una carretera porque el cliente
+  auxilia en carretera: pide que se vea el costo contra el tope.
+- **Se reconoce sola.** Enséñale el puro objeto, recortado, a alguien sin contexto (un subagente): «¿qué es?». Si duda, no sirve de gráfica.
+- **Lo más grande es lo que más importa.** Si el objeto hace ver más lo secundario que lo urgente, cambia el acomodo.
+- Si le cambias el nombre al negocio y sirve igual, no es de este tema. Si la quitas y no se pierde información, es adorno.
+- Con datos, respeta la escala y escribe la cifra. Cuando hay que comparar con precisión, gráfica o tabla.
+
+No repitas el acomodo de la última pieza que hiciste. Si te nombran un estilo (Bauhaus, suizo, mexicano…), las tres son lecturas de ése; sus
+señas, en `referencias/estilos/INDICE.md`.
 
 ## 4. Propón tres, en imagen
 
@@ -66,8 +73,8 @@ el acomodo de la última pieza que hiciste. Si te nombran un estilo (Bauhaus, su
    - **Sí:** enséñale `escoge.html` (en pi, con `mostrar`; en otro lado, di la ruta). Ahí te detienes y esperas. Cuando conteste:
      `python3 $K/scripts/propuestas.py anotar <pieza> escoge.html --escogio 2 --nota "sus palabras"`. Si ninguna, `--escogio ninguna`: también
      enseña; pregunta qué faltó y propón otras. Una pieza confidencial no se anota.
-   - **No:** abre `escoge.png`, que las trae juntas, al lado de las hojas de gusto. ¿Cuál escogería **esa persona**, no tú? Termina esa,
-     deja las otras a la mano, di que la escogiste tú y no anotes nada.
+   - **No:** abre `escoge.png`, que las trae juntas, al lado de las hojas de gusto. ¿Cuál escogería **esa persona**, no tú? Si dos
+     le quedarían bien, la que se entiende antes. Termina esa, deja las otras a la mano, di que la escogiste tú y no anotes nada.
 
 Si pide «hazlo directo», haz una sola: la que escogerías así.
 
@@ -94,7 +101,8 @@ Y en las tres:
   píldoras y puntitos sin función, rótulos en mayúsculas espaciadas, crema con serifa y terracota porque sí, tres o cuatro colores vivos en
   bloques, caricaturas de relleno, letra de sistema. Si pidieron un estilo o ya hay identidad, mandan sus señas.
 - **Oficio.** Dos o tres ejes que se notan; un juego de radios, grosores y separaciones; cifras alineadas; ninguna palabra sola en el
-  último renglón; nada encimado, cortado ni aplastado; contraste de 4.5 a 1, siempre.
+  último renglón; nada encimado, cortado ni aplastado. Los remates se ven terminados: una línea, una flecha o un cable llega a algo y
+  acaba limpio. Contraste de 4.5 a 1, siempre.
 
 ## 6. Mira y corrige, dos vueltas completas
 
