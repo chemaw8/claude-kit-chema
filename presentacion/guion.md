@@ -53,7 +53,7 @@ persona.
 **Contenido:**
 - Subtítulo: instrucciones de calidad que cualquiera instala y usa, sin depender
   de la configuración de nadie.
-- Sello inferior: repositorio `claude-kit-chema` · versión v1.8 · 2026-07-11.
+- Sello inferior: repositorio `kit-chema` · versión v1.8 · 2026-07-11.
 - Fondo navy con el degradado de marca (azul→ámbar) como acento.
 
 ---
@@ -217,8 +217,8 @@ adivinar; el kit trae la guía y dos palabras clave que cambian el trabajo.
 
 **Contenido:**
 - **Tres pasos:**
-  1. `git clone https://github.com/chemaw8/claude-kit-chema.git claude-kit-chema`
-  2. `cd claude-kit-chema`
+  1. `git clone https://github.com/chemaw8/kit-chema.git kit-chema`
+  2. `cd kit-chema`
   3. `./instalar.sh`
 - **No pisa nada:** si ya tienes un `~/.claude/CLAUDE.md`, añade una sección
   marcada al final sin tocar lo tuyo; en actualizaciones posteriores respalda

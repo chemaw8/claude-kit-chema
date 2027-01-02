@@ -73,7 +73,7 @@ primaria (ver reporte):
 ## 4. Arquitectura del paquete
 
 ```
-claude-kit-chema/
+kit-chema/
 ├── README.md                  → qué es, filosofía, instalación (3 pasos + manual)
 ├── INSTRUCTIVO.md             → qué es cada pieza y cómo se usa a diario
 ├── COMO-PEDIR.md              → guía humana: anatomía de una buena petición,

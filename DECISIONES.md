@@ -1,4 +1,4 @@
-# Decisiones — claude-kit-chema
+# Decisiones — kit-chema
 
 Decisiones cerradas del kit, con sus razones y lo que se descartó. Consúltalo antes
 de reabrir una discusión: si algo está aquí y no hay evidencia nueva, ya se decidió.
@@ -457,3 +457,7 @@ pedido normal, así que no se puede decir que ganó; cuenta como el primero de l
 
 **Descartado también:** la frase «el código manda sobre el documento» en el núcleo, porque la evidencia está en disputa ([2610.30571](https://arxiv.org/abs/2610.30571) a favor,
 [2612.33355](https://arxiv.org/abs/2612.33355) sin efecto). **No se tocó** el núcleo ni ninguna description. **Se revisa** si en uso real menos de 8 de cada 10 avisos de la ficha son ciertos.
+
+## 2027-01-01 — El repositorio pasa de `claude-kit-chema` a `kit-chema`
+**Por qué:** lo pidió el dueño: trabaja con cuatro familias de modelos. Medido ese día en pi con el banco de disparo, las cuatro cargan la skill que toca: Kimi 63, GPT 62, Gemini 61 y Claude 59 de 64. **Qué cambió:** el nombre en GitHub, la carpeta, las direcciones y los textos que decían «para Claude» cuando hablan del kit entero.
+Lo que de verdad es de Claude Code (el plugin, `~/.claude`) se queda igual, porque es su nombre real. El plugin y los archivos de estado ya se llamaban `kit-chema`. **Descartado:** dejar un enlace con el nombre viejo, porque por ahí se vuelve a colar. **Los clones viejos** siguen bajando cambios: GitHub redirige; el instalador los mueve.

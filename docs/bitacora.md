@@ -32,7 +32,7 @@ en GitHub. Detalle en la memoria `repos-y-respaldos`, no aquí: este repo es
 público.
 ## Estado: EN USO — v1.10 en `main`; v1.11 en rama, pendiente de council
 El kit está completo, verificado, instalado en el `~/.claude` de José y público
-en github.com/chemaw8/claude-kit-chema. Historia por versión en `CHANGELOG.md`
+en github.com/chemaw8/kit-chema. Historia por versión en `CHANGELOG.md`
 (v1.0 → v1.10). Desde el **2026-07-10** `main` tiene **branch protection activa**:
 todo cambio —incluido el del dueño— entra por PR con los dos checks de CI en
 verde (`límites del kit`, `escaneo de secretos (gitleaks)`); ver `GOBERNANZA.md`.
@@ -847,7 +847,7 @@ v1.38.0 más `/ambicioso` como borrador en `main` (PR 135, council de tres famil
 ## 2026-12-29 — rotado desde CONTINUAR.md
 
 «Última decisión relevante»:
-Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`
+Vault: actualizado `proyectos/kit-chema/kit-chema.md`
 
 ## 2026-12-29 — rotado desde CONTINUAR.md
 

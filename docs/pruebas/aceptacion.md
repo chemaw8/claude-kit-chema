@@ -1,6 +1,6 @@
 # Criterios de aceptación v1.0 — estado y evidencia
 
-Los 8 criterios del spec (`docs/superpowers/specs/2026-07-08-claude-kit-design.md`,
+Los 8 criterios del spec (`docs/superpowers/specs/2026-07-08-kit-chema-design.md`,
 sección 6). Estado al 2026-07-09.
 
 | # | Criterio | Estado | Evidencia |

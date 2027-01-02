@@ -247,7 +247,7 @@ verificada). La redacción de la ficha, en cambio, es juicio y no se scriptea bi
 
 | Artefacto | Dónde | Cómo entra |
 |---|---|---|
-| `/proyecto-init`, `/cierre`, helper | `claude-kit-chema` → `commands/`, `scripts/` | **PR + council** |
+| `/proyecto-init`, `/cierre`, helper | `kit-chema` → `commands/`, `scripts/` | **PR + council** |
 | Este spec | `docs/superpowers/specs/` | rama `spec-comandos-ficha` → PR |
 
 Rama de trabajo: `spec-comandos-ficha`. No se commitea a `main` (branch protection).

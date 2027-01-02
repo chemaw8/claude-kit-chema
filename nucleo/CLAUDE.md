@@ -1,4 +1,4 @@
-# Kit Chema: estándar de calidad para Claude
+# Kit Chema: estándar de calidad para agentes de IA
 
 Las reglas por dominio viven en las skills del kit (tabla al final).
 
@@ -118,7 +118,7 @@ plan corto. Proyecto muy chico → pregunta si estructura completa o mínima.
 ## Mejora del kit
 
 Si el usuario corrige dos veces lo mismo, propón convertir esa corrección en
-regla del kit (repo claude-kit-chema). El cambio entra siempre como PR en
+regla del kit (repo kit-chema). El cambio entra siempre como PR en
 borrador que revisa un council, nunca como commit directo a main; al aprobarse
 se anota en el CHANGELOG (ver GOBERNANZA.md).
 

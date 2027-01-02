@@ -2,14 +2,15 @@
 # Asistente público autónomo: también funciona al recibirlo por curl | bash.
 set -euo pipefail
 
-URL_KIT=https://github.com/chemaw8/claude-kit-chema.git
-URL_ASISTENTE=https://raw.githubusercontent.com/chemaw8/claude-kit-chema/main/entorno/instalar.sh
+URL_KIT=https://github.com/chemaw8/kit-chema.git
+URL_ASISTENTE=https://raw.githubusercontent.com/chemaw8/kit-chema/main/entorno/instalar.sh
 URL_UV=https://astral.sh/uv/install.sh
 PI_VERSION=1.11.0   # la misma que fija manifest/ del entorno privado (claude-entorno)
 PI_PAQUETE=@earendil-works/pi-coding-agent@$PI_VERSION
 perfil= entorno= si=0 dry=0 con_pi=0 con_proyectos=0
 flags=("$@")
-kit="$HOME/Trabajo/proyectos/claude-kit-chema"
+kit="$HOME/Trabajo/proyectos/kit-chema"
+kit_viejo="$HOME/Trabajo/proyectos/claude-kit-chema"   # así se llamó el repositorio hasta el 2027-01-01
 privado="$HOME/Trabajo/proyectos/claude-entorno"
 temporal=
 
@@ -299,7 +300,13 @@ main() {
   else printf 'Aviso: Claude Code no funciona todavía; sigo con el kit (el semáforo dice cómo arreglarlo).\n' >&2; fi
 
   export GIT_TERMINAL_PROMPT=0
-  validar_clon "$kit" chemaw8/claude-kit-chema kit
+  # A quien ya lo tenía con el nombre anterior se le mueve la carpeta; bajar otra copia dejaría dos, y la vieja sin actualizarse.
+  if [ ! -e "$kit" ] && [ ! -L "$kit" ] && [ -e "$kit_viejo" ]; then
+    validar_clon "$kit_viejo" chemaw8/claude-kit-chema kit
+    ejecutar mv -- "$kit_viejo" "$kit" || error 'No se pudo mover el kit a su carpeta nueva. No se tocó.'
+    ejecutar git -C "$kit" remote set-url origin "$URL_KIT" || error 'El kit se movió, pero no se pudo cambiar su dirección.'
+  fi
+  validar_clon "$kit" chemaw8/kit-chema kit
   if [ ! -d "$kit" ]; then
     GIT_SSH_COMMAND='ssh -oBatchMode=yes -oStrictHostKeyChecking=yes' \
       ejecutar git clone "$URL_KIT" "$kit" || error 'No se pudo clonar el kit.'
