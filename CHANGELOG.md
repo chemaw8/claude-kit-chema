@@ -1,10 +1,10 @@
 # Changelog — Kit Chema
 
 ## Sin publicar
-- **Skill nueva: `kit-diseno`, dirección visual con teoría** (2027-01-01). Sustituye a la propuesta kit-ux (PR 147), que perdió a ciegas con quien la pidió, 1 de 8: ganaba siempre lo que tenía carácter. Trae 35 fichas de estilo
-  (Bauhaus, suizo, constructivismo, México 68 y linóleo, Memphis, terminal…) con citas de sus autores, medidas y colores tomados de obras; teoría de percepción, color, letra, interacción y datos con lo firme que es
-  cada regla; 13 recetas de Blender con guion y muestra; `letra.py`, que prueba tu título en treinta letras libres y deja la escogida dentro del HTML; `ojo.py`, que mide la página, y `paleta.py`. Cómo le fue, también
-  donde pierde: `docs/pruebas/kit-diseno-2027-01-01.md`.
+- **Skill nueva: `kit-diseno`, dirección visual** (2027-01-01). Propone tres ideas en imagen, la persona escoge y se termina esa. La idea sale del tema, no de un catálogo de estilos. `logo.py` baja el logotipo vigente de una marca y
+  enseña lo que bajó; `propuestas.py` arma la página para escoger y guarda en imagen lo que escogió y lo que dejó, para verlo antes de la siguiente; `letra.py` prueba tu título en treinta letras libres; `ojo.py` mide la página. Dice qué no
+  puede ser una foto generada y cómo se pide una. Para cuando se nombra un estilo trae 35 fichas con citas, medidas y colores de obras; para 3D, 13 recetas de Blender con guion y muestra. Sustituye a kit-ux (PR 147). Cómo le fue en cada vuelta,
+  también donde perdió: `docs/pruebas/kit-diseno-2027-01-01.md`.
 - **`/cierre` cuenta cuántas entregas salieron a la primera** (2027-01-01). Los casos de prueba ya no distinguen un modo de otro y nadie contaba lo que de verdad importa: si la persona tuvo que pedir que se
   corrigiera. Quien cierra lo anota en el borrador (`## Entregas`), juzgando por lo que ella pidió después de recibirlo y sin preguntarle; el programa lo saca del estado, lo guarda en
   `~/.local/state/kit-chema/entregas.jsonl` y lo dice en el reporte para que lo corrija. `cierre.py entregas` da la cuenta de 30 días, por tipo, y qué hizo repetir las demás.

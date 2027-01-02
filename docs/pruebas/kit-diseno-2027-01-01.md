@@ -1,7 +1,24 @@
 # kit-diseno · prueba a ciegas del 2027-01-01
 
-**En corto:** sin un estilo nombrado, la página con la skill se escoge mucho más que sin ella. Con un estilo nombrado (Bauhaus, Memphis…) el modelo solo lo hace igual, y con la skill la página sirve menos: por eso ahí la
-skill ya no dirige, solo se consulta. En «cuál sirve más» nunca ganó.
+**En corto:** la primera versión ganó con jueces de máquina (15 a 2) y empató con la persona que la pidió (5 de 10): no se adoptó. La segunda, un catálogo de siete direcciones, tampoco le aportó. La versión actual saca la idea del
+tema, usa logotipos y fotos reales, propone tres y recuerda en imagen lo que la persona escogió. Le falta su examen: doce pares a ciegas, se adopta con nueve o más.
+
+| Vuelta | Qué se probó | Qué escogió la persona | Consecuencia |
+|---|---|---|---|
+| 1 | La skill con 35 fichas de estilo, 20 encargos | 5 de 10 (la regla pedía 6) | No se adopta. Los jueces de máquina dejan de decidir qué gusta |
+| 2 | Siete direcciones listas (minimalista, editorial, premium…) junto a las dos rivales, cinco piezas | De sus 10 favoritas, 5 fueron de las rivales; por azar, 2.5 | Fuera el catálogo. Queda lo que tenían en común: la idea sale del tema |
+| 3 | La versión actual | *Pendiente* | 9 de 12 o más |
+
+Todas las reglas se escribieron antes de ver los votos.
+
+## Lo que se aprendió de la vuelta 2
+
+- **Su razón en las cinco piezas fue la misma:** clara, se entiende rápido. Casi todas las que escogió sacan la idea del asunto: un anaquel con los productos, la cortina del local cerrado, los globos de chat que se llenan.
+- **La que menos le gustó, tres de cinco veces,** fue la ilustración plana en bloques de varios colores.
+- **Pidió logotipos reales.** De ahí salió `logo.py`.
+- **Ver sus elecciones pasadas sí ayuda a atinarle:** 73 de 108 votos en pares que los modelos no habían visto, contra 26 de 60 sin ejemplos. Lo que se entiende en tres segundos y nueve rasgos medidos en la imagen no predicen nada (`skills/kit-diseno/referencias/teoria/evidencia.md`).
+
+# La primera versión, con jueces de máquina
 
 Mismo modelo para todo (Claude Opus 5.6), una página por encargo. Juzgan GPT‑6.3 Astra, Kimi k3.1 Pro y Claude Opus 5.6, cada par en los dos órdenes y sin nombres: seis lecturas por par, gana la mayoría. Encargos escritos por otro modelo que quien afinó no leyó. Reglas escritas antes de correr.
 
@@ -32,7 +49,7 @@ La regla pedía ganar más de las que perdiera: **no lo logró**. Por eso la ver
 
 ## Lo que esto no dice
 
-- **La pregunta a los jueces se parece a lo que la skill pide** («una pieza grande», «color en áreas»): las dos salieron de los mismos ocho votos de una persona. El 15 a 2 mide en parte que se siguió la receta. Manda el voto de esa persona en diez pares del examen; si escoge esta en cinco o menos, no se adopta. **Está pendiente:** mientras no vote, esto se queda como propuesta en borrador.
+- **La pregunta a los jueces se parece a lo que la skill pide** («una pieza grande», «color en áreas»): las dos salieron de los mismos ocho votos de una persona. El 15 a 2 mide en parte que se siguió la receta. Manda el voto de esa persona en diez pares del examen. **Votó: 5 de 10, y no se adoptó.** En esos pares los jueces coincidieron con ella en 3, la contradijeron en 4 y empataron en 3.
 - Una página por encargo y brazo; nadie trabajó con ellas.
 - Cuesta más: 2.30 USD y 425 s por página (mediana), contra 1.28 USD y 306 s con `frontend-design`.
 - El 3D no entró al examen. Los 13 guiones de Blender corrieron completos en 5.2.6 en tres revisiones distintas.
@@ -41,3 +58,5 @@ La regla pedía ganar más de las que perdiera: **no lo logró**. Por eso la ver
 ## Council
 
 GPT, Claude y Kimi: **aprobada con cambios, los tres.** Comprobaron en la fuente las citas de siete fichas y cuatro documentos sin hallar ninguna inventada, y recalcularon 246 contrastes y 217 conversiones de color sin errores. Lo que pidieron y se hizo: estas cifras completas con lo que va en contra, licencias de las letras (salieron las tres con Apache), frontera con `frontend-design`, el `doctype` que se movía al meter una letra, la evidencia de la teoría, el conteo del plugin y las menciones personales.
+
+**La versión actual tuvo su propio council** (GPT, Kimi y Claude; aprobada con cambios, los tres). Hallaron que la memoria perdía el número de cada propuesta, que cortaba las de celular, que una foto generada podía pasar por un producto real, que las tres ideas eran tres moldes y que faltaba un camino para un arreglo chico y para cuando nadie contesta. Todo eso se corrigió antes del examen.

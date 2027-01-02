@@ -3,7 +3,7 @@
 v1.38.0 más lo de diciembre y tres aprobadas el 2027-01-01: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #146 (instalar sin permisos de administrador) y #152 (kit-documentacion, que solo revisa). Son 14 skills. Sigue en borrador #151 (kit-diseno), en mejora.
 
 ## Siguiente paso
-- [ ] **#151 kit-diseno: otra vuelta.** En el voto a ciegas del dueño sacó 5 de 10 y la regla pedía 6, así que no se fusiona como está. Los jueces de máquina no predicen su gusto: se calibra con él. Terminado = gana un voto nuevo con la regla escrita antes, o se cierra.
+- [ ] **#151 kit-diseno: falta el voto.** Versión nueva congelada en `f422d8e`: idea del tema, logotipos y fotos reales, tres propuestas y memoria del gusto en imagen; el catálogo de estilos se quitó porque no le aportó a quien la pidió. Terminado = escoge la nuestra en 9 o más de 12 pares a ciegas; entonces sello, revisión y se pide permiso para fusionar. Con menos no se fusiona; se rescatan `logo.py` y la memoria de `propuestas.py`.
 - [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
       falla intermitente dice qué prueba fue y por qué.
 - [ ] **Decidir si `cierre.py` se ataca una vez más.** La última ronda completa (la octava) todavía encontró 24 fallas; la novena, solo contra esos arreglos, diez y ninguna grave.
