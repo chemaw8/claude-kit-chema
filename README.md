@@ -1,17 +1,23 @@
 # Kit Chema
 
-Kit Chema es un paquete distribuible de instrucciones para Claude que produce
-respuestas consistentes, específicas y verificables para cualquier persona de
-Innovattia, sin depender de la configuración personal de nadie.
+Kit Chema es un paquete distribuible de instrucciones para agentes de IA que
+produce respuestas consistentes, específicas y verificables para cualquier
+persona de Innovattia, sin depender de la configuración personal de nadie.
+
+Nació para Claude Code y hoy trabaja con cuatro familias. En pi, con 64
+peticiones de prueba, cargaron la skill que tocaba Kimi en 63, GPT en 62, Gemini
+en 61 y Claude en 59 (2027-01-01; una corrida por familia, y las diez que
+fallaron, repetidas tras corregir la prueba). Hasta ese día el repositorio se
+llamó `claude-kit-chema`; las direcciones viejas siguen funcionando.
 
 ## Qué es
 
-El kit ataca cinco dolores concretos al trabajar con Claude: respuestas
-genéricas que ignoran el contexto de la empresa, supuestos que Claude asume en
-vez de consultar, inconsistencia entre sesiones (cada conversación repite
+El kit ataca cinco dolores concretos al trabajar con un agente: respuestas
+genéricas que ignoran el contexto de la empresa, supuestos que asume en vez de
+consultar, inconsistencia entre sesiones (cada conversación repite
 errores ya corregidos), complacencia ("yes sir" ante propuestas débiles) y
 contaminación del código generado por IA (duplicados, residuos, estilos
-mezclados). Además de las instrucciones para Claude, incluye una guía para que
+mezclados). Además de las instrucciones para el agente, incluye una guía para que
 la persona que pide aprenda a pedir mejor (`COMO-PEDIR.md`).
 
 La arquitectura tiene tres piezas: un núcleo corto que carga siempre con lo
@@ -81,11 +87,11 @@ En Linux con pacman, apt o dnf, abre una terminal como tu usuario normal (no con
 sudo). Necesitas conexión a internet y `curl` para descargar el asistente:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/chemaw8/claude-kit-chema/main/entorno/instalar.sh | bash
+curl -fsSL https://raw.githubusercontent.com/chemaw8/kit-chema/main/entorno/instalar.sh | bash
 ```
 
 El perfil `colega` prepara paquetes base, uv, Claude Code y el kit en
-`~/Trabajo/proyectos/claude-kit-chema`; ofrece pi 1.11.0 como opción (solo en el perfil colega; pide Node ≥ 22.19.0, igual que el perfil completo, cuyo entorno instala pi). El perfil
+`~/Trabajo/proyectos/kit-chema`; ofrece pi 1.11.0 como opción (solo en el perfil colega; pide Node ≥ 22.19.0, igual que el perfil completo, cuyo entorno instala pi). El perfil
 `completo` además pide tu repositorio `dueño/repo`, guía el login de GitHub y
 entrega el control a su `asistente.sh` en `~/Trabajo/proyectos/claude-entorno`.
 No incluye una lista pública de repos privados.
@@ -121,7 +127,7 @@ anti-secretos, rutas-fantasma, backstop-cierre y sello-push, que solo actúa en 
 con el gate activo). Dentro de Claude Code:
 
 ```
-/plugin marketplace add chemaw8/claude-kit-chema
+/plugin marketplace add chemaw8/kit-chema
 /plugin install kit-chema@kit-chema
 ```
 
@@ -148,8 +154,8 @@ recuerda rellenarlas.
 ## (B) Instalación con git clone
 
 ```bash
-git clone https://github.com/chemaw8/claude-kit-chema.git claude-kit-chema
-cd claude-kit-chema
+git clone https://github.com/chemaw8/kit-chema.git kit-chema
+cd kit-chema
 ./instalar.sh
 ```
 
@@ -258,7 +264,7 @@ vocabulario del kit.
   que está funcionando.
 - `COMO-PEDIR.md` — guía humana para pedir bien: anatomía de una petición,
   plantillas por dominio y palabras clave.
-- `docs/superpowers/specs/2026-07-08-claude-kit-design.md` — spec de diseño
+- `docs/superpowers/specs/2026-07-08-kit-chema-design.md` — spec de diseño
   completo, con los principios y el respaldo empírico detrás de cada decisión.
 
 ## Cómo verificar

@@ -14,7 +14,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True; sys.path.insert(0, str(Path(__file__).resolve().parent))
 import propuestas
 
-QUIEN = {"User-Agent": "kit-chema-logo/1.0 (https://github.com/chemaw8/claude-kit-chema)"}      # Wikimedia pide decir quién pregunta
+QUIEN = {"User-Agent": "kit-chema-logo/1.0 (https://github.com/chemaw8/kit-chema)"}      # Wikimedia pide decir quién pregunta
 PROGRAMA = re.compile(rb"<\s*(script|foreignObject)\b|\son\w+\s*=|javascript:", re.I); TOPE = 2_000_000
 
 

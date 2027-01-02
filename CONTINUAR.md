@@ -1,8 +1,10 @@
-# CONTINUAR — claude-kit-chema  ·  cierre 2027-01-01  ·  commit edf01d8 (rama main)  ·  cierre limpio: sí
+# CONTINUAR — kit-chema  ·  cierre 2027-01-01  ·  commit edf01d8 (rama main)  ·  cierre limpio: sí
 ## Dónde vamos
-v1.38.0 más lo de diciembre y cuatro aprobadas el 2027-01-01: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #146 (instalar sin permisos de administrador), #152 (kit-documentacion, que solo revisa) y #151 (kit-diseno: propone tres, la persona escoge y se termina esa). Son 15 skills.
+v2.0.0 (2027-01-02): el repositorio dejó de llamarse `claude-kit-chema`, son 15 skills y se usa con cuatro familias de modelos. Junta 30 cambios, entre ellos kit-diseno (#151), kit-documentacion (#152), entregas a la primera (#150) e instalar sin permisos de administrador (#146).
 
 ## Siguiente paso
+- [ ] **Medir la línea base con la v2.0.0** (`evals-entregables`): la última es del 2026-12-18 con la v1.38.0. Terminado = `estado/ultima-corrida.json` dice v2.0.0.
+- [ ] **La tabla del núcleo no nombra modelo de negocio, cálculo, estudio ni entregables,** y dos de ellas a veces no se cargan en pi (`evals-entregables/disparo_pi.py`). Terminado = se agregan las filas y sube sin que baje otra.
 - [ ] **kit-diseno, con uso real:** las seis reglas que se agregaron después del voto no pasaron por otro, y el celular no entró en la prueba. Terminado = diez encargos de verdad anotados en su memoria de gusto; si en menos de seis escoge una de las tres primeras propuestas, se revisa cómo propone.
 - [ ] **`entorno/instalar.sh` sin sudo:** si falta git, curl, python3, node o npm y no hay sudo, el «Arreglo» del semáforo solo dice volver a correr el instalador, y eso falla igual. Terminado = dice cómo conseguir el que falta sin ser administrador, con su prueba.
 - [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
@@ -30,7 +32,7 @@ v1.38.0 más lo de diciembre y cuatro aprobadas el 2027-01-01: #150 (`/cierre` c
 - 2026-12-29  Con `AGENTS.md` de por medio la ficha va dentro de él y `CLAUDE.md` lo importa  → DECISIONES.md
 - 2026-12-28  `/cierre` comprueba siempre y sube solo con permiso; atacar antes entra en prueba  → DECISIONES.md
 
-Vault: actualizado `proyectos/claude-kit-chema/claude-kit-chema.md`
+Vault: actualizado `proyectos/kit-chema/kit-chema.md`
 
 ---
 ## Detalle vivo

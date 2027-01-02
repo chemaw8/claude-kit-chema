@@ -1,6 +1,10 @@
 # Changelog — Kit Chema
 
-## Sin publicar
+## v2.0.0 — 2027-01-02
+**Deja de ser solo de Claude.** Nombre nuevo (`kit-chema`), quince skills y cuatro familias de modelos que cargan la que toca. Es una versión mayor porque cambia la carpeta y la dirección del repositorio: a quien ya lo tenía, el instalador se la mueve. Junta lo hecho desde el 2026-11-26.
+
+- **El repositorio se llama `kit-chema`** (2027-01-01; antes `claude-kit-chema`). El kit ya se usa con cuatro familias de modelos y el nombre decía una. Las direcciones viejas de GitHub siguen funcionando, también la del instalador. A quien ya lo tenía, `entorno/instalar.sh` le mueve la carpeta y le cambia la dirección,
+  sin bajar otra copia. Si lo instalaste a mano: `mv claude-kit-chema kit-chema && git -C kit-chema remote set-url origin https://github.com/chemaw8/kit-chema.git`.
 - **Skill nueva: `kit-diseno`, dirección visual** (2027-01-01). Propone tres ideas en imagen, la persona escoge y se termina esa. La idea sale del tema, no de un catálogo de estilos. `logo.py` baja el logotipo vigente de una marca y
   enseña lo que bajó; `propuestas.py` arma la página para escoger y guarda en imagen lo que escogió y lo que dejó, para verlo antes de la siguiente; `letra.py` prueba tu título en treinta letras libres; `ojo.py` mide la página. Dice qué no
   puede ser una foto generada y cómo se pide una. Para cuando se nombra un estilo trae 35 fichas con citas, medidas y colores de obras; para 3D, 13 recetas de Blender con guion y muestra. Sustituye a kit-ux (PR 147). Cómo le fue en cada vuelta,
@@ -442,7 +446,7 @@ el código a propósito. Núcleo y descriptions de skills intactos (el gate de d
 
 ## v1.29 — 2026-09-30
 **Instalar todo con un comando.** `entorno/instalar.sh`, el asistente público (corrida ultracode «entorno portable»):
-`curl -fsSL https://raw.githubusercontent.com/chemaw8/claude-kit-chema/main/entorno/instalar.sh | bash`. Detecta la
+`curl -fsSL https://raw.githubusercontent.com/chemaw8/kit-chema/main/entorno/instalar.sh | bash`. Detecta la
 distro (pacman, apt, dnf), instala lo base, `uv` y Claude Code, clona e instala el kit y cierra con un semáforo que
 da el arreglo de cada ✗. Perfil `colega` (kit, y pi si se pide) o `completo`, que pasa el control al asistente
 privado de un repo de entorno (`--entorno dueño/repo`). Núcleo y descriptions intactos.

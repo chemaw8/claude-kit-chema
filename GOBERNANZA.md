@@ -131,7 +131,7 @@ true`, un `git push` desde Claude Code exige un sello de revisión del commit
 en `hooks/README.md`). La branch protection de arriba sigue mandando: el gate no la
 sustituye, la adelanta. Reglas del piloto:
 
-- Repo piloto: este (`claude-kit-chema`), con `kit-chema.pruebas = bash verificar.sh` y
+- Repo piloto: este (`kit-chema`), con `kit-chema.pruebas = bash verificar.sh` y
   revisor `opus` (el autor habitual de las sesiones es Fable; el revisor debe ser otro
   modelo). Los repos NDA quedan fuera hasta decidir la política de confidencialidad del
   revisor.

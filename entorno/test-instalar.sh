@@ -138,6 +138,7 @@ elif nombre == "git":
         if not (destino / ".git/origin").is_file(): sys.exit(1)
         if a[2:] == ["rev-parse", "--show-toplevel"]: print(destino.resolve())
         elif a[2:] == ["remote", "get-url", "origin"]: print((destino / ".git/origin").read_text())
+        elif a[2:5] == ["remote", "set-url", "origin"]: (destino / ".git/origin").write_text(a[5])
         else: sys.exit(84)
     else: sys.exit(83)
 elif nombre == "gh":
@@ -296,7 +297,7 @@ class Instalador(unittest.TestCase):
 
     def test_07_destino_ajeno(self):
         """No ejecuta ni sobrescribe una carpeta ajena al kit."""
-        destino = self.home / "Trabajo/proyectos/claude-kit-chema"
+        destino = self.home / "Trabajo/proyectos/kit-chema"
         destino.mkdir(parents=True)
         propio = destino / "instalar.sh"
         propio.write_text(': > "$HOME/no-debe-ejecutarse"\n')
@@ -514,7 +515,7 @@ class Instalador(unittest.TestCase):
     def test_15_repositorio_incorrecto(self):
         """Rechaza un origin distinto aunque la carpeta tenga instalador."""
         self.corre("--si")
-        origen = self.home / "Trabajo/proyectos/claude-kit-chema/.git/origin"
+        origen = self.home / "Trabajo/proyectos/kit-chema/.git/origin"
         origen.write_text("https://github.com/ejemplo/otro.git")
         instalador = origen.parent.parent / "instalar.sh"
         instalador.write_text(': > "$HOME/no-debe-ejecutarse"\n' + instalador.read_text())
@@ -525,6 +526,27 @@ class Instalador(unittest.TestCase):
         self.assertNotIn("núcleo:", self.salida)
         self.assertFalse((self.home / "no-debe-ejecutarse").exists())
         self.assertEqual(origen.read_text(), "https://github.com/ejemplo/otro.git")
+
+    def test_15b_nombre_anterior(self):
+        """A quien lo tenía como claude-kit-chema se le mueve la carpeta, con lo suyo adentro, y no se baja otra copia; también si ya le había cambiado la dirección."""
+        self.corre("--si")
+        nuevo = self.home / "Trabajo/proyectos/kit-chema"; viejo = nuevo.with_name("claude-kit-chema")
+        for origen in ("https://github.com/chemaw8/claude-kit-chema.git", "git@github.com:chemaw8/claude-kit-chema.git", "https://github.com/chemaw8/kit-chema"):      # quien entra por SSH sigue entrando por SSH
+            with self.subTest(origen):
+                nuevo.rename(viejo); (viejo / ".git/origin").write_text(origen); (viejo / "nota-mia.txt").write_text("se conserva"); self.log.unlink()
+                self.corre("--si")
+                self.assertFalse(viejo.exists()); self.assertEqual((nuevo / "nota-mia.txt").read_text(), "se conserva")
+                self.assertEqual((nuevo / ".git/origin").read_text().strip(), origen.replace("claude-", ""))
+                self.assertEqual([a for a in self.llamadas("git") if a[0] == "clone"], [])
+
+    def test_15c_nombre_anterior_ajeno(self):
+        """Una carpeta con el nombre anterior que no es del kit no se toca, y el kit se baja a la suya."""
+        self.corre("--si")
+        nuevo = self.home / "Trabajo/proyectos/kit-chema"; viejo = nuevo.with_name("claude-kit-chema")
+        nuevo.rename(viejo); (viejo / ".git/origin").write_text("https://github.com/ejemplo/claude-kit-chema.git"); self.log.unlink()
+        self.corre("--si")
+        self.assertEqual((viejo / ".git/origin").read_text(), "https://github.com/ejemplo/claude-kit-chema.git")
+        self.assertTrue((nuevo / "instalar.sh").is_file()); self.assertEqual(len([a for a in self.llamadas("git") if a[0] == "clone"]), 1)
 
     def test_16_completo_repetible(self):
         """Reutiliza el clon privado y permite al asistente privado guiar Claude."""

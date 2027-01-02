@@ -75,7 +75,7 @@ para el juez, `bash scripts/cegar.sh etiquetar <destino> <cand>…` (mapa fuera 
 mide con juez modelo dice si hubo cegado y cómo. Del playbook `eval` de pstack (MIT © Lauren Tan);
 evidencia en `docs/pruebas/pstack-ronda-3.md`.
 
-## Gate de push — prueba en vivo (2026-09-07, repo piloto claude-kit-chema)
+## Gate de push — prueba en vivo (2026-09-07, repo piloto kit-chema)
 
 La única prueba del gate que gasta cuota. Todo lo demás corre sin red
 (`hooks/test-sello-push.sh`, `scripts/sello-push.sh autotest`). Qué se hizo y qué debe verse:
