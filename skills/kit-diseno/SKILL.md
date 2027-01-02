@@ -54,7 +54,9 @@ Cada una pasa estas pruebas, o se cambia:
 
 - **Habla de lo que se dice, no del giro.** Una lámina sobre cuánto cuesta transcribir llamadas no pide una carretera porque el cliente
   auxilia en carretera: pide que se vea el costo contra el tope.
-- **Se reconoce sola.** Enséñale el puro objeto, recortado, a alguien sin contexto (un subagente): «¿qué es?». Si duda, no sirve de gráfica.
+- **La reconoce cualquiera, no solo quien es del oficio.** Una pieza técnica suelta le parece cualquier cosa a los demás,
+  también a quien te hizo el encargo. Enséñale el puro objeto, recortado, a alguien sin contexto (un subagente): «¿qué es?». Si duda, o si es
+  una pieza técnica y no tienes a quién preguntarle, usa otro o ninguno: para un cambio entre dos fechas basta una línea con sus puntos.
 - **Lo más grande es lo que más importa.** Si el objeto hace ver más lo secundario que lo urgente, cambia el acomodo.
 - Si le cambias el nombre al negocio y sirve igual, no es de este tema. Si la quitas y no se pierde información, es adorno.
 - Con datos, respeta la escala y escribe la cifra. Cuando hay que comparar con precisión, gráfica o tabla.
