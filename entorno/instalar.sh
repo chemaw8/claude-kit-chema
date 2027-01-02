@@ -301,8 +301,9 @@ main() {
 
   export GIT_TERMINAL_PROMPT=0
   # A quien ya lo tenía con el nombre anterior se le mueve la carpeta; bajar otra copia dejaría dos, y la vieja sin actualizarse.
-  if [ ! -e "$kit" ] && [ ! -L "$kit" ] && [ -e "$kit_viejo" ]; then
-    validar_clon "$kit_viejo" chemaw8/claude-kit-chema kit
+  # Si esa carpeta es de otra cosa (un fork, otro proyecto) no se toca, y el kit se baja a la suya.
+  if [ ! -e "$kit" ] && [ ! -L "$kit" ] && git -C "$kit_viejo" remote get-url origin 2>/dev/null \
+      | grep -qE '^(https://github\.com/|git@github\.com:|ssh://git@github\.com/)chemaw8/(claude-)?kit-chema(\.git)?$'; then
     ejecutar mv -- "$kit_viejo" "$kit" || error 'No se pudo mover el kit a su carpeta nueva. No se tocó.'
     ejecutar git -C "$kit" remote set-url origin "$URL_KIT" || error 'El kit se movió, pero no se pudo cambiar su dirección.'
   fi

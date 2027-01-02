@@ -528,22 +528,25 @@ class Instalador(unittest.TestCase):
         self.assertEqual(origen.read_text(), "https://github.com/ejemplo/otro.git")
 
     def test_15b_nombre_anterior(self):
-        """A quien lo tenía como claude-kit-chema se le mueve la carpeta, con lo suyo adentro, y no se baja otra copia."""
+        """A quien lo tenía como claude-kit-chema se le mueve la carpeta, con lo suyo adentro, y no se baja otra copia; también si ya le había cambiado la dirección."""
         self.corre("--si")
         nuevo = self.home / "Trabajo/proyectos/kit-chema"; viejo = nuevo.with_name("claude-kit-chema")
-        nuevo.rename(viejo); (viejo / ".git/origin").write_text("https://github.com/chemaw8/claude-kit-chema.git"); (viejo / "nota-mia.txt").write_text("se conserva"); self.log.unlink()
-        self.corre("--si")
-        self.assertFalse(viejo.exists()); self.assertEqual((nuevo / "nota-mia.txt").read_text(), "se conserva")
-        self.assertEqual((nuevo / ".git/origin").read_text(), "https://github.com/chemaw8/kit-chema.git")
-        self.assertEqual([a for a in self.llamadas("git") if a[0] == "clone"], [])
+        for origen in ("https://github.com/chemaw8/claude-kit-chema.git", "git@github.com:chemaw8/claude-kit-chema.git", "https://github.com/chemaw8/kit-chema"):
+            with self.subTest(origen):
+                nuevo.rename(viejo); (viejo / ".git/origin").write_text(origen); (viejo / "nota-mia.txt").write_text("se conserva"); self.log.unlink()
+                self.corre("--si")
+                self.assertFalse(viejo.exists()); self.assertEqual((nuevo / "nota-mia.txt").read_text(), "se conserva")
+                self.assertEqual((nuevo / ".git/origin").read_text(), "https://github.com/chemaw8/kit-chema.git")
+                self.assertEqual([a for a in self.llamadas("git") if a[0] == "clone"], [])
 
     def test_15c_nombre_anterior_ajeno(self):
-        """Una carpeta con el nombre anterior que no es del kit no se mueve."""
+        """Una carpeta con el nombre anterior que no es del kit no se toca, y el kit se baja a la suya."""
         self.corre("--si")
         nuevo = self.home / "Trabajo/proyectos/kit-chema"; viejo = nuevo.with_name("claude-kit-chema")
-        nuevo.rename(viejo); (viejo / ".git/origin").write_text("https://github.com/ejemplo/otro.git")
-        self.corre("--si", rc=1)
-        self.assertIn("origin del clon no corresponde", self.salida); self.assertTrue(viejo.is_dir()); self.assertFalse(nuevo.exists())
+        nuevo.rename(viejo); (viejo / ".git/origin").write_text("https://github.com/ejemplo/claude-kit-chema.git"); self.log.unlink()
+        self.corre("--si")
+        self.assertEqual((viejo / ".git/origin").read_text(), "https://github.com/ejemplo/claude-kit-chema.git")
+        self.assertTrue((nuevo / "instalar.sh").is_file()); self.assertEqual(len([a for a in self.llamadas("git") if a[0] == "clone"]), 1)
 
     def test_16_completo_repetible(self):
         """Reutiliza el clon privado y permite al asistente privado guiar Claude."""
