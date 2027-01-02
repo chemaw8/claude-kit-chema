@@ -3,6 +3,13 @@
 Una foto real convence más que cualquier dibujo de relleno. Primero las de la persona (su carpeta, su sitio, su catálogo). Si no hay,
 se generan; si no se puede, escoge una idea que no la necesite.
 
+## Qué no puede ser una foto generada
+
+- **Nada que alguien vaya a creer o a comprar:** el producto que se vende, el local, el equipo, un cliente, un testimonio, un antes y después.
+  En una propuesta sirve de muestra; si la pieza se va a publicar, dilo en la entrega y pide las de verdad.
+- Sí sirve de ambiente, de fondo, de material o para ilustrar una situación.
+- **Fotos de personas reales,** con su permiso, y pregunta antes de subirlas a un servicio de fuera, también para recortarlas.
+
 ## Cómo se pide
 
 Describe una toma, no un tema. En este orden, en inglés si el generador lo entiende mejor:
@@ -19,7 +26,7 @@ Para una serie (productos de una tienda), repite igual el fondo, la luz y el enc
 **Con Higgsfield** (en pi, con `codemode`): `tools.mcp__higgsfield__generate_image({ context: "para qué es, en una frase", params: { model:
 "auto", use_case: "product", aspect_ratio: "4:5", prompt } })`. `use_case`: `product`, `people_lifestyle`, `portrait_fashion`, `places`. Para
 una persona nueva que se vea real, `model: "soul_2"`. Espera con `jobs_wait`, baja la imagen y ponla junto a la página. `remove_background`
-la recorta. Gasta créditos de la persona: pide las que vayas a usar y di cuántas fueron.
+la recorta. Gasta créditos de la persona: si no te consta que puedes usarlos, pregunta; sin quien conteste, escoge una idea sin foto. Pide solo las que vayas a usar y di cuántas fueron.
 
 ## Antes de usarla, ábrela
 
@@ -28,7 +35,7 @@ corresponde. Mírala al tamaño en que va a salir.
 
 ## Cómo se pone
 
-- **Grande y decidida:** a sangre o en un recorte claro. Chica y con esquinas redondas es adorno.
+- **Grande y decidida** si es la idea: a sangre o en un recorte claro. En una lista de trabajo, chica y siempre igual: ayuda a reconocer, no a presumir.
 - **El color de la página sale de la foto:** un tono oscuro, uno claro y uno vivo, tomados de ella.
 - **Nunca tapes una cara** ni el producto. El texto va en la zona tranquila, con el contraste medido ahí mismo.
 - **Producto recortado:** se apoya en una superficie, con una sombra suave hacia el mismo lado en todos, y a una escala creíble entre sí.

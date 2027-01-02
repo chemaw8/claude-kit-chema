@@ -52,8 +52,16 @@ class Logo(unittest.TestCase):
         for extra, va in (((), "claro.svg"), (("--oscuro",), "oscuro.svg"), (("--nombre",), "letras.svg"), (("--nombre", "--oscuro"), "letras-o.svg")): red = Red(svgl=S); rc, t = self.corre(red, "github", *extra); self.assertTrue(red.pidio[-1][0].endswith(va), (extra, red.pidio[-1])); self.assertIn("https://marca", t)
 
     def test_lo_que_no_sirve_se_salta_y_se_dice(self):
-        for malo, dice in ((SVG.replace(b"<rect", b"<script>x()</script><rect"), "programa"), (SVG.replace(b"<rect", b'<rect onload="x()"'), "programa"), (b"<html>no hay</html>", "no es una imagen"), (b"x" * (logo.TOPE + 1), "2 MB")):
+        for malo, dice in ((SVG.replace(b"<rect", b"<script>x()</script><rect"), "programa"), (SVG.replace(b"<rect", b'<rect onload="x()"'), "programa"), (b"<html>no hay</html>", "no es una imagen"), (b"<!doctype html><body>" + SVG + b"</body>", "no es una imagen"), (SVG[:60], "no es una imagen"), (b"\x89PNG\r\n\x1a\n", "no es una imagen"), (b"x" * (logo.TOPE + 1), "2 MB")):
             rc, t = self.corre(Red(wd={"Q1": entidad("A", "a", ("malo.svg", "preferred", False)), "Q2": entidad("A", "b", ("bueno.svg", "normal", False))}, archivos={"malo.svg": malo}), "A"); self.assertEqual(rc, 0, dice); self.assertIn(dice, t); self.assertEqual((self.d / "a.svg").read_bytes(), SVG)
+
+    def test_el_que_se_llama_igual_gana_aunque_venga_de_la_otra_fuente(self): red = Red(svgl=[{"title": "GitHub Copilot", "route": "https://x/copilot.svg"}], wd={"Q1": entidad("GitHub", "repositorios", ("github.svg", "normal", False))}); rc, t = self.corre(red, "github"); self.assertTrue(red.pidio[-1][0].endswith("github.svg")); self.assertIn("--cual 2: GitHub Copilot", t)
+    def test_si_ninguno_sirve_prueba_en_commons(self): rc, t = self.corre(Red(wd={"Q1": entidad("A", "a", ("malo.svg", "normal", False))}, archivos={"malo.svg": b"nada"}, commons=["A bueno.svg"]), "A"); self.assertEqual(rc, 0); self.assertIn("A bueno.svg", t); self.assertIn("no es una imagen", t)
+    def test_dos_nombres_que_dan_el_mismo_archivo_no_se_pisan(self): self.corre(Red(wd={"Q1": entidad("C", "lenguaje", ("c.svg", "normal", False))}), "C++", "C#"); self.assertEqual(sorted(f.name for f in self.d.iterdir()), ["c-2.svg", "c.svg"]); self.corre(Red(wd={"Q1": entidad("C", "lenguaje", ("c.svg", "normal", False))}), "C", "--oscuro"); self.assertTrue((self.d / "c-oscuro.svg").exists())
+    def test_cual_pide_un_numero_de_la_lista(self):
+        for mal in (("A", "--cual", "0"), ("A", "--cual", "-1"), ("A", "B", "--cual", "2")):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()): self.corre(Red(), *mal)
+    def test_los_que_exporta_illustrator_entran(self): b = b'<?xml version="1.0"?>\n<!-- Generator: Adobe -->\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/x.dtd" [\n<!ENTITY ns "http://a>b">\n]>\n' + SVG + b"\n"; self.assertEqual(logo.limpia(b), (b, ".svg"))
 
     def test_si_no_esta_no_inventa(self):
         rc, t = self.corre(Red(), "Mi Empresa"); self.assertEqual(rc, 1); self.assertIn("no lo encontré. No lo dibujes", t); self.assertFalse(self.d.exists())

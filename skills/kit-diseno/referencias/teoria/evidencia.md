@@ -102,3 +102,17 @@ Limitación: una sola máquina (Arch Linux). Un perfil nuevo podría bajar el di
 2. Datos sobre supervisión de agentes: cambian cada pocos meses.
 3. Artículo 76 Bis de la LFPC y criterios de Profeco.
 4. Partición de palabras en Chromium sin ventana.
+
+## Predecir qué le va a gustar a alguien (prueba propia, 2027-01-01)
+
+Una sola persona, 18 pares votados a ciegas y cinco piezas con ocho versiones cada una. Tres modelos de tres empresas, cada par en los dos órdenes.
+
+| Qué veía el modelo | Aciertos |
+|---|---|
+| Solo el par y el encargo (los diez pares de la segunda votación) | 26 de 60 |
+| También sus otras elecciones, en imagen y con sus razones (los 18 pares, dejando fuera el que se predice) | **73 de 108**; por mayoría 11 pares bien, 3 mal y 4 empatados (p = 0.03) |
+| Nueve rasgos medidos en la imagen: luz, área oscura, blanco, color, densidad… | ninguno predice; el mejor, 13 de 18 |
+| Qué se entiende en tres segundos y de lejos, según un lector sin contexto | 10 pares a favor, 7 en contra, 1 empate |
+
+- **Para qué sirve:** ver las elecciones antes de diseñar. No para decidir por la persona: falla uno de cada tres.
+- **Límites:** es una persona, los totales de los dos primeros renglones no son los mismos pares, y las elecciones se hicieron sobre piezas de este mismo proyecto.

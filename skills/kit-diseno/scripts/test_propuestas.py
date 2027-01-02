@@ -32,18 +32,24 @@ class Gusto(Base):
     def test_de_la_pagina_a_la_memoria_y_de_ahi_a_la_hoja(self):
         for n, c in (("a", "#123456"), ("b", "#fedcba"), ("c", "#00aa00")): (self.d / f"{n}.html").write_text(f"<body style='margin:0;background:{c}'>")
         e = self.d / "escoge.html"; self.dice("hacer", e, "Qué resurtir", *(f"{i}={self.d / n}.html" for i, n in (("anaquel", "a"), ("cifra", "b"), ("señal", "c"))), "--ancho", 320, "--alto", 200)
-        self.assertIn("Anotado: señal", self.dice("anotar", "pantalla", e, "--escogio", "3", "--nota", "más aire")); x = json.loads((propuestas.GUSTO / "elecciones.jsonl").read_text()); self.assertEqual((x["pieza"], x["titulo"], x["escogio"], x["dejo"], x["nota"]), ("pantalla", "Qué resurtir", ["señal"], ["anaquel", "cifra"], "más aire"))
+        self.assertIn("Anotado: señal", self.dice("anotar", "pantalla", e, "--escogio", "3", "--nota", "más aire")); x = json.loads((propuestas.GUSTO / "elecciones.jsonl").read_text()); self.assertEqual((x["pieza"], x["titulo"], x["escogio"], x["dejo"], x["nota"]), ("pantalla", "Qué resurtir", {"3": "señal"}, {"1": "anaquel", "2": "cifra"}, "más aire"))
         t = self.dice("gusto", "pantalla"); h = self.hojas(t); self.assertEqual(len(h), 1); self.assertEqual(self.medida(h[0])[0], propuestas.ANCHO); self.assertIn("dijo «más aire»", t); self.assertIn("1 elecciones, primero las de «pantalla»", t)
         self.assertEqual(self.dice("anotar", "pantalla", e, "--escogio", "1,2").strip(), "Anotado: anaquel, cifra."); self.assertIn("ninguna", self.dice("anotar", "pantalla", e, "--escogio", "ninguna"))
-        for mal in ("4", "0", "la azul"): self.assertIn("del 1 al 3", self.falla("anotar", "pantalla", e, "--escogio", mal))
+        for mal in ("4", "0", "-1", "la azul", "la 2, con la letra de la 1", ""): self.assertIn("del 1 al 3", self.falla("anotar", "pantalla", e, "--escogio", mal))
         self.assertIn("No encuentro", self.falla("anotar", "pantalla", self.d / "no.html", "--escogio", "1")); self.assertIn("no es una página de propuestas", self.falla("anotar", "pantalla", self.d / "a.html", "--escogio", "1"))
 
     def test_primero_lo_de_esa_pieza_en_hojas_que_se_alcanzan_a_ver(self):
-        for k in range(6): propuestas.guarda("lamina" if k == 1 else "pantalla", f"n{k}", [("si", png((0, 90, 0)))], [("no", png((90, 0, 0)))], nota=f"nota {k}")
+        for k in range(6): propuestas.guarda("lamina" if k == 1 else "pantalla", f"n{k}", [("si", png((0, 90, 0)), 1)], [("no", png((90, 0, 0)), 2)], nota=f"nota {k}")
         t = self.dice("gusto", "lamina"); h = self.hojas(t); self.assertGreater(len(h), 1); self.assertTrue(all(self.medida(x)[1] <= propuestas.TOPE for x in h)); self.assertLess(t.index("nota 1"), t.index("nota 5")); self.assertLess(t.index("nota 5"), t.index("nota 0"))
 
+    def test_una_de_celular_sale_completa_y_una_captura_vieja_no_pasa_por_nueva(self):
+        propuestas.guarda("pantalla", "celular", [("a", png((0, 90, 0), 39, 84), 1)], [("b", png((90, 0, 0), 39, 84), 2), ("c", png((0, 0, 90), 39, 84), 3)]); w, h = self.medida(next(propuestas.GUSTO.glob("*.png"))); self.assertEqual(w, propuestas.ANCHO); self.assertTrue(700 <= h <= 800, h)
+        v = self.d / "vieja.png"; v.write_bytes(png((1, 1, 1)))
+        with mock.patch.object(propuestas.subprocess, "run"), self.assertRaises(SystemExit): propuestas.retrata(self.d / "x.html", 10, 10, v)
+        self.assertFalse(v.exists())
+
     def test_sin_historia_lo_dice_y_lo_roto_no_tira_lo_demas(self):
-        self.assertIn("Todavía no hay elecciones", self.dice("gusto", "pantalla")); propuestas.guarda("pantalla", "buena", [("si", png((1, 2, 3)))], [("no", png((3, 2, 1)))], nota="sí está")
+        self.assertIn("Todavía no hay elecciones", self.dice("gusto", "pantalla")); propuestas.guarda("pantalla", "buena", [("si", png((1, 2, 3)), 1)], [("no", png((3, 2, 1)), 2)], nota="sí está")
         with (propuestas.GUSTO / "elecciones.jsonl").open("a") as f: f.write("{a medias\n[1]\n{}\n" + json.dumps({"fecha": "x", "pieza": "pantalla", "titulo": "t", "escogio": [], "dejo": [], "nota": "sin su imagen", "tira": "../../no-hay.png"}) + "\n")
         t = self.dice("gusto"); self.assertIn("sí está", t); self.assertNotIn("sin su imagen", t)
 

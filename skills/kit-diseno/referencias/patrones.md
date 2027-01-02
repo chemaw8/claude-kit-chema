@@ -51,7 +51,7 @@ camionetas  [su gráfica]     [su gráfica]                con su prueba justo d
 
 - Título de la página y su resumen («27 por atender») arriba, con tamaño de título. Luego buscar, 2 o 3 filtros que se usan a diario y cuántos quedan («18 de 60 · Quitar filtros»). Los filtros viven en la dirección, para volver y compartir.
 - Al marcar un renglón, la barra se vuelve la del lote: «6 elegidos · Pedir resurtido · Cancelar». Di si «todos» son los de la página o los 300.
-- Filas de 48 px o más, nombre fuerte y su presentación debajo. El aviso va pegado a su cifra, no en otra columna. Cantidades con − y + y también escribiendo.
+- Filas de 48 px; de 32 a 40 si se trabaja todo el día con ratón y hacen falta más renglones a la vista. Nombre fuerte y su presentación debajo. El aviso va pegado a su cifra, no en otra columna. Cantidades con − y + y también escribiendo.
 - Editar en la celda: Enter guarda y baja, Escape regresa, lo cambiado se distingue hasta que se confirma. Deshacer para todo.
 - Ordenar desde el encabezado con `aria-sort`; el orden inicial es el útil (lo que se acaba primero), no el alfabético.
 - **Falla típica:** tres botones por renglón, repetidos 60 veces.

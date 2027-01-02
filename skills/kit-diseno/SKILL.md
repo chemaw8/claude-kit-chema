@@ -8,76 +8,101 @@ description: 'Estándar Kit Chema para dirección visual: páginas, pantallas de
 
 **La idea sale del tema y la escoge la persona.** Esta skill quiso primero acertar sola y luego repartir estilos de catálogo (minimalista,
 editorial, suizo…). A ciegas, quien la pidió prefirió las piezas cuya idea venía del asunto: un anaquel con lo que falta, la cortina de un
-local cerrado. Ningún programa ni modelo supo predecir qué le gustaría. Así que: idea del tema, material de verdad, tres propuestas a la
-vista, y se termina la que escogió.
+local cerrado. Así que: su gusto a la vista, una idea del tema, material de verdad, tres propuestas, y se termina la que escogió.
+
+Los programas se corren con la ruta completa de esta skill (abajo, `$K`) y dejan sus archivos en tu carpeta de trabajo.
+
+## 0. ¿Qué te pidieron?
+
+| Encargo | Camino |
+|---|---|
+| **Un arreglo puntual** («cámbiale el color», «se encima») | Conserva identidad y composición, cambia eso, pasa por la sección 6 y enseña el antes y el después. Sin propuestas. |
+| **Rediseñar algo que ya existe** | Todo lo de abajo, con su misma marca, letra y componentes en las tres. Un sistema visual nuevo, solo si lo piden. |
+| **Algo nuevo** | Todo lo de abajo. |
+| **Nadie puede contestar** (de noche, un subagente) | Igual, pero en el paso 4 escoges como ahí dice. Si no sabes el giro, el nombre o para qué es, ni está en sus archivos, deja la pregunta y un borrador marcado: no una página final inventada. |
 
 ## 1. Entiende (unos renglones, a la vista)
 
 - **Quién y cuándo:** la persona, el momento, la prisa, y lo primero que viene a saber o a hacer.
 - **Qué es y a qué medida:** pantalla, tablero, lámina, página, tienda, cartel. Si va en celular, dilo desde aquí.
 - **Qué ya existe:** logotipo, colores, letra, otras pantallas. Si hay identidad, esa manda y las propuestas varían dentro de ella.
-- **Qué le gusta a quien te lo pide:** `python3 scripts/propuestas.py gusto <pieza>` arma hojas con lo que ha escogido y lo que ha dejado, en
-  imagen. **Ábrelas todas antes de pensar en nada** y di en dos renglones qué tienen en común. Es lo único que ha servido para acertarle:
-  sin verlas, tres modelos predijeron su elección 26 de 60 veces; viéndolas, 73 de 108. Si existe `~/.claude/contexto/GUSTO-VISUAL.md`, léelo.
+- **Qué le gusta a quien te lo pide:** `python3 $K/scripts/propuestas.py gusto <pieza>` arma hojas con lo que ha escogido y lo que ha
+  dejado, en imagen. Ábrelas todas antes de pensar en nada y di en dos renglones qué tienen en común. En la prueba con una persona,
+  viéndolas se le atinó 73 de 108 veces; sin verlas, 26 de 60 (`referencias/teoria/evidencia.md`). Si dice que todavía no hay, sigue. Si existe
+  `~/.claude/contexto/GUSTO-VISUAL.md`, léelo.
 
 ## 2. Junta material de verdad, antes de dibujar
 
-- **Logotipos reales.** Si la pieza nombra una marca, va su logotipo, no un dibujo parecido ni su inicial en un círculo:
-  `python3 scripts/logo.py WhatsApp OXXO "BBVA México" --en logos`. Abre `logos/hoja.png`: ahí se ve si es la empresa correcta y si se
-  pierde en fondo oscuro. El de la persona está en sus archivos o se le pide; nunca se inventa.
-- **Fotos.** Si hay producto, gente o lugar, va foto y va grande. Primero las suyas; si no hay, se generan: `referencias/fotos.md`.
-- **Textos y datos** tal como son. Lo inventado se dice.
+- **Logotipos reales.** Donde ayude a reconocer una marca va su logotipo, no un dibujo parecido ni su inicial en un círculo:
+  `python3 $K/scripts/logo.py WhatsApp OXXO "BBVA México" --en logos`. Abre `logos/hoja.png`: ahí se ve si es la empresa correcta y si se
+  pierde en fondo oscuro. Poder bajarlo no es permiso: no lo uses para insinuar una alianza o un cliente que no consta. El logotipo de la
+  persona está en sus archivos o se le pide; si no hay, va su nombre en letra y lo dices.
+- **Fotos.** Si hay producto, gente o lugar, una foto real dice más que un dibujo: `referencias/fotos.md`. Una generada es ambiente o muestra;
+  nunca el producto que se vende, el local, un cliente o un testimonio de verdad.
+- **Textos y datos** tal como son. Lo inventado se marca como ejemplo.
 
 ## 3. Encuentra la idea en el tema
 
-Escribe tres, de una frase, que no se parezcan entre sí:
+Escribe tres, de una frase, que se distingan en **qué manda, cómo se acomoda y de qué está hecha**. Algunas puertas, no una lista para llenar:
 
-1. **Lo real manda.** La foto o el objeto ocupa de la mitad a todo el lienzo y la información se acomoda en él.
-2. **La respuesta manda.** La frase o la cifra que vino a buscar, enorme, con un solo color fuerte y lo demás en orden.
-3. **Un objeto del tema hace el trabajo.** El anaquel que se vacía, la cortina que baja, los globos de chat que se llenan: con los datos
-   adentro, no de adorno.
+- la foto o el objeto, y la información acomodada en él · la frase o la cifra que vino a buscar, enorme
+- un objeto del tema que hace el trabajo: el anaquel que se vacía, los globos de chat que se llenan
+- una comparación, una secuencia, un mapa, un plano, una línea de tiempo · un documento de ese oficio: la comanda, el ticket, la bitácora
+- la pura letra · la herramienta misma, abierta en lo que toca hacer
 
-Dos pruebas. Si le cambias el nombre al negocio y la idea sirve igual, no es de este tema. Si la quitas y no se pierde información, es
-adorno. Si te nombran un estilo (Bauhaus, suizo, mexicano…), las tres son lecturas de ése; sus señas, en `referencias/estilos/INDICE.md`.
+Tres pruebas. Si le cambias el nombre al negocio y la idea sirve igual, no es de este tema. Si la quitas y no se pierde información, es
+adorno. Si el objeto lleva datos, respeta su escala y escribe la cifra; cuando hay que comparar con precisión, gráfica o tabla. Y no repitas
+el acomodo de la última pieza que hiciste. Si te nombran un estilo (Bauhaus, suizo, mexicano…), las tres son lecturas de ése; sus señas, en
+`referencias/estilos/INDICE.md`.
 
 ## 4. Propón tres, en imagen
 
 1. **Solo la primera vista,** a su medida, con los mismos textos en las tres. Si puedes lanzar subagentes, una cada quien y a la vez, con
    su idea, las hojas de gusto y las secciones 2, 5 y 6.
 2. **Míralas tú primero,** grandes y a una cuarta parte. La que no firmarías se rehace; no rellenes con una mala para que gane otra.
-3. **Enséñalas:** `python3 scripts/propuestas.py hacer escoge.html "Qué es" anaquel=a.html cifra=b.html cortina=c.html`. En pi, ábrela
-   con `mostrar`; en otro lado, di la ruta. **Ahí te detienes y esperas.**
-4. Cuando escoja: `propuestas.py anotar <pieza> escoge.html --escogio 2`, con sus palabras en `--nota`. Si ninguna, `--escogio ninguna`:
-   también enseña. Pregunta qué faltó y propón otras tres.
+3. **Júntalas:** `python3 $K/scripts/propuestas.py hacer escoge.html "Qué es" anaquel=a.html cifra=b.html comanda=c.html` (en celular,
+   `--ancho 390 --alto 844`).
+4. **¿Hay quién escoja?**
+   - **Sí:** enséñale `escoge.html` (en pi, con `mostrar`; en otro lado, di la ruta). Ahí te detienes y esperas. Cuando conteste:
+     `python3 $K/scripts/propuestas.py anotar <pieza> escoge.html --escogio 2 --nota "sus palabras"`. Si ninguna, `--escogio ninguna`: también
+     enseña; pregunta qué faltó y propón otras. Una pieza confidencial no se anota.
+   - **No:** abre `escoge.png`, que las trae juntas, al lado de las hojas de gusto. ¿Cuál escogería **esa persona**, no tú? Termina esa,
+     deja las otras a la mano, di que la escogiste tú y no anotes nada.
 
-**Si nadie está para escoger** (de noche, sin pantalla, un subagente): haz las tres y abre `escoge.png`, que las trae juntas, al lado de las
-hojas de gusto. ¿Cuál escogería **esa persona**, no tú? Termina esa, deja las otras dos a la mano y no anotes nada: no ha escogido.
-**Sin proponer:** un arreglo a algo que ya existe, o cuando pide «hazlo directo».
+Si pide «hazlo directo», haz una sola: la que escogerías así.
 
 ## 5. Que se entienda y que tenga carácter
 
-- **Una cosa manda.** Lo primero que se lee es lo que vino a saber o a hacer, tres veces más grande que lo demás. Luego dos a cuatro
-  cosas; lo que sobra baja de nivel o se quita. Si hay que explicarla, está mal compuesta.
-- **Junto lo que va junto.** Cada afirmación al lado de su gráfica y de lo que hay que decidir, no el texto en una esquina y la prueba
-  en otra. Un tablero con seis zonas iguales no dice nada: `referencias/patrones.md`.
-- **Color con motivo.** Uno fuerte que salga del tema o de la marca y uno para lo que se aprieta; lo demás, neutro con temperatura. El
-  color dice qué es cada cosa. Tres o cuatro colores vivos en bloques se ven infantiles.
-- **Que no sea plano.** Luz, sombra suave, textura o foto con una razón: el producto apoyado en su superficie, la cortina con su
-  relieve. Rellenos lisos por todos lados se ven baratos.
-- **Letra con voz.** Una con carácter para lo grande y una tranquila para leer, escogidas mirando: `python3 scripts/letra.py prueba "tu
-  título"`; `letra.py pon pagina.html "Hanken Grotesk:300,500"` la deja adentro. Lo que se lee, 15 px o más; lo que acompaña, 13.
-- **Que no se vea hecho por IA.** Fuera: tarjetas iguales en fila, íconos genéricos en círculos, degradado morado, píldoras y puntitos
-  sin función, rótulos en mayúsculas espaciadas, crema con serifa y terracota porque sí, caricaturas de relleno, letra de sistema.
-- **Oficio.** Dos o tres ejes que se notan; un juego de radios, grosores y separaciones; cifras alineadas; ninguna palabra sola en el
-  último renglón; nada encimado, cortado ni aplastado; contraste de 4.5 a 1.
+Primero, para qué es:
 
-## 6. Mira y corrige, dos vueltas
+- **Operar** (pantalla, herramienta): manda la tarea. La densidad es válida: 13 a 15 px, renglones de 32 a 40 px con ratón. No quites una
+  columna que se usa ni le pongas título de portada. Un tablero va con `referencias/patrones.md`, y ahí sus reglas de color mandan.
+- **Leer** (informe, guía, contrato): manda el texto. Columna de 60 a 75 letras, índice si es largo, y nada que interrumpa.
+- **Persuadir** (página, tienda, lámina, cartel): manda una idea, tres veces más grande que lo demás. Luego dos a cuatro cosas.
+
+Y en las tres:
+
+- **Lo primero que se lee es lo que vino a saber o a hacer.** Si hay que explicarlo, está mal compuesto.
+- **Junto lo que va junto.** Cada afirmación al lado de su gráfica y de lo que hay que decidir, no el texto en una esquina y la prueba
+  en otra.
+- **Color con motivo.** Uno fuerte que salga del tema o de la marca y uno para lo que se aprieta; lo demás, neutro con temperatura. El
+  color dice qué es cada cosa.
+- **Que no sea plano.** Luz, sombra suave, textura o foto con una razón: el producto apoyado en su superficie, la cortina con su relieve.
+- **Letra con voz.** Una con carácter para lo grande y una tranquila para leer, escogidas mirando: `python3 $K/scripts/letra.py prueba "tu
+  título"`; `python3 $K/scripts/letra.py pon pagina.html "Hanken Grotesk:300,500"` la deja adentro.
+- **Que no se vea hecho por IA.** Sin un estilo pedido, fuera: tarjetas iguales en fila, íconos genéricos en círculos, degradado morado,
+  píldoras y puntitos sin función, rótulos en mayúsculas espaciadas, crema con serifa y terracota porque sí, tres o cuatro colores vivos en
+  bloques, caricaturas de relleno, letra de sistema. Si pidieron un estilo o ya hay identidad, mandan sus señas.
+- **Oficio.** Dos o tres ejes que se notan; un juego de radios, grosores y separaciones; cifras alineadas; ninguna palabra sola en el
+  último renglón; nada encimado, cortado ni aplastado; contraste de 4.5 a 1, siempre.
+
+## 6. Mira y corrige, dos vueltas completas
 
 1. **Captura y ábrela,** a su medida y a una cuarta parte: ¿qué queda? Haz con ella lo que esa persona vino a hacer.
 2. **Señala qué la delata:** lo más genérico que tenga. Quítalo o cámbialo por algo del tema.
-3. **Mide:** `python3 scripts/ojo.py pagina.html --modo operar|leer|persuadir`. **FALLA** se corrige; **aviso**, corrige o di por qué
-   no; **mirar** es tuyo. Que salga en verde no quiere decir que guste.
-4. Vuelve a capturar. ¿Un arreglo apagó la idea? Regrésalo.
+3. **Mide:** `python3 $K/scripts/ojo.py pagina.html --modo operar` (o `leer`, o `persuadir`). **FALLA** se corrige; **aviso**, corrige o di
+   por qué no; **mirar** es tuyo. Que salga en verde no quiere decir que guste.
+4. **Otra vez desde el 1.** ¿Un arreglo apagó la idea? Regrésalo.
 
 ## 7. Termina la que escogió
 
@@ -101,5 +126,6 @@ hojas de gusto. ¿Cuál escogería **esa persona**, no tú? Termina esa, deja la
 
 ## 9. Entrega
 
-Di qué idea se escogió y qué se cambió, la medición (fallas antes y después), de dónde salieron fotos y logotipos, y lo que no probaste. Si
-copiaste el lenguaje de un autor vivo, de una comunidad o de una marca, dilo: inspirarse en la idea está bien, calcar su obra no.
+Di qué idea se escogió y quién la escogió, la medición (fallas antes y después), de dónde salieron fotos y logotipos, y lo que no probaste.
+De un autor vivo o de una marca se toma el principio, no rasgos que se confundan con los suyos. Los motivos de una comunidad se usan con su
+consentimiento; avisar no lo sustituye.

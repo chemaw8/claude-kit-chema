@@ -7,7 +7,7 @@
 
 El nombre antes del «=» es la idea de esa versión. Cada una se retrata a su medida, sin decir cuál es cuál. En la Mesa de pi su elección te llega sola; en otro lado, abre la página y pídele el número.
 Por qué en imagen: sin ver sus elecciones, tres modelos predijeron qué escogería una persona 26 de 60 veces; viéndolas, 73 de 108.
-Lo que escoge se guarda en esta computadora (~/.local/state/kit-chema/gusto/) y no sale de ella."""
+Lo que escoge se guarda en esta computadora (~/.local/state/kit-chema/gusto/). El agente abre esas hojas, así que le llegan al modelo que uses: una pieza confidencial no se anota."""
 import argparse, base64, datetime, html, json, os, re, struct, subprocess, sys, tempfile, uuid
 from pathlib import Path
 
@@ -28,7 +28,7 @@ document.addEventListener("click",(e)=>{const b=e.target.closest("button");if(!b
 
 
 def retrata(pagina, ancho, alto, sale):
-    nav = ojo.navegador() or sys.exit("Hace falta Chromium, Chrome, Brave o Edge para retratar las propuestas.")
+    nav = ojo.navegador() or sys.exit("Hace falta Chromium, Chrome, Brave o Edge para retratar las propuestas."); Path(sale).unlink(missing_ok=True)      # una captura vieja no pasa por nueva
     with tempfile.TemporaryDirectory(prefix="propuestas-") as t:
         orden = [nav, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--force-color-profile=srgb", "--allow-file-access-from-files", f"--window-size={ancho},{alto}", "--virtual-time-budget=4000", f"--user-data-dir={t}", f"--screenshot={sale}", Path(pagina).resolve().as_uri()]
         if os.environ.get("CI") or hasattr(os, "geteuid") and os.geteuid() == 0: orden.insert(1, "--no-sandbox")
@@ -52,23 +52,22 @@ def hacer(a):
 
 
 def guarda(pieza, titulo, si, no, nota="", fecha=None):
-    """Una elección: si y no son listas de (idea, png). Queda como una tira: a la izquierda y en verde lo que escogió; después, en gris, lo que dejó."""
-    todas = [(n, b, True) for n, b in si] + [(n, b, False) for n, b in no]; w = min(560, (ANCHO - 20 - 14 * (len(todas) - 1)) // len(todas)); alto = round(max(min(h / a, 1.3) for _, b, _ in todas for a, h in [struct.unpack(">II", b[16:24])]) * w)
+    """Una elección: si y no son listas de (idea, png, número que tenía en la página). Queda como una tira: a la izquierda y en verde lo que escogió; después, en gris, lo que dejó. El número se conserva porque la nota puede decir «con la letra de la 1»."""
+    todas = [(*x, True) for x in si] + [(*x, False) for x in no]; largo = max(min(h / a, 2.4) for _, b, *_ in todas for a, h in [struct.unpack(">II", b[16:24])]); w = int(min(560, (ANCHO - 20 - 14 * (len(todas) - 1)) // len(todas), 720 / largo)); alto = round(largo * w)      # la de celular sale angosta, no cortada
     pie = html.escape(f"{pieza} · {titulo}" + (f" · dijo: «{nota}»" if nota else "")); i = uuid.uuid4().hex[:10]; GUSTO.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="propuestas-") as t:
-        for k, (_, b, _) in enumerate(todas): Path(t, f"{k}.png").write_bytes(b)
-        Path(t, "tira.html").write_text("<!doctype html><meta charset=utf-8><style>body{margin:0;padding:8px 10px;background:#fff;font:600 17px system-ui,sans-serif;color:#222}div{display:flex;gap:14px;align-items:flex-start}figure{margin:0;width:%dpx}figcaption{height:26px}img{display:block;width:100%%;max-height:%dpx;object-fit:cover;object-position:top;box-sizing:border-box;border:5px solid #b9b9b9}.si{color:#0a7d33}.si img{border-color:#0a7d33}p{margin:6px 0 0;font-weight:400;height:24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style><div>" % (w, alto) + "".join(f"<figure class={'si' if s else 'no'}><figcaption>{'ESCOGIÓ' if s else 'DEJÓ'}</figcaption><img src={k}.png></figure>" for k, (_, _, s) in enumerate(todas)) + f"</div><p>{pie}</p>", encoding="utf-8")
+        for k, (_, b, *_) in enumerate(todas): Path(t, f"{k}.png").write_bytes(b)
+        Path(t, "tira.html").write_text("<!doctype html><meta charset=utf-8><style>body{margin:0;padding:8px 10px;background:#fff;font:600 17px system-ui,sans-serif;color:#222}div{display:flex;gap:14px;align-items:flex-start}figure{margin:0;width:%dpx}figcaption{height:26px}img{display:block;width:100%%;max-height:%dpx;object-fit:cover;object-position:top;box-sizing:border-box;border:5px solid #b9b9b9}.si{color:#0a7d33}.si img{border-color:#0a7d33}p{margin:6px 0 0;font-weight:400;height:24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}</style><div>" % (w, alto) + "".join(f"<figure class={'si' if s else 'no'}><figcaption>{'ESCOGIÓ' if s else 'DEJÓ'} la {n}</figcaption><img src={k}.png></figure>" for k, (_, _, n, s) in enumerate(todas)) + f"</div><p>{pie}</p>", encoding="utf-8")
         retrata(Path(t, "tira.html"), ANCHO, alto + 74, GUSTO / f"{i}.png")
-    with (GUSTO / "elecciones.jsonl").open("a", encoding="utf-8") as f: f.write(json.dumps({"fecha": fecha or f"{datetime.date.today()}", "pieza": pieza, "titulo": titulo, "escogio": [n for n, _ in si], "dejo": [n for n, _ in no], "nota": nota, "tira": f"{i}.png"}, ensure_ascii=False) + "\n")
+    with (GUSTO / "elecciones.jsonl").open("a", encoding="utf-8") as f: f.write(json.dumps({"fecha": fecha or f"{datetime.date.today()}", "pieza": pieza, "titulo": titulo, "escogio": {str(n): i for i, _, n in si}, "dejo": {str(n): i for i, _, n in no}, "nota": nota, "tira": f"{i}.png"}, ensure_ascii=False) + "\n")
 
 
 def anotar(a):
     t = Path(a.pagina).read_text(encoding="utf-8") if Path(a.pagina).is_file() else sys.exit(f"No encuentro {a.pagina}: es la página que hiciste con «hacer».")
     fotos = [base64.b64decode(x) for x in re.findall(r'src="data:image/png;base64,([^"]+)"', t)]; m = re.search(r"N=(\[[^\]]*\])", t); nombres = [base64.b64decode(x).decode() for x in json.loads(m[1])] if m else []
     if not fotos or len(fotos) != len(nombres): sys.exit(f"{a.pagina} no es una página de propuestas.")
-    cuales = set() if a.escogio == "ninguna" else {int(x) for x in re.findall(r"\d+", a.escogio)}
-    if a.escogio != "ninguna" and not cuales or cuales - set(range(1, len(fotos) + 1)): sys.exit(f"--escogio lleva el número, del 1 al {len(fotos)}, o «ninguna».")
-    P = list(zip(nombres, fotos)); guarda(a.pieza, html.unescape(re.search(r"<title>(.*?)</title>", t)[1]), [x for k, x in enumerate(P, 1) if k in cuales], [x for k, x in enumerate(P, 1) if k not in cuales], a.nota.strip()); print("Anotado: " + (", ".join(nombres[k - 1] for k in sorted(cuales)) or "ninguna") + ".")
+    if not re.fullmatch(r"ninguna|\d+( *, *\d+)*", a.escogio) or (cuales := {int(x) for x in re.findall(r"\d+", a.escogio)}) - set(range(1, len(fotos) + 1)): sys.exit(f"--escogio lleva el número, del 1 al {len(fotos)}, o «ninguna». Lo que pidió cambiar va en --nota.")
+    P = list(zip(nombres, fotos, range(1, len(fotos) + 1))); guarda(a.pieza, html.unescape(re.search(r"<title>(.*?)</title>", t)[1]), [x for x in P if x[2] in cuales], [x for x in P if x[2] not in cuales], a.nota.strip()); print("Anotado: " + (", ".join(nombres[k - 1] for k in sorted(cuales)) or "ninguna") + ".")
 
 
 def gusto(a):
