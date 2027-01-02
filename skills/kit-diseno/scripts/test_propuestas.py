@@ -31,8 +31,8 @@ class Gusto(Base):
 
     def test_de_la_pagina_a_la_memoria_y_de_ahi_a_la_hoja(self):
         for n, c in (("a", "#123456"), ("b", "#fedcba"), ("c", "#00aa00")): (self.d / f"{n}.html").write_text(f"<body style='margin:0;background:{c}'>")
-        e = self.d / "escoge.html"; self.dice("hacer", e, "Qué resurtir", *(f"{i}={self.d / n}.html" for i, n in (("anaquel", "a"), ("cifra", "b"), ("señal", "c"))), "--ancho", 320, "--alto", 200)
-        self.assertIn("Anotado: señal", self.dice("anotar", "pantalla", e, "--escogio", "3", "--nota", "más aire")); x = json.loads((propuestas.GUSTO / "elecciones.jsonl").read_text()); self.assertEqual((x["pieza"], x["titulo"], x["escogio"], x["dejo"], x["nota"]), ("pantalla", "Qué resurtir", {"3": "señal"}, {"1": "anaquel", "2": "cifra"}, "más aire"))
+        e = self.d / "escoge.html"; self.dice("hacer", e, "Qué resurtir N=[1]", *(f"{i}={self.d / n}.html" for i, n in (("anaquel", "a"), ("cifra", "b"), ("señal", "c"))), "--ancho", 320, "--alto", 200)
+        self.assertIn("Anotado: señal", self.dice("anotar", "pantalla", e, "--escogio", "3", "--nota", "más aire")); x = json.loads((propuestas.GUSTO / "elecciones.jsonl").read_text()); self.assertEqual((x["pieza"], x["titulo"], x["escogio"], x["dejo"], x["nota"]), ("pantalla", "Qué resurtir N=[1]", {"3": "señal"}, {"1": "anaquel", "2": "cifra"}, "más aire"))
         t = self.dice("gusto", "pantalla"); h = self.hojas(t); self.assertEqual(len(h), 1); self.assertEqual(self.medida(h[0])[0], propuestas.ANCHO); self.assertIn("dijo «más aire»", t); self.assertIn("1 elecciones, primero las de «pantalla»", t)
         self.assertEqual(self.dice("anotar", "pantalla", e, "--escogio", "1,2").strip(), "Anotado: anaquel, cifra."); self.assertIn("ninguna", self.dice("anotar", "pantalla", e, "--escogio", "ninguna"))
         for mal in ("4", "0", "-1", "la azul", "la 2, con la letra de la 1", ""): self.assertIn("del 1 al 3", self.falla("anotar", "pantalla", e, "--escogio", mal))

@@ -64,7 +64,7 @@ def guarda(pieza, titulo, si, no, nota="", fecha=None):
 
 def anotar(a):
     t = Path(a.pagina).read_text(encoding="utf-8") if Path(a.pagina).is_file() else sys.exit(f"No encuentro {a.pagina}: es la página que hiciste con «hacer».")
-    fotos = [base64.b64decode(x) for x in re.findall(r'src="data:image/png;base64,([^"]+)"', t)]; m = re.search(r"N=(\[[^\]]*\])", t); nombres = [base64.b64decode(x).decode() for x in json.loads(m[1])] if m else []
+    fotos = [base64.b64decode(x) for x in re.findall(r'src="data:image/png;base64,([^"]+)"', t)]; m = re.search(r",N=(\[[^\]]*\]),ver=", t); nombres = [base64.b64decode(x).decode() for x in json.loads(m[1])] if m else []
     if not fotos or len(fotos) != len(nombres): sys.exit(f"{a.pagina} no es una página de propuestas.")
     if not re.fullmatch(r"ninguna|\d+( *, *\d+)*", a.escogio) or (cuales := {int(x) for x in re.findall(r"\d+", a.escogio)}) - set(range(1, len(fotos) + 1)): sys.exit(f"--escogio lleva el número, del 1 al {len(fotos)}, o «ninguna». Lo que pidió cambiar va en --nota.")
     P = list(zip(nombres, fotos, range(1, len(fotos) + 1))); guarda(a.pieza, html.unescape(re.search(r"<title>(.*?)</title>", t)[1]), [x for x in P if x[2] in cuales], [x for x in P if x[2] not in cuales], a.nota.strip()); print("Anotado: " + (", ".join(nombres[k - 1] for k in sorted(cuales)) or "ninguna") + ".")
