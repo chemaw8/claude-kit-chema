@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 test_propuestas.py — la página donde la persona escoge, de verdad en un navegador, y la memoria de lo que escogió."""
-import contextlib, io, json, os, sys, tempfile, time, unittest
+import contextlib, io, json, os, struct, sys, tempfile, time, unittest, zlib
 from pathlib import Path
 from unittest import mock
 
@@ -9,7 +9,7 @@ import ojo, propuestas
 
 
 class Base(unittest.TestCase):
-    def setUp(self): t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name); p = mock.patch.object(propuestas, "GUSTO", self.d / "x/gusto.jsonl"); p.start(); self.addCleanup(p.stop)
+    def setUp(self): t = tempfile.TemporaryDirectory(); self.addCleanup(t.cleanup); self.d = Path(t.name); p = mock.patch.object(propuestas, "GUSTO", self.d / "x/gusto"); p.start(); self.addCleanup(p.stop)
     def dice(self, *a):
         b = io.StringIO()
         with contextlib.redirect_stdout(b): propuestas.main([str(x) for x in a])
@@ -19,21 +19,33 @@ class Base(unittest.TestCase):
         return str(e.exception.code)
 
 
+def png(c, w=40, h=25):
+    """Un PNG de verdad, de un solo color."""
+    b = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d)); return b"\x89PNG\r\n\x1a\n" + b(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + b(b"IDAT", zlib.compress((b"\0" + bytes(c) * w) * h)) + b(b"IEND", b"")
+
+
+@unittest.skipUnless(ojo.navegador() or os.environ.get("CI"), "sin navegador")
 class Gusto(Base):
-    def test_sin_historia_lo_dice_y_propone_como_empezar(self): self.assertIn("Todavía no hay elecciones", self.dice("gusto", "pantalla"))
+    def hojas(self, t): return [Path(x.strip()) for x in t.splitlines() if x.strip().endswith(".png")]
+    def medida(self, f): return struct.unpack(">II", f.read_bytes()[16:24])
 
-    def test_ordena_por_lo_que_escoge_de_lo_que_vio_primero_en_esa_pieza(self):
-        self.dice("anotar", "pantalla", "--escogio", "suizo", "--entre", "minimal,suizo,premium"); self.dice("anotar", "pantalla", "--escogio", "suizo", "--entre", "suizo, calida", "--nota", "más aire")
-        t = self.dice("anotar", "lamina", "--escogio", "minimal", "--entre", "minimal,premium"); self.assertIn("En «lamina»: minimal 1 de 1 · premium 0 de 1", t); self.assertIn("En todo: suizo 2 de 2 · minimal 1 de 2", t)
-        self.assertIn("dijo: más aire", self.dice("gusto", "pantalla")); self.assertIn("En todo: suizo 2 de 2", self.dice("gusto"))
+    def test_de_la_pagina_a_la_memoria_y_de_ahi_a_la_hoja(self):
+        for n, c in (("a", "#123456"), ("b", "#fedcba"), ("c", "#00aa00")): (self.d / f"{n}.html").write_text(f"<body style='margin:0;background:{c}'>")
+        e = self.d / "escoge.html"; self.dice("hacer", e, "Qué resurtir", *(f"{i}={self.d / n}.html" for i, n in (("anaquel", "a"), ("cifra", "b"), ("señal", "c"))), "--ancho", 320, "--alto", 200)
+        self.assertIn("Anotado: señal", self.dice("anotar", "pantalla", e, "--escogio", "3", "--nota", "más aire")); x = json.loads((propuestas.GUSTO / "elecciones.jsonl").read_text()); self.assertEqual((x["pieza"], x["titulo"], x["escogio"], x["dejo"], x["nota"]), ("pantalla", "Qué resurtir", ["señal"], ["anaquel", "cifra"], "más aire"))
+        t = self.dice("gusto", "pantalla"); h = self.hojas(t); self.assertEqual(len(h), 1); self.assertEqual(self.medida(h[0])[0], propuestas.ANCHO); self.assertIn("dijo «más aire»", t); self.assertIn("1 elecciones, primero las de «pantalla»", t)
+        self.assertEqual(self.dice("anotar", "pantalla", e, "--escogio", "1,2").strip(), "Anotado: anaquel, cifra."); self.assertIn("ninguna", self.dice("anotar", "pantalla", e, "--escogio", "ninguna"))
+        for mal in ("4", "0", "la azul"): self.assertIn("del 1 al 3", self.falla("anotar", "pantalla", e, "--escogio", mal))
+        self.assertIn("No encuentro", self.falla("anotar", "pantalla", self.d / "no.html", "--escogio", "1")); self.assertIn("no es una página de propuestas", self.falla("anotar", "pantalla", self.d / "a.html", "--escogio", "1"))
 
-    def test_ninguna_tambien_cuenta_y_lo_que_no_vio_no(self):
-        self.assertIn("minimal 0 de 1", self.dice("anotar", "tienda", "--escogio", "ninguna", "--entre", "minimal,premium")); self.assertIn("no está entre", self.falla("anotar", "tienda", "--escogio", "suizo", "--entre", "minimal,premium"))
+    def test_primero_lo_de_esa_pieza_en_hojas_que_se_alcanzan_a_ver(self):
+        for k in range(6): propuestas.guarda("lamina" if k == 1 else "pantalla", f"n{k}", [("si", png((0, 90, 0)))], [("no", png((90, 0, 0)))], nota=f"nota {k}")
+        t = self.dice("gusto", "lamina"); h = self.hojas(t); self.assertGreater(len(h), 1); self.assertTrue(all(self.medida(x)[1] <= propuestas.TOPE for x in h)); self.assertLess(t.index("nota 1"), t.index("nota 5")); self.assertLess(t.index("nota 5"), t.index("nota 0"))
 
-    def test_un_renglon_roto_no_tira_lo_demas(self):
-        self.dice("anotar", "pantalla", "--escogio", "suizo", "--entre", "suizo,minimal")
-        with propuestas.GUSTO.open("a") as f: f.write("{a medias\n[1]\n{}\n")
-        self.assertIn("suizo 1 de 1", self.dice("gusto"))
+    def test_sin_historia_lo_dice_y_lo_roto_no_tira_lo_demas(self):
+        self.assertIn("Todavía no hay elecciones", self.dice("gusto", "pantalla")); propuestas.guarda("pantalla", "buena", [("si", png((1, 2, 3)))], [("no", png((3, 2, 1)))], nota="sí está")
+        with (propuestas.GUSTO / "elecciones.jsonl").open("a") as f: f.write("{a medias\n[1]\n{}\n" + json.dumps({"fecha": "x", "pieza": "pantalla", "titulo": "t", "escogio": [], "dejo": [], "nota": "sin su imagen", "tira": "../../no-hay.png"}) + "\n")
+        t = self.dice("gusto"); self.assertIn("sí está", t); self.assertNotIn("sin su imagen", t)
 
 
 class Pagina(Base):
@@ -45,15 +57,15 @@ class Pagina(Base):
         self.assertIn("al menos dos", self.falla("hacer", self.d / "e.html", "T", f"minimal={self.ab[0]}")); self.assertIn("no-hay.html", self.falla("hacer", self.d / "e.html", "T", f"minimal={self.ab[0]}", "premium=no-hay.html"))
 
     @unittest.skipUnless(ojo.navegador() or os.environ.get("CI"), "sin navegador")
-    def test_se_escoge_sin_ver_cual_es_cual_y_llega_la_direccion(self):
-        s = self.d / "sub/escoge.html"; t = self.dice("hacer", s, "Tablero <de prueba>", f"minimal={self.ab[0]}", f"premium={self.ab[1]}", "--ancho", 320, "--alto", 200); self.assertIn("1 minimal, 2 premium", t)
-        h = s.read_text(); self.assertNotIn("premium", h); self.assertIn("Tablero &lt;de prueba&gt;", h); self.assertEqual(h.count("data:image/png;base64,"), 2)
+    def test_se_escoge_sin_ver_cual_es_cual_y_llega_la_idea(self):
+        s = self.d / "sub/escoge.html"; t = self.dice("hacer", s, "Tablero <de prueba>", f"anaquel={self.ab[0]}", f"señal={self.ab[1]}", "--ancho", 320, "--alto", 200); self.assertIn("1 anaquel, 2 señal", t); self.assertEqual(struct.unpack(">I", s.with_suffix(".png").read_bytes()[16:20])[0], propuestas.ANCHO)
+        h = s.read_text(); self.assertNotIn("anaquel", h); self.assertIn("Tablero &lt;de prueba&gt;", h); self.assertEqual(h.count("data:image/png;base64,"), 2)
         n = ojo.Navegador(ojo.navegador()); self.addCleanup(n.cierra); js = lambda c: n.pide("Runtime.evaluate", expression=c, returnByValue=True)["result"].get("value")
         n.pide("Page.navigate", url=s.as_uri()); fin = time.time() + 10
         while js("document.querySelectorAll('figure').length") != 2 and time.time() < fin: time.sleep(.1)
         self.assertEqual(js("[...document.querySelectorAll('figure img')].map((i)=>i.naturalWidth+'x'+i.naturalHeight).join()"), "320x200,320x200"); self.assertTrue(js("document.querySelector('#manda').disabled"))
         js("window.mesa={enviar:(x)=>window.salio=x};document.querySelector('[data-e=\"2\"]').click();document.querySelector('#nota').value=' con la letra de la 1 '"); self.assertEqual(js("document.querySelector('#manda').textContent"), "Sigue con la 2")
-        js("document.querySelector('#manda').click()"); self.assertEqual(js("window.salio"), {"sigue": "2", "direccion": "premium", "cambia": "con la letra de la 1"}); self.assertIn("Mandado", js("document.querySelector('.pie').textContent"))
+        js("document.querySelector('#manda').click()"); self.assertEqual(js("window.salio"), {"sigue": "2", "idea": "señal", "cambia": "con la letra de la 1"}); self.assertIn("Mandado", js("document.querySelector('.pie').textContent"))
 
 
 if __name__ == "__main__": unittest.main()

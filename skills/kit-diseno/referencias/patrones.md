@@ -29,10 +29,22 @@ Bandeja   6 por decidir · 3 en curso · 4 sin leer                          tí
 
 ## Tablero: cómo vamos
 
-- Una pregunta manda («¿a quién llamo hoy?») y su respuesta va escrita arriba, con el porqué. Después, la tabla o la gráfica que la sostiene; al final, el detalle.
-- Cada cifra con su comparación (meta, semana pasada) y su fecha. Una cifra sola no dice nada.
+```
+Entregamos más y llegamos más tarde                      la conclusión, en una frase; es lo más grande
+9,140 entregas  +12 %       81 % a tiempo  −6 puntos     dos cifras que la prueban; las demás, chicas o en otro nivel
+[una gráfica, con la semana que importa marcada]
+
+La ruta norte perdió dos     El retén suma 40 min        por qué: un hecho por columna
+camionetas  [su gráfica]     [su gráfica]                con su prueba justo debajo
+¿Rentamos otra?              ¿Salimos a las 5:30?        y ahí mismo lo que hay que decidir
+```
+- **Tres niveles y ya:** qué pasó, por qué, qué decides. Si todo está en la misma vista y al mismo tamaño, nadie sabe por dónde empezar. Es la queja más común de un tablero: «difícil entender todo lo que se está comunicando».
+- **Cada hecho con su gráfica y su decisión,** en la misma columna. Si el texto está en una esquina y la prueba en otra, la persona tiene que armarlo sola.
+- Cada cifra con su comparación (meta, mes pasado) y su fecha. Una cifra sola no dice nada. El título de una gráfica dice lo que prueba, no «Ventas por mes».
+- **El color señala:** uno para lo que está mal, uno para el periodo de hoy, y todo lo demás en gris con temperatura. Un fondo lleno de color compite con los datos.
 - Compara en la misma escala y en el mismo lugar: una tabla con barra dentro de la celda le gana a ocho tarjetas con ocho gráficas.
 - Lo raro se explica ahí mismo («cerró 3 h por falla eléctrica»); si no, manda a gente a investigar lo ya sabido.
+- Lo que no cabe en los tres niveles va en «Ver detalle», no más chico.
 - **Falla típica:** la fila de cuatro números enormes, y la conclusión en ningún lado.
 
 ## Tabla de trabajo: filtrar, elegir, cambiar
