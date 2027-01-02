@@ -69,6 +69,10 @@ class Logo(unittest.TestCase):
     def test_un_servicio_caido_no_tira_lo_demas(self): rc, t = self.corre(Red(caido=("svgl",), wd={"Q1": entidad("OXXO", "tiendas", ("oxxo.svg", "normal", False))}), "OXXO"); self.assertEqual(rc, 0); self.assertIn("svgl no contestó", t)
     def test_commons_solo_si_lo_demas_no_lo_tuvo(self): self.assertIn("SAT.svg", self.corre(Red(commons=["SAT.svg"]), "SAT")[1]); self.assertNotIn("SAT.svg", self.corre(Red(commons=["SAT.svg"], wd={"Q1": entidad("SAT", "hacienda", ("bueno.svg", "normal", False))}), "SAT")[1])
     def test_sin_viewbox_se_le_pone_para_que_crezca_parejo(self): b, e = logo.limpia(b'<svg width="30px" height="12.5" xmlns="x"><g/></svg>'); self.assertIn(b'viewBox="0 0 30 12.5"', b); self.assertEqual(logo.limpia(SVG)[0], SVG)
+    def test_sin_navegador_baja_el_logotipo_y_lo_dice(self):
+        with mock.patch.object(logo.propuestas.ojo, "navegador", lambda: None): rc, t = self.corre(Red(wd={"Q1": entidad("OXXO", "tiendas", ("oxxo.svg", "normal", False))}), "OXXO", hoja=True)
+        self.assertEqual(rc, 0); self.assertIn("No hay navegador", t); self.assertTrue((self.d / "oxxo.svg").exists())
+
     def test_el_nombre_del_archivo_no_sale_de_la_carpeta(self): self.corre(Red(wd={"Q1": entidad("x", "y", ("a.svg", "normal", False))}), "../../Mercádo Pago/É"); self.assertEqual([f.name for f in self.d.iterdir()], ["mercado-pago-e.svg"])
 
     @unittest.skipUnless(ojo.navegador() or os.environ.get("CI"), "sin navegador")

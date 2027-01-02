@@ -108,7 +108,8 @@ def main(argv=None):
             if not ya or n != ya[0]: print(f"     --cual {n}: {que} · {de}")
         for m in mal: print(f"     {m}")
         if not ya: falta = True; print(f"{q}: no lo encontré. No lo dibujes: búscalo en los archivos del proyecto o pídeselo a la persona.")
-    if hechos: hoja(hechos, d / "hoja.png"); print(f"Ábrela antes de usarlos: {d / 'hoja.png'}. Van con <img>, sin estirarlos ni cambiarles el color. Si uno se pierde en fondo oscuro, prueba --oscuro o ponlo sobre claro.")
+    if hechos and not propuestas.ojo.navegador(): print("No hay navegador para dibujar la hoja: abre cada archivo antes de usarlo, sobre claro y sobre oscuro.")
+    elif hechos: hoja(hechos, d / "hoja.png"); print(f"Ábrela antes de usarlos: {d / 'hoja.png'}. Van con <img>, sin estirarlos ni cambiarles el color. Si uno se pierde en fondo oscuro, prueba --oscuro o ponlo sobre claro.")
     return int(falta)
 
 
