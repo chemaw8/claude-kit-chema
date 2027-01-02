@@ -1,9 +1,10 @@
 # CONTINUAR — claude-kit-chema  ·  cierre 2027-01-01  ·  commit edf01d8 (rama main)  ·  cierre limpio: sí
 ## Dónde vamos
-v1.38.0 más lo de diciembre y tres aprobadas el 2027-01-01: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #146 (instalar sin permisos de administrador) y #152 (kit-documentacion, que solo revisa). Son 14 skills. Sigue en borrador #151 (kit-diseno), en mejora.
+v1.38.0 más lo de diciembre y cuatro aprobadas el 2027-01-01: #150 (`/cierre` cuenta cuántas entregas salieron a la primera), #146 (instalar sin permisos de administrador), #152 (kit-documentacion, que solo revisa) y #151 (kit-diseno: propone tres, la persona escoge y se termina esa). Son 15 skills.
 
 ## Siguiente paso
-- [ ] **#151 kit-diseno: otra vuelta.** En el voto a ciegas del dueño sacó 5 de 10 y la regla pedía 6, así que no se fusiona como está. Los jueces de máquina no predicen su gusto: se calibra con él. Terminado = gana un voto nuevo con la regla escrita antes, o se cierra.
+- [ ] **kit-diseno, con uso real:** las seis reglas que se agregaron después del voto no pasaron por otro, y el celular no entró en la prueba. Terminado = diez encargos de verdad anotados en su memoria de gusto; si en menos de seis escoge una de las tres primeras propuestas, se revisa cómo propone.
+- [ ] **`entorno/instalar.sh` sin sudo:** si falta git, curl, python3, node o npm y no hay sudo, el «Arreglo» del semáforo solo dice volver a correr el instalador, y eso falla igual. Terminado = dice cómo conseguir el que falta sin ser administrador, con su prueba.
 - [ ] **Que el sello guarde la salida completa cuando las pruebas fallan** (`scripts/sello-push.sh`: hoy enseña las últimas 40 líneas y la `FALLA` puede quedar antes); terminado = la próxima
       falla intermitente dice qué prueba fue y por qué.
 - [ ] **Decidir si `cierre.py` se ataca una vez más.** La última ronda completa (la octava) todavía encontró 24 fallas; la novena, solo contra esos arreglos, diez y ninguna grave.

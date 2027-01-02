@@ -21,6 +21,7 @@ pieza, dónde queda y cómo notas que actúa.
 |---|---|---|---|
 | **Núcleo** (`nucleo/CLAUDE.md`) | `~/.claude/CLAUDE.md`, dentro de una sección marcada | Siempre, en toda conversación | Pides un deck y Claude pregunta audiencia y objetivo antes de empezar; propones una idea y te dice qué le preocupa antes de ejecutarla |
 | **kit-presentaciones** | `~/.claude/skills/kit-presentaciones/` | Deck, láminas, pptx o informe con audiencia | Claude define audiencia, objetivo y narrativa antes de tocar el diseño |
+| **kit-diseno** | `~/.claude/skills/kit-diseno/` | Página, tablero, cartel, logotipo o escena 3D que deba verse bien, o un estilo con nombre (Bauhaus, suizo, mexicano…) | Claude te enseña tres ideas en imagen y espera a que escojas; termina esa, con logotipos reales y fotos, y recuerda tu gusto para la siguiente. |
 | **kit-analisis-datos** | `~/.claude/skills/kit-analisis-datos/` | Analizar o explorar datos: CSV, Excel, ventas, métricas, dashboards | Claude comenta la calidad del dato (huecos, periodo) antes de sacar conclusiones y separa el hecho de la interpretación |
 | **kit-research** | `~/.claude/skills/kit-research/` | Investigar con fuentes: comparativas, mercado, normativa | Cita con URL y fecha, cruza dos fuentes independientes y marca lo que viene de una sola |
 | **kit-codigo** | `~/.claude/skills/kit-codigo/` | Escribir, modificar o revisar código y scripts | Lee el código existente antes de escribir, corre lo que hizo con datos reales y no deja archivos de prueba sueltos |
